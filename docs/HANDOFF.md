@@ -1,20 +1,19 @@
 # Handoff
 
-**Date:** 2026-12-22 · **Milestone done:** M0 setup · **Next action:** M1 schema + dataset import
+**Date:** 2026-12-22 · **Milestone done:** M0 setup + docs update · **Next action:** M1 schema + dataset import (plan awaiting OK)
 
 ## Verified state
-- pnpm monorepo: apps/api (Express, GET /health), apps/web (Next 16, default page), packages/shared, packages/agent.
-- Rules: AGENTS.md (CLAUDE.md imports it). Plan: docs/PLAN.md. Brief: docs/brief.md. Data: data/ (checked against PLAN §5).
-- `pnpm check` (typecheck + lint + test) passes locally with 5 tests. CI: .github/workflows/ci.yml.
-- Skills: project-memory committed; hallmark and unslop gitignored, reinstalled via README "Dev setup".
+- pnpm monorepo: apps/api (Express, GET /health), apps/web (Next 16), packages/shared, packages/agent.
+- Rules: AGENTS.md. Plan: docs/PLAN.md. Brief: docs/brief.md. Data: data/.
+- `pnpm check` passes (5 tests). CI: .github/workflows/ci.yml.
 
 ## Decisions
-- TypeScript 6.0, because typescript-eslint doesn't support 7 yet.
-- pnpm 12 build approvals live in `allowBuilds`.
-- The MCP client comes from `@ai-sdk/mcp`.
-- hairline removed.
+- Order: M1 → M2 → M3 → M5 → M6 → M6.5 deploy API → M7 → Genie (M8+). Local only until M6.5.
+- Hosting: Vercel only (no Railway), region sin1, Neon pooled string (PLAN §4 "Deployment").
+- Over budget or above ₹2000 → place_order needs `user_reconfirmed` (PLAN §7, §9, §10).
+- .claude/settings.json denies reading .env/.env.local. TypeScript 6.0. MCP client: `@ai-sdk/mcp`.
 
 ## Open issues
 - Before M5: confirm MCP SDK 1.32 supports zod 4.
-- apps/web shows an eslint 10 peer warning from eslint-config-next plugins.
-- Intent profiles have no budget, so the eval uses 500.
+- At M6.5: Express entry-file rename; raw-.ts @twiggy/shared on Vercel.
+- 430 dishes have spice_level 0 (data/README says 1–5).

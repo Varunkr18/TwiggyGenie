@@ -14,6 +14,12 @@ cp .env.example .env    # then fill in the values
 pnpm check              # typecheck + lint + test
 ```
 
+On Windows (PowerShell), create the env file with:
+
+```powershell
+Copy-Item .env.example .env
+```
+
 ### Agent skills
 
 `project-memory` is committed in `.claude/skills/` and `.agents/skills/`. The third-party skills are
@@ -29,11 +35,10 @@ The installer writes to `.claude/skills/`. Copy each folder to `.agents/skills/`
 ### MCP servers for coding agents
 
 `.mcp.json` configures Astryx, context7 and Playwright. 21st.dev needs a personal API key, so it is not in
-the repo. Add it to your user-level config instead, for example with Claude Code:
+the repo. Set it up for Claude Code with:
 
 ```sh
-claude mcp add --scope user magic --env API_KEY=<YOUR_KEY> -- npx -y @21st-dev/magic@latest
+npx @21st-dev/cli@latest init --client claude
 ```
 
-On Windows, use `-- cmd /c npx -y @21st-dev/magic@latest`. Check the 21st.dev docs for the current
-package name before running this. Never commit the key.
+Get a new API key at 21st.dev/mcp; old Magic keys no longer work. Never commit the key.
