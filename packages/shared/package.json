@@ -10,7 +10,8 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run",
+    "lint": "eslint src"
   },
   "dependencies": {
     "zod": "^4.6.7"

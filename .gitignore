@@ -10,3 +10,9 @@ test-results
 *.zip
 *.tsbuildinfo
 next-env.d.ts
+
+# third-party agent skills (reinstall with the commands in README "Dev setup")
+.claude/skills/hallmark/
+.claude/skills/unslop/
+.agents/skills/hallmark/
+.agents/skills/unslop/
