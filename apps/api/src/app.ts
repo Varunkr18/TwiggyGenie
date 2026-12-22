@@ -1,11 +1,139 @@
-import express, { type Express } from "express";
+import cors from "cors";
+import express, {
+  type ErrorRequestHandler,
+  type Express,
+  type RequestHandler,
+} from "express";
+import { rateLimit } from "express-rate-limit";
+import helmet from "helmet";
+import { createPasswords, DEFAULT_BCRYPT_COST } from "./auth/password.js";
+import type { Db } from "./db/index.js";
+import { ApiError, sendError } from "./http/errors.js";
+import { authRouter } from "./routes/auth.js";
+import { evalRouter } from "./routes/eval.js";
+import { meRouter } from "./routes/me.js";
 
-export function createApp(): Express {
+export interface RateLimitSetting {
+  windowMs: number;
+  limit: number;
+}
+
+export interface AppDeps {
+  /** Called per request, so /health never needs a database. */
+  getDb: () => Db;
+  jwtSecret: string;
+  webOrigin: string;
+  bcryptCost?: number;
+  rateLimits?: { signup?: RateLimitSetting; login?: RateLimitSetting };
+}
+
+const DEFAULT_LIMITS = {
+  signup: { windowMs: 60 * 60_000, limit: 10 },
+  login: { windowMs: 15 * 60_000, limit: 20 },
+} satisfies Record<string, RateLimitSetting>;
+
+function limiter(setting: RateLimitSetting): RequestHandler {
+  return rateLimit({
+    ...setting,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    handler: (_req, res) =>
+      sendError(
+        res,
+        429,
+        "RATE_LIMITED",
+        "Too many attempts from this address. Wait a few minutes, then try again.",
+      ),
+  });
+}
+
+/** Logs only safe facts: DrizzleQueryError messages hold bind params (emails, hashes). */
+function safeErrorSummary(err: unknown): string {
+  if (!(err instanceof Error)) return typeof err;
+  const cause = (err as { cause?: { code?: unknown } }).cause;
+  const code = typeof cause?.code === "string" ? ` (pg ${cause.code})` : "";
+  return `${err.name}${code}`;
+}
+
+const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+  if (err instanceof ApiError) {
+    sendError(res, err.status, err.code, err.message);
+    return;
+  }
+  // body-parser errors carry the raw body (passwords): fixed messages only, never log them.
+  const type = (err as { type?: unknown } | null)?.type;
+  if (type === "entity.parse.failed") {
+    sendError(
+      res,
+      400,
+      "VALIDATION_ERROR",
+      "The request body is not valid JSON. Send a JSON object.",
+    );
+    return;
+  }
+  if (type === "entity.too.large") {
+    sendError(
+      res,
+      413,
+      "VALIDATION_ERROR",
+      "The request body is larger than 100kb. Send a smaller body.",
+    );
+    return;
+  }
+  if (typeof type === "string") {
+    sendError(
+      res,
+      400,
+      "VALIDATION_ERROR",
+      "The request body could not be read. Send a UTF-8 JSON object.",
+    );
+    return;
+  }
+  console.error(`[api] unhandled error: ${safeErrorSummary(err)}`);
+  sendError(
+    res,
+    500,
+    "INTERNAL_ERROR",
+    "Something went wrong on the server. Try again in a moment.",
+  );
+};
+
+export function createApp(deps: AppDeps): Express {
   const app = express();
+  const auth = { getDb: deps.getDb, jwtSecret: deps.jwtSecret };
+  const limits = { ...DEFAULT_LIMITS, ...deps.rateLimits };
+
+  app.use(helmet());
 
   app.get("/health", (_req, res) => {
     res.json({ status: "ok" });
   });
+
+  const api = express.Router();
+  api.use(cors({ origin: deps.webOrigin }));
+  api.use("/eval", evalRouter(auth));
+  api.use(express.json({ limit: "100kb" }));
+  api.use(
+    "/auth",
+    authRouter({
+      ...auth,
+      passwords: createPasswords(deps.bcryptCost ?? DEFAULT_BCRYPT_COST),
+      signupLimiter: limiter(limits.signup),
+      loginLimiter: limiter(limits.login),
+    }),
+  );
+  api.use("/me", meRouter(auth));
+  app.use("/api", api);
+
+  app.use((_req, res) => {
+    sendError(
+      res,
+      404,
+      "NOT_FOUND",
+      "No such route. Check the method and path (see docs/PLAN.md).",
+    );
+  });
+  app.use(errorHandler);
 
   return app;
 }

@@ -14,5 +14,7 @@ Checked 2026-12-22 against installed source in node_modules/.pnpm and official d
 - `migrate()` runs all pending migrations in one transaction and picks them by journal timestamp only.
 - Pool: always listen for `error`; `pool.end()` twice rejects (guarded in createDb). On Vercel (M6.5) add
   `attachDatabasePool` (docs/PLAN.md section 4).
-- Open: apps/api `build` (tsc to dist) no longer gives dist/index.js once src imports raw-.ts @twiggy/shared;
-  decide the build at M6.5.
+- Build (M2): apps/api/build.mjs bundles src/index.ts with esbuild into dist/index.js; @twiggy/* is bundled,
+  npm deps stay external. `start` = node dist/index.js.
+- DrizzleQueryError.message includes the bind params (emails, password hashes): never log it; log only
+  `.cause.code`. Unique-email signup uses onConflictDoNothing().returning() (no error, no aborted tx).

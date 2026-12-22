@@ -12,6 +12,11 @@ export const CITIES = [
 export const citySchema = z.enum(CITIES);
 export type City = z.infer<typeof citySchema>;
 
+/** Diets a profile can have (docs/PLAN.md sections 6-8). */
+export const DIETS = ["veg", "jain", "eggetarian", "nonveg"] as const;
+export const dietSchema = z.enum(DIETS);
+export type Diet = z.infer<typeof dietSchema>;
+
 /** Allergen tags used in data/dishes.json. */
 export const ALLERGENS = [
   "dairy",

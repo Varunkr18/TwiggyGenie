@@ -1,0 +1,42 @@
+import { loadEnv } from "./env.js";
+
+export const MIN_JWT_SECRET_LENGTH = 32;
+export const DEFAULT_WEB_ORIGIN = "http://localhost:3000";
+
+export interface Config {
+  jwtSecret: string;
+  /** The one browser origin allowed to call /api (CORS). */
+  webOrigin: string;
+  port: number;
+}
+
+/** Validates the env. Errors name the variable and the rule, never the value. */
+export function parseConfig(env: Record<string, string | undefined>): Config {
+  const jwtSecret = env.JWT_SECRET;
+  if (!jwtSecret)
+    throw new Error(
+      "JWT_SECRET is not set. Add it to .env (see .env.example).",
+    );
+  if (jwtSecret.length < MIN_JWT_SECRET_LENGTH)
+    throw new Error(
+      `JWT_SECRET must be at least ${MIN_JWT_SECRET_LENGTH} characters.`,
+    );
+
+  // cors turns an empty origin into "*": always send a concrete origin.
+  const webOrigin = (env.WEB_ORIGIN?.trim() || DEFAULT_WEB_ORIGIN).replace(
+    /\/+$/,
+    "",
+  );
+
+  const port = Number(env.PORT ?? 4000);
+  if (!Number.isInteger(port) || port < 1 || port > 65535)
+    throw new Error("PORT must be a whole number between 1 and 65535.");
+
+  return { jwtSecret, webOrigin, port };
+}
+
+/** Loads .env (values already set win) and validates it. */
+export function loadConfig(): Config {
+  loadEnv();
+  return parseConfig(process.env);
+}

@@ -243,6 +243,11 @@ POST /api/eval/token
   body: {"diet":"veg|jain|eggetarian|nonveg","allergens":[...],"city":"...","budget":500}
   → creates a FRESH user with that profile → 200 {"token":"..."}.
   The token works as the MCP bearer token. Validate with zod; 400 with a clear message on bad input.
+  Input is lenient (normalizeProfileInput in packages/shared): case-insensitive diet/city aliases
+  (non-veg→nonveg, egg→eggetarian, Bangalore→Bengaluru, Bombay→Mumbai, New Delhi→Delhi, Madras→Chennai),
+  allergen synonyms (peanuts→peanut, nuts→peanut+tree_nut, milk→dairy, …; unknown ones kept lowercased),
+  allergens missing→[], budget missing→500 (numeric strings OK). Unknown city → 400 listing the 6 cities.
+  Output is strict: exactly {"token"}. Eval users always get the city centre. Not rate limited.
 /mcp
   Streamable HTTP. Header: Authorization: Bearer <token>. Missing or invalid token → 401.
 Tool names (exact): search_restaurants, get_menu, add_to_cart, view_cart, preview_order, place_order,
@@ -325,6 +330,9 @@ UNAUTHORIZED, VALIDATION_ERROR, RESTAURANT_NOT_FOUND, DISH_NOT_FOUND, ORDER_NOT_
 ALLERGEN_CONFLICT, DIET_CONFLICT, CITY_MISMATCH, MULTI_RESTAURANT_CART, INVALID_QUANTITY, CART_EMPTY,
 CONFIRMATION_INVALID, CONFIRMATION_EXPIRED, CONFIRMATION_USED, CART_CHANGED,
 OVER_BUDGET_NEEDS_USER_CONFIRMATION, HIGH_VALUE_NEEDS_USER_CONFIRMATION, CANNOT_CANCEL.
+Auth and HTTP (M2): EMAIL_TAKEN (409), INVALID_CREDENTIALS (401, the same for a wrong email and a wrong
+password), RATE_LIMITED (429, login/signup only), NOT_FOUND (404, unknown route), INTERNAL_ERROR (500).
+UNAUTHORIZED is 401; VALIDATION_ERROR is 400 (413 for a body over 100kb).
 If both re-confirmation codes apply, return HIGH_VALUE_NEEDS_USER_CONFIRMATION and mention both reasons.
 Shape: {code, message}. The message says what happened AND what to do next. Example:
 "ALLERGEN_CONFLICT: D0123 contains peanut and the user is allergic to peanut. Choose a different dish;
