@@ -12,7 +12,7 @@
 - Order: M2 → M3 → M5 → M6 → M6.5 deploy → M7 → Genie. Local only until M6.5.
 - spice_level 0–5 (0 = not spicy). Re-confirm over budget or above ₹2000 (`user_reconfirmed`).
 - Admin scripts use the Neon direct host; TLS verify-full + channel binding (docs/notes/db-drizzle-pg.md).
-- Tests refuse unless TEST_DATABASE_URL is a separate database.
+- Tests refuse unless TEST_DATABASE_URL is separate.
 
 ## Open issues
 - Before M5: MCP SDK 1.32 + zod 4.
