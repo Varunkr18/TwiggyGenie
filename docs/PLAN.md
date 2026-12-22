@@ -139,7 +139,11 @@ Env vars (.env.example):
 - restaurants.json: 120 restaurants (R001–R120), 20 per city: Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, Pune.
   Fields: id, name, city, cuisine, description, lat, lng, rating, open_hours, is_open, price_band (1–4).
 - dishes.json: 3000 dishes (D0001–D3000), 25 per restaurant. Fields: id, restaurant_id, name,
-  veg_type (veg|egg|nonveg), jain_friendly, spice_level (1–5), allergens (list), price (₹), prep_minutes, rating.
+  veg_type (veg|egg|nonveg), jain_friendly, spice_level (0–5, 0 = not spicy), allergens (list), price (₹),
+  prep_minutes, rating.
+  Note: data/README.md says spice_level is 1 to 5, but 430 dishes have 0 (e.g. D0013 Idli Sambar). We keep
+  the data as is and allow 0–5 (DB check + zod). Ratings: restaurants 3.2–4.8, dishes 3.0–4.9.
+  price_band in the data is 1–3 (the README says 1–4; we allow 1–4).
   Allergens used: dairy, gluten, soy, peanut, tree_nut, egg, shellfish. Prices ₹92–₹706. Prep 10–30 min.
 - intents.json: 40 sample requests, each with a profile, text and `expect` (what a correct agent must do).
 
@@ -170,8 +174,15 @@ Known traps (we checked the data):
 - order_items: order_id, dish_id, name, unit_price, qty (a snapshot at order time).
 - confirmations: id uuid, user_id, cart_hash, total, expires_at, used_at, created_at.
 - tool_calls: id, user_id, tool, args jsonb, result_code, duration_ms, created_at (audit log + eval metrics).
+- cities: name (PK), centre_lat, centre_lng (average of that city's restaurants, filled by the seed).
+  restaurants.city and profiles.city reference it.
 Money is integer rupees. Times are timestamptz. Indexes: dishes(restaurant_id), restaurants(city),
 orders(user_id), confirmations(user_id), tool_calls(user_id, created_at).
+Postgres enums: diet (veg, jain, eggetarian, nonveg), veg_type (veg, egg, nonveg).
+Checks: price > 0, spice_level 0–5, rating 0–5, price_band 1–4, a jain_friendly dish must be veg,
+cart_items.qty and order_items.qty 1–20.
+ON DELETE: rows owned by a user cascade with the user; cart_items cascade with the cart, order_items with
+the order; carts.restaurant_id → SET NULL; order/order_item references to restaurants and dishes → RESTRICT.
 
 ------------------------------------------------------------------
 ## 7. Business rules
@@ -182,6 +193,11 @@ Diet (user profile → allowed dishes):
 - eggetarian → veg_type = veg or egg
 - nonveg → everything
 Allergens: dish.allergens ∩ user.allergens must be empty.
+
+Spice words in a request (for M3 search and the agent; spice_level is 0–5, 0 = not spicy):
+- "spicy" → spice_level >= 3
+- "less spicy" → a lower spice_level than the current item
+- "not spicy" / "mild" → spice_level <= 1
 
 Address:
 - Signup takes address_text + lat/lng. If lat/lng is missing, use the city centre.
