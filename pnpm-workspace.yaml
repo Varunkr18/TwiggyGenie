@@ -1,0 +1,13 @@
+packages:
+  - apps/*
+  - packages/*
+allowBuilds:
+  esbuild: true
+  sharp: true
+  unrs-resolver: false
+  '@astryxdesign/core': false
+  '@astryxdesign/cli': false
+minimumReleaseAgeExclude:
+  - '@astryxdesign/cli@0.7.32'
+  - '@astryxdesign/core@0.7.32'
+  - '@astryxdesign/theme-neutral@0.7.32'

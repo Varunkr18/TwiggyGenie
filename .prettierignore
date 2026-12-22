@@ -1,0 +1,8 @@
+.claude/
+.agents/
+data/
+pnpm-lock.yaml
+skills-lock.json
+.next/
+dist/
+coverage/

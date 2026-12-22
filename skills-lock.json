@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "skills": {
+    "hairline": {
+      "source": "anbeime/skill",
+      "sourceType": "github",
+      "skillPath": "skills/hairline/hairline/SKILL.md",
+      "computedHash": "537649eeb41a928c972bb19417298b9b4e19f4ee06924f2f10048d3b31e7c97f"
+    },
+    "hallmark": {
+      "source": "nutlope/hallmark",
+      "sourceType": "github",
+      "skillPath": "skills/hallmark/SKILL.md",
+      "computedHash": "fc2c1acfe7c57734c16f1565f24e8074db2898616723a9f7b75b99fe0e51067c"
+    },
+    "unslop": {
+      "source": "ksprashu/agent-skill-forge",
+      "sourceType": "github",
+      "skillPath": "skills/unslop/SKILL.md",
+      "computedHash": "16109f05a1dbe99b697cc05116f18f871bff936e30529eb1b4711f71a247bc9c"
+    }
+  }
+}
