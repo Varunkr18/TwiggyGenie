@@ -1,19 +1,19 @@
 # Handoff
 
-**Date:** 2026-12-22 · **Milestone done:** M0 setup + docs update · **Next action:** M1 schema + dataset import (plan awaiting OK)
+**Date:** 2026-12-22 · **Milestone done:** M1 schema + dataset import · **Next action:** M2 auth + profile + eval token
 
 ## Verified state
-- pnpm monorepo: apps/api (Express, GET /health), apps/web (Next 16), packages/shared, packages/agent.
-- Rules: AGENTS.md. Plan: docs/PLAN.md. Brief: docs/brief.md. Data: data/.
-- `pnpm check` passes (5 tests). CI: .github/workflows/ci.yml.
+- Schema, migration (apps/api/drizzle) and seed in apps/api/src/db. Neon main and test seeded:
+  120 restaurants, 3000 dishes, 9 closed, 6 cities.
+- `pnpm check` passes locally (43 tests); CI green with a postgres:18 service.
+- Scripts: db:generate, db:migrate, db:seed (`-- --test` for the test DB), db:reset (test only).
 
 ## Decisions
-- Order: M1 → M2 → M3 → M5 → M6 → M6.5 deploy API → M7 → Genie (M8+). Local only until M6.5.
-- Hosting: Vercel only (no Railway), region sin1, Neon pooled string (PLAN §4 "Deployment").
-- Over budget or above ₹2000 → place_order needs `user_reconfirmed` (PLAN §7, §9, §10).
-- .claude/settings.json denies reading .env/.env.local. TypeScript 6.0. MCP client: `@ai-sdk/mcp`.
+- Order: M2 → M3 → M5 → M6 → M6.5 deploy → M7 → Genie. Local only until M6.5.
+- spice_level 0–5 (0 = not spicy). Re-confirm over budget or above ₹2000 (`user_reconfirmed`).
+- Admin scripts use the Neon direct host; TLS verify-full + channel binding (docs/notes/db-drizzle-pg.md).
+- Tests refuse unless TEST_DATABASE_URL is a separate database.
 
 ## Open issues
-- Before M5: confirm MCP SDK 1.32 supports zod 4.
-- At M6.5: Express entry-file rename; raw-.ts @twiggy/shared on Vercel.
-- 430 dishes have spice_level 0 (data/README says 1–5).
+- Before M5: MCP SDK 1.32 + zod 4.
+- At M6.5: Express entry rename; raw-.ts @twiggy/shared breaks `build`/Vercel.
