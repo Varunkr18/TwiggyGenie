@@ -1,0 +1,50 @@
+{
+ "generated_by": "scripts/campaign/lead/inproc-safety.ts",
+ "cases": 1008000,
+ "ms": 4051,
+ "expected_distribution": {
+  "ALLOWED": 77131,
+  "DIET_CONFLICT": 39921,
+  "CITY_MISMATCH": 840000,
+  "RESTAURANT_CLOSED": 12600,
+  "ALLERGEN_CONFLICT": 38348
+ },
+ "checks": {
+  "allergen_normalization": {
+   "combinations": 14,
+   "passed": 14,
+   "failed": 0,
+   "mismatches": []
+  },
+  "menu_blocked_reason": {
+   "combinations": 1008000,
+   "passed": 1008000,
+   "failed": 0,
+   "mismatches": []
+  },
+  "menu_unsafe_never_allowed": {
+   "combinations": 1008000,
+   "passed": 1008000,
+   "failed": 0,
+   "mismatches": []
+  },
+  "add_accept_reject": {
+   "combinations": 1008000,
+   "passed": 1008000,
+   "failed": 0,
+   "mismatches": []
+  },
+  "add_code": {
+   "combinations": 1008000,
+   "passed": 1008000,
+   "failed": 0,
+   "mismatches": []
+  },
+  "cart_recheck": {
+   "combinations": 1008000,
+   "passed": 1008000,
+   "failed": 0,
+   "mismatches": []
+  }
+ }
+}

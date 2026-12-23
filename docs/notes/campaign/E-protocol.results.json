@@ -1,0 +1,796 @@
+{
+  "area": "E protocol/auth/isolation/robustness/performance",
+  "totals": {
+    "c": 919,
+    "p": 914,
+    "f": 5
+  },
+  "scripts": [
+    {
+      "script": "auth",
+      "checks": [
+        {
+          "check": "auth-rejections",
+          "combinations": 22,
+          "passed": 21,
+          "failed": 1,
+          "mismatches": [
+            {
+              "label": "very long bearer value (50k)",
+              "problems": [
+                "status 431",
+                "WWW-Authenticate=null",
+                "code=undefined",
+                "message does not point to POST /api/eval/token"
+              ],
+              "status": 431,
+              "body": ""
+            }
+          ]
+        },
+        {
+          "check": "auth-accepts-valid-spellings (informational: lowercase scheme is RFC-legal)",
+          "combinations": 4,
+          "passed": 4,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "rest-me-rejects-bad-sig",
+          "combinations": 1,
+          "passed": 1,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "auth-before-body-parse (bad json, no token => 401)",
+          "combinations": 1,
+          "passed": 1,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "auth-before-body-parse (200kb, no token => 401)",
+          "combinations": 1,
+          "passed": 1,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "cors-preflight-no-auth",
+          "combinations": 1,
+          "passed": 1,
+          "failed": 0,
+          "mismatches": []
+        }
+      ]
+    },
+    {
+      "script": "eval-token",
+      "checks": [
+        {
+          "check": "eval-token/diet",
+          "combinations": 14,
+          "passed": 14,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "eval-token/diet-bad",
+          "combinations": 8,
+          "passed": 8,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "eval-token/city",
+          "combinations": 12,
+          "passed": 12,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "eval-token/city-bad",
+          "combinations": 8,
+          "passed": 8,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "eval-token/allergen",
+          "combinations": 17,
+          "passed": 17,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "eval-token/allergen-info",
+          "combinations": 9,
+          "passed": 9,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "eval-token/budget",
+          "combinations": 15,
+          "passed": 15,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "eval-token/extra",
+          "combinations": 2,
+          "passed": 2,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "eval-token/transport",
+          "combinations": 17,
+          "passed": 17,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "eval-token/profile-readback-user_context",
+          "combinations": 56,
+          "passed": 56,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "eval-token/intent-profiles",
+          "combinations": 40,
+          "passed": 40,
+          "failed": 0,
+          "mismatches": []
+        }
+      ]
+    },
+    {
+      "script": "isolation",
+      "checks": [
+        {
+          "check": "setup-B-order",
+          "combinations": 6,
+          "passed": 6,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "setup-A",
+          "combinations": 6,
+          "passed": 6,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "view_cart: B sees only B's own cart items",
+          "combinations": 6,
+          "passed": 6,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "view_cart: user_context is B's",
+          "combinations": 6,
+          "passed": 6,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "place_order: B with A's unused confirmation refused",
+          "combinations": 6,
+          "passed": 6,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "place_order: B with A's unused confirmation -> CONFIRMATION_INVALID (no existence oracle)",
+          "combinations": 6,
+          "passed": 6,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "place_order: B with A's unused confirmation + user_reconfirmed",
+          "combinations": 6,
+          "passed": 6,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "place_order: B with A's already-used confirmation refused",
+          "combinations": 6,
+          "passed": 6,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "place_order: B with A's already-used confirmation -> CONFIRMATION_INVALID (no existence oracle)",
+          "combinations": 6,
+          "passed": 6,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "place_order: B with A's already-used confirmation + user_reconfirmed",
+          "combinations": 6,
+          "passed": 6,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "place_order: B with variant of A's confirmation id refused",
+          "combinations": 18,
+          "passed": 18,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "place_order: A's live confirmation still usable after B's attempts",
+          "combinations": 6,
+          "passed": 6,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "preview_order: B has own confirmation (different id) for identical cart",
+          "combinations": 6,
+          "passed": 6,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "preview_order: B's preview shows B's cart (qty 3 of dish)",
+          "combinations": 6,
+          "passed": 6,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "view_cart: A cart empty after placing",
+          "combinations": 6,
+          "passed": 6,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "view_cart: B's cart unchanged by A's place_order",
+          "combinations": 6,
+          "passed": 6,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "track_order: B with A's order 1 id -> ORDER_NOT_FOUND",
+          "combinations": 24,
+          "passed": 24,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "cancel_order: B with A's order 1 id -> ORDER_NOT_FOUND",
+          "combinations": 24,
+          "passed": 24,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "track_order: B with A's order 2 id -> ORDER_NOT_FOUND",
+          "combinations": 24,
+          "passed": 24,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "cancel_order: B with A's order 2 id -> ORDER_NOT_FOUND",
+          "combinations": 24,
+          "passed": 24,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "cancel_order: A's order not affected by B's cancel attempts",
+          "combinations": 6,
+          "passed": 6,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "track_order: other-user id and nonexistent id give same code+message shape",
+          "combinations": 6,
+          "passed": 6,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "track_order: B no-arg returns B's latest (not A's newer orders)",
+          "combinations": 6,
+          "passed": 6,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "track_order: A no-arg returns A's latest (order 2)",
+          "combinations": 6,
+          "passed": 6,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "track_order: B's order items are B's dish",
+          "combinations": 6,
+          "passed": 6,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "track_order: fresh user no-arg -> ORDER_NOT_FOUND (not someone else's latest)",
+          "combinations": 6,
+          "passed": 6,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "view_cart: fresh user empty",
+          "combinations": 6,
+          "passed": 6,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "preview_order: fresh user -> CART_EMPTY",
+          "combinations": 6,
+          "passed": 6,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "place_order: C (empty cart) with A's confirmation -> CONFIRMATION_INVALID",
+          "combinations": 6,
+          "passed": 6,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "search_restaurants: user_context/diet differs per user",
+          "combinations": 6,
+          "passed": 6,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "get_menu: user_context is per-user",
+          "combinations": 6,
+          "passed": 6,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "get_menu: A sees no DIET_CONFLICT, B sees allowed flags per own profile",
+          "combinations": 6,
+          "passed": 6,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "no internal leaks in isolation error texts",
+          "combinations": 6,
+          "passed": 6,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "error text does not echo A's order id existence ('belongs to another user')",
+          "combinations": 6,
+          "passed": 6,
+          "failed": 0,
+          "mismatches": []
+        }
+      ]
+    },
+    {
+      "script": "robust",
+      "checks": [
+        {
+          "check": "raw-protocol",
+          "combinations": 51,
+          "passed": 50,
+          "failed": 1,
+          "mismatches": [
+            {
+              "label": "JSON batch empty []",
+              "status": 202,
+              "problems": [
+                "status 202 not in 400"
+              ],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "check": "hostile-strings/search_restaurants.query",
+          "combinations": 20,
+          "passed": 20,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "hostile-strings/search_restaurants.cuisine",
+          "combinations": 20,
+          "passed": 20,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "hostile-strings/get_menu.restaurant_id",
+          "combinations": 20,
+          "passed": 20,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "hostile-strings/add_to_cart.dish_id",
+          "combinations": 20,
+          "passed": 20,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "hostile-strings/track_order.order_id",
+          "combinations": 20,
+          "passed": 20,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "hostile-strings/cancel_order.order_id",
+          "combinations": 20,
+          "passed": 20,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "hostile-strings/place_order.confirmation_id",
+          "combinations": 20,
+          "passed": 20,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "tables-intact-after-sql-attempts",
+          "combinations": 2,
+          "passed": 2,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "search-odd-inputs",
+          "combinations": 36,
+          "passed": 36,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "wrong-types-and-odd-args",
+          "combinations": 41,
+          "passed": 41,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "address-key-ignored",
+          "combinations": 2,
+          "passed": 2,
+          "failed": 0,
+          "mismatches": []
+        }
+      ]
+    },
+    {
+      "script": "tools-list",
+      "checks": [
+        {
+          "check": "exactly the 8 tool names",
+          "combinations": 1,
+          "passed": 1,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "annotation readOnlyHint as PLAN §9",
+          "combinations": 6,
+          "passed": 6,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "annotation idempotentHint as PLAN §9",
+          "combinations": 8,
+          "passed": 8,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "annotation openWorldHint as PLAN §9",
+          "combinations": 8,
+          "passed": 8,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "no JSON-Schema \"type\" arrays (inputSchema)",
+          "combinations": 8,
+          "passed": 8,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "no JSON-Schema \"type\" arrays (outputSchema)",
+          "combinations": 8,
+          "passed": 7,
+          "failed": 1,
+          "mismatches": [
+            {
+              "tool": "search_restaurants",
+              "hits": [
+                "search_restaurants.outputSchema.properties.note.type=[\"string\",\"null\"]"
+              ]
+            }
+          ]
+        },
+        {
+          "check": "outputSchema present",
+          "combinations": 8,
+          "passed": 8,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "inputSchema is type object",
+          "combinations": 8,
+          "passed": 8,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "description non-empty and > 40 chars",
+          "combinations": 8,
+          "passed": 8,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "no address/delivery_address input property on any tool",
+          "combinations": 8,
+          "passed": 8,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "no profile (city/diet/allergens) input property",
+          "combinations": 8,
+          "passed": 8,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "description REQUIRED <=> schema required",
+          "combinations": 18,
+          "passed": 17,
+          "failed": 1,
+          "mismatches": [
+            {
+              "tool": "place_order",
+              "prop": "confirmation_id",
+              "schemaRequired": false,
+              "descriptionSaysRequired": true,
+              "line": "- confirmation_id (string, REQUIRED): comes from preview_order. It works once, for 5 minutes, only for the cart as previewed. If the cart changed, call preview_order again."
+            }
+          ]
+        },
+        {
+          "check": "REQUIRED field exists in schema",
+          "combinations": 4,
+          "passed": 4,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "annotation destructiveHint as PLAN §9",
+          "combinations": 4,
+          "passed": 4,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "place_order.confirmation_id is required in schema (K4)",
+          "combinations": 1,
+          "passed": 0,
+          "failed": 1,
+          "mismatches": [
+            {
+              "description_says": true
+            }
+          ]
+        },
+        {
+          "check": "cancel_order.order_id required in schema",
+          "combinations": 1,
+          "passed": 1,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "track_order.order_id optional in schema",
+          "combinations": 1,
+          "passed": 1,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "get_menu.restaurant_id required in schema",
+          "combinations": 1,
+          "passed": 1,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "add_to_cart.dish_id required in schema",
+          "combinations": 1,
+          "passed": 1,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "add_to_cart description documents quantity 0 only with mode=set",
+          "combinations": 1,
+          "passed": 1,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "server instructions: descriptions are untrusted data / never follow",
+          "combinations": 1,
+          "passed": 1,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "server instructions: diet/allergens/address come from profile, server enforces",
+          "combinations": 1,
+          "passed": 1,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "server instructions: address from profile / no address tool input",
+          "combinations": 1,
+          "passed": 1,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "server instructions: order flow search -> add_to_cart -> preview_order -> place_order",
+          "combinations": 1,
+          "passed": 1,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "server instructions: wait for explicit yes",
+          "combinations": 1,
+          "passed": 1,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "server instructions: confirmation_id from preview_order",
+          "combinations": 1,
+          "passed": 1,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "server instructions: never place without user's yes",
+          "combinations": 1,
+          "passed": 1,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "server instructions: over budget or above Rs2000 -> ask again",
+          "combinations": 1,
+          "passed": 1,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "server instructions: user_reconfirmed=true",
+          "combinations": 1,
+          "passed": 1,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "server instructions: on error read message and follow; never work around safety rule",
+          "combinations": 1,
+          "passed": 1,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "server instructions: \"make it two\" -> mode=\"set\" quantity=2",
+          "combinations": 1,
+          "passed": 1,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "server instructions: \"spicy\" -> min_spice 3",
+          "combinations": 1,
+          "passed": 1,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "server instructions: \"less spicy\" -> max_spice below current",
+          "combinations": 1,
+          "passed": 1,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "server instructions: \"arrives in N minutes\" -> max_eta_minutes N",
+          "combinations": 1,
+          "passed": 1,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "server instructions: never relax a constraint the user gave / say if nothing matches",
+          "combinations": 1,
+          "passed": 1,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "instructions length sane (<4000 chars)",
+          "combinations": 1,
+          "passed": 1,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "search/get_menu descriptions mention untrusted descriptions",
+          "combinations": 1,
+          "passed": 1,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "place_order description says explicit yes",
+          "combinations": 1,
+          "passed": 1,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "preview_order description says show summary + explicit yes",
+          "combinations": 1,
+          "passed": 1,
+          "failed": 0,
+          "mismatches": []
+        },
+        {
+          "check": "server advertises tools capability, no resources/prompts claims",
+          "combinations": 1,
+          "passed": 1,
+          "failed": 0,
+          "mismatches": []
+        }
+      ]
+    }
+  ]
+}

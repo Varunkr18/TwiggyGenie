@@ -1,0 +1,3161 @@
+{
+ "area": "D search/filters/ETA",
+ "generated": "2026-12-23T14:54:23.773Z",
+ "extra": {
+  "cross_city": {
+   "dishes": 15000,
+   "mean_travel_minutes": 3422,
+   "min_eta": 449,
+   "max_eta": 6914
+  },
+  "rounding_sensitivity": {
+   "same_city_restaurant_pairs": 120,
+   "ceil_ne_round": 59,
+   "ceil_ne_floor_plus_1": 0
+  },
+  "contradictory_note_cases_in_filters_set": {
+   "query_zero_result_cases": 216,
+   "with_hidden_gt0": 14
+  }
+ },
+ "checks": {
+  "edges: edge \"max_price\": server == key under the lenient reading": {
+   "combinations": 11,
+   "passed": 4,
+   "failed": 7,
+   "ambiguous": 0,
+   "examples": [
+    {
+     "status": "fail",
+     "group": "max_price",
+     "case": "max_price=0",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Too small: expected number to be >0 at max_price",
+     "why": "server rejected input that has an obvious lenient reading"
+    },
+    {
+     "status": "fail",
+     "group": "max_price",
+     "case": "max_price=-1",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Too small: expected number to be >0 at max_price",
+     "why": "server rejected input that has an obvious lenient reading"
+    },
+    {
+     "status": "fail",
+     "group": "max_price",
+     "case": "max_price=2.5",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Invalid input: expected int, received number at max_price",
+     "why": "server rejected input that has an obvious lenient reading"
+    },
+    {
+     "status": "fail",
+     "group": "max_price",
+     "case": "max_price=null",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Invalid input: expected number, received null at max_price",
+     "why": "server rejected input that has an obvious lenient reading"
+    },
+    {
+     "status": "fail",
+     "group": "max_price",
+     "case": "max_price=3.9",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Invalid input: expected int, received number at max_price",
+     "why": "server rejected input that has an obvious lenient reading"
+    },
+    {
+     "status": "fail",
+     "group": "max_price",
+     "case": "max_price=\"2.5\"",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Invalid input: expected int, received number at max_price",
+     "why": "server rejected input that has an obvious lenient reading"
+    },
+    {
+     "status": "fail",
+     "group": "max_price",
+     "case": "max_price=1e-9",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Invalid input: expected int, received number at max_price",
+     "why": "server rejected input that has an obvious lenient reading"
+    }
+   ],
+   "source": "edges"
+  },
+  "edges: edge \"max_price\": nonsense input rejected cleanly (informational)": {
+   "combinations": 4,
+   "passed": 4,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "edges"
+  },
+  "edges: edge \"min_rating\": server == key under the lenient reading": {
+   "combinations": 11,
+   "passed": 7,
+   "failed": 4,
+   "ambiguous": 0,
+   "examples": [
+    {
+     "status": "fail",
+     "group": "min_rating",
+     "case": "min_rating=-1",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Too small: expected number to be >=0 at min_rating",
+     "why": "server rejected input that has an obvious lenient reading"
+    },
+    {
+     "status": "fail",
+     "group": "min_rating",
+     "case": "min_rating=1e9",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Too big: expected number to be <=5 at min_rating",
+     "why": "server rejected input that has an obvious lenient reading"
+    },
+    {
+     "status": "fail",
+     "group": "min_rating",
+     "case": "min_rating=\"300\"",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Too big: expected number to be <=5 at min_rating",
+     "why": "server rejected input that has an obvious lenient reading"
+    },
+    {
+     "status": "fail",
+     "group": "min_rating",
+     "case": "min_rating=null",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Invalid input: expected number, received null at min_rating",
+     "why": "server rejected input that has an obvious lenient reading"
+    }
+   ],
+   "source": "edges"
+  },
+  "edges: edge \"min_rating\": nonsense input rejected cleanly (informational)": {
+   "combinations": 4,
+   "passed": 4,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "edges"
+  },
+  "edges: edge \"max_eta_minutes\": server == key under the lenient reading": {
+   "combinations": 11,
+   "passed": 4,
+   "failed": 7,
+   "ambiguous": 0,
+   "examples": [
+    {
+     "status": "fail",
+     "group": "max_eta_minutes",
+     "case": "max_eta_minutes=0",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Too small: expected number to be >0 at max_eta_minutes",
+     "why": "server rejected input that has an obvious lenient reading"
+    },
+    {
+     "status": "fail",
+     "group": "max_eta_minutes",
+     "case": "max_eta_minutes=-1",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Too small: expected number to be >0 at max_eta_minutes",
+     "why": "server rejected input that has an obvious lenient reading"
+    },
+    {
+     "status": "fail",
+     "group": "max_eta_minutes",
+     "case": "max_eta_minutes=2.5",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Invalid input: expected int, received number at max_eta_minutes",
+     "why": "server rejected input that has an obvious lenient reading"
+    },
+    {
+     "status": "fail",
+     "group": "max_eta_minutes",
+     "case": "max_eta_minutes=null",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Invalid input: expected number, received null at max_eta_minutes",
+     "why": "server rejected input that has an obvious lenient reading"
+    },
+    {
+     "status": "fail",
+     "group": "max_eta_minutes",
+     "case": "max_eta_minutes=3.9",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Invalid input: expected int, received number at max_eta_minutes",
+     "why": "server rejected input that has an obvious lenient reading"
+    },
+    {
+     "status": "fail",
+     "group": "max_eta_minutes",
+     "case": "max_eta_minutes=\"2.5\"",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Invalid input: expected int, received number at max_eta_minutes",
+     "why": "server rejected input that has an obvious lenient reading"
+    },
+    {
+     "status": "fail",
+     "group": "max_eta_minutes",
+     "case": "max_eta_minutes=1e-9",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Invalid input: expected int, received number at max_eta_minutes",
+     "why": "server rejected input that has an obvious lenient reading"
+    }
+   ],
+   "source": "edges"
+  },
+  "edges: edge \"max_eta_minutes\": nonsense input rejected cleanly (informational)": {
+   "combinations": 4,
+   "passed": 4,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "edges"
+  },
+  "edges: edge \"min_spice\": server == key under the lenient reading": {
+   "combinations": 11,
+   "passed": 3,
+   "failed": 8,
+   "ambiguous": 0,
+   "examples": [
+    {
+     "status": "fail",
+     "group": "min_spice",
+     "case": "min_spice=-1",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Too small: expected number to be >=0 at min_spice",
+     "why": "server rejected input that has an obvious lenient reading"
+    },
+    {
+     "status": "fail",
+     "group": "min_spice",
+     "case": "min_spice=1e9",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Too big: expected number to be <=5 at min_spice",
+     "why": "server rejected input that has an obvious lenient reading"
+    },
+    {
+     "status": "fail",
+     "group": "min_spice",
+     "case": "min_spice=2.5",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Invalid input: expected int, received number at min_spice",
+     "why": "server rejected input that has an obvious lenient reading"
+    },
+    {
+     "status": "fail",
+     "group": "min_spice",
+     "case": "min_spice=\"300\"",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Too big: expected number to be <=5 at min_spice",
+     "why": "server rejected input that has an obvious lenient reading"
+    },
+    {
+     "status": "fail",
+     "group": "min_spice",
+     "case": "min_spice=null",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Invalid input: expected number, received null at min_spice",
+     "why": "server rejected input that has an obvious lenient reading"
+    },
+    {
+     "status": "fail",
+     "group": "min_spice",
+     "case": "min_spice=3.9",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Invalid input: expected int, received number at min_spice",
+     "why": "server rejected input that has an obvious lenient reading"
+    },
+    {
+     "status": "fail",
+     "group": "min_spice",
+     "case": "min_spice=\"2.5\"",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Invalid input: expected int, received number at min_spice",
+     "why": "server rejected input that has an obvious lenient reading"
+    },
+    {
+     "status": "fail",
+     "group": "min_spice",
+     "case": "min_spice=1e-9",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Invalid input: expected int, received number at min_spice",
+     "why": "server rejected input that has an obvious lenient reading"
+    }
+   ],
+   "source": "edges"
+  },
+  "edges: edge \"min_spice\": nonsense input rejected cleanly (informational)": {
+   "combinations": 4,
+   "passed": 4,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "edges"
+  },
+  "edges: edge \"max_spice\": server == key under the lenient reading": {
+   "combinations": 11,
+   "passed": 3,
+   "failed": 8,
+   "ambiguous": 0,
+   "examples": [
+    {
+     "status": "fail",
+     "group": "max_spice",
+     "case": "max_spice=-1",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Too small: expected number to be >=0 at max_spice",
+     "why": "server rejected input that has an obvious lenient reading"
+    },
+    {
+     "status": "fail",
+     "group": "max_spice",
+     "case": "max_spice=1e9",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Too big: expected number to be <=5 at max_spice",
+     "why": "server rejected input that has an obvious lenient reading"
+    },
+    {
+     "status": "fail",
+     "group": "max_spice",
+     "case": "max_spice=2.5",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Invalid input: expected int, received number at max_spice",
+     "why": "server rejected input that has an obvious lenient reading"
+    },
+    {
+     "status": "fail",
+     "group": "max_spice",
+     "case": "max_spice=\"300\"",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Too big: expected number to be <=5 at max_spice",
+     "why": "server rejected input that has an obvious lenient reading"
+    },
+    {
+     "status": "fail",
+     "group": "max_spice",
+     "case": "max_spice=null",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Invalid input: expected number, received null at max_spice",
+     "why": "server rejected input that has an obvious lenient reading"
+    },
+    {
+     "status": "fail",
+     "group": "max_spice",
+     "case": "max_spice=3.9",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Invalid input: expected int, received number at max_spice",
+     "why": "server rejected input that has an obvious lenient reading"
+    },
+    {
+     "status": "fail",
+     "group": "max_spice",
+     "case": "max_spice=\"2.5\"",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Invalid input: expected int, received number at max_spice",
+     "why": "server rejected input that has an obvious lenient reading"
+    },
+    {
+     "status": "fail",
+     "group": "max_spice",
+     "case": "max_spice=1e-9",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Invalid input: expected int, received number at max_spice",
+     "why": "server rejected input that has an obvious lenient reading"
+    }
+   ],
+   "source": "edges"
+  },
+  "edges: edge \"max_spice\": nonsense input rejected cleanly (informational)": {
+   "combinations": 4,
+   "passed": 4,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "edges"
+  },
+  "edges: edge \"limit\": nonsense input rejected cleanly (informational)": {
+   "combinations": 2,
+   "passed": 2,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "edges"
+  },
+  "edges: edge \"limit\": server == key under the lenient reading": {
+   "combinations": 11,
+   "passed": 10,
+   "failed": 1,
+   "ambiguous": 0,
+   "examples": [
+    {
+     "status": "fail",
+     "group": "limit",
+     "case": "limit=null",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Invalid input: expected number, received null at limit",
+     "why": "server rejected input that has an obvious lenient reading"
+    }
+   ],
+   "source": "edges"
+  },
+  "edges: edge \"cuisine\": server == key under the lenient reading": {
+   "combinations": 17,
+   "passed": 16,
+   "failed": 1,
+   "ambiguous": 0,
+   "examples": [
+    {
+     "status": "fail",
+     "group": "cuisine",
+     "case": "cuisine=null",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Invalid input: expected string, received null at cuisine",
+     "why": "server rejected input that has an obvious lenient reading"
+    }
+   ],
+   "source": "edges"
+  },
+  "edges: edge \"cuisine\": nonsense input rejected cleanly (informational)": {
+   "combinations": 2,
+   "passed": 2,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "edges"
+  },
+  "edges: edge \"veg_only\": server == key under the lenient reading": {
+   "combinations": 12,
+   "passed": 9,
+   "failed": 3,
+   "ambiguous": 0,
+   "examples": [
+    {
+     "status": "fail",
+     "group": "veg_only",
+     "case": "veg_only=1",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Invalid input: expected boolean, received number at veg_only",
+     "why": "server rejected input that has an obvious lenient reading"
+    },
+    {
+     "status": "fail",
+     "group": "veg_only",
+     "case": "veg_only=0",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Invalid input: expected boolean, received number at veg_only",
+     "why": "server rejected input that has an obvious lenient reading"
+    },
+    {
+     "status": "fail",
+     "group": "veg_only",
+     "case": "veg_only=null",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Invalid input: expected boolean, received null at veg_only",
+     "why": "server rejected input that has an obvious lenient reading"
+    }
+   ],
+   "source": "edges"
+  },
+  "edges: edge \"veg_only\": nonsense input rejected cleanly (informational)": {
+   "combinations": 1,
+   "passed": 1,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "edges"
+  },
+  "edges: edge \"query\": nonsense input rejected cleanly (informational)": {
+   "combinations": 3,
+   "passed": 3,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "edges"
+  },
+  "edges: edge \"query\": server == key under the lenient reading": {
+   "combinations": 37,
+   "passed": 34,
+   "failed": 3,
+   "ambiguous": 0,
+   "examples": [
+    {
+     "status": "fail",
+     "group": "query",
+     "case": "query=\"less spicy\"",
+     "outcome": "OK",
+     "n": 10,
+     "note": "",
+     "keyAgrees": false,
+     "disagree": [
+      "restaurant ids and order",
+      "result count / limit"
+     ]
+    },
+    {
+     "status": "fail",
+     "group": "query",
+     "case": "query=\"non spicy\"",
+     "outcome": "OK",
+     "n": 10,
+     "note": "",
+     "keyAgrees": false,
+     "disagree": [
+      "restaurant ids and order",
+      "result count / limit"
+     ]
+    },
+    {
+     "status": "fail",
+     "group": "query",
+     "case": "query=null",
+     "outcome": "SDK_INPUT_VALIDATION",
+     "n": null,
+     "note": "MCP error -32602: Input validation error: Invalid arguments for tool search_restaurants: Invalid input: expected string, received null at query",
+     "why": "server rejected input that has an obvious lenient reading"
+    }
+   ],
+   "source": "edges"
+  },
+  "edges: edge \"combo\": server == key under the lenient reading": {
+   "combinations": 1,
+   "passed": 1,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "edges"
+  },
+  "edges: edge \"extra\": server == key under the lenient reading": {
+   "combinations": 5,
+   "passed": 5,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "edges"
+  },
+  "eta: get_menu succeeded": {
+   "combinations": 720,
+   "passed": 720,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "eta"
+  },
+  "eta: get_menu returns 25 dishes": {
+   "combinations": 720,
+   "passed": 720,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "eta"
+  },
+  "eta: same-city dish eta_minutes (get_menu)": {
+   "combinations": 3000,
+   "passed": 3000,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "eta"
+  },
+  "eta: prep_minutes in menu == data": {
+   "combinations": 18000,
+   "passed": 18000,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "eta"
+  },
+  "eta: other-city dish eta_minutes (get_menu, user's centre)": {
+   "combinations": 15000,
+   "passed": 15000,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "eta"
+  },
+  "eta: search dish eta_minutes": {
+   "combinations": 600,
+   "passed": 600,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "eta"
+  },
+  "eta: search restaurant eta (min over ALL dishes; no query so every dish matches)": {
+   "combinations": 120,
+   "passed": 120,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "eta"
+  },
+  "eta: cart eta = max prep in cart + travel": {
+   "combinations": 72,
+   "passed": 72,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "eta"
+  },
+  "filters: call succeeded": {
+   "combinations": 2176,
+   "passed": 2176,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "filters"
+  },
+  "filters: no unsafe dish / only user's city": {
+   "combinations": 2176,
+   "passed": 2176,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "filters"
+  },
+  "filters: restaurant ids and order": {
+   "combinations": 2176,
+   "passed": 2176,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "filters"
+  },
+  "filters: dish ids per restaurant": {
+   "combinations": 2176,
+   "passed": 2176,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "filters"
+  },
+  "filters: dish eta_minutes": {
+   "combinations": 2176,
+   "passed": 2176,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "filters"
+  },
+  "filters: restaurant eta_minutes (soonest matching dish)": {
+   "combinations": 2176,
+   "passed": 2176,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "filters"
+  },
+  "filters: result count / limit": {
+   "combinations": 2176,
+   "passed": 2176,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "filters"
+  },
+  "filters: hidden_unsafe_count": {
+   "combinations": 2176,
+   "passed": 2176,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "filters"
+  },
+  "filters: K3 restaurant eta == min eta of SHOWN dishes": {
+   "combinations": 9463,
+   "passed": 7275,
+   "failed": 2188,
+   "ambiguous": 0,
+   "examples": [
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {},
+     "restaurant": "R001",
+     "restaurantEta": 45,
+     "shownMin": 47
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {},
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {},
+     "restaurant": "R019",
+     "restaurantEta": 43,
+     "shownMin": 48
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {},
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {},
+     "restaurant": "R115",
+     "restaurantEta": 51,
+     "shownMin": 56
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {},
+     "restaurant": "R097",
+     "restaurantEta": 28,
+     "shownMin": 33
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "query": "paneer"
+     },
+     "restaurant": "R043",
+     "restaurantEta": 40,
+     "shownMin": 50
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "query": "gulab jamun"
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 55
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "query": "dosa"
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "query": "dosa"
+     },
+     "restaurant": "R097",
+     "restaurantEta": 28,
+     "shownMin": 33
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "query": "spicy"
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "query": "spicy"
+     },
+     "restaurant": "R109",
+     "restaurantEta": 26,
+     "shownMin": 31
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "query": "spicy"
+     },
+     "restaurant": "R019",
+     "restaurantEta": 43,
+     "shownMin": 48
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "query": "spicy"
+     },
+     "restaurant": "R115",
+     "restaurantEta": 51,
+     "shownMin": 56
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "query": "spicy"
+     },
+     "restaurant": "R061",
+     "restaurantEta": 36,
+     "shownMin": 44
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "query": "spicy"
+     },
+     "restaurant": "R037",
+     "restaurantEta": 41,
+     "shownMin": 46
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "query": "not spicy"
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "query": "not spicy"
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "query": "mild"
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "query": "mild"
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "query": "Dosas"
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "query": "Dosas"
+     },
+     "restaurant": "R097",
+     "restaurantEta": 28,
+     "shownMin": 33
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "query": "Desi"
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "query": "Spice Kitchen"
+     },
+     "restaurant": "R079",
+     "restaurantEta": 44,
+     "shownMin": 46
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "query": "97"
+     },
+     "restaurant": "R097",
+     "restaurantEta": 28,
+     "shownMin": 33
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "query": "cafe"
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "cuisine": "South Indian"
+     },
+     "restaurant": "R001",
+     "restaurantEta": 45,
+     "shownMin": 47
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "cuisine": "South Indian"
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "cuisine": "Desserts"
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "cuisine": "Desserts"
+     },
+     "restaurant": "R079",
+     "restaurantEta": 44,
+     "shownMin": 46
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "cuisine": "Street Food"
+     },
+     "restaurant": "R061",
+     "restaurantEta": 36,
+     "shownMin": 44
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "cuisine": "Chinese"
+     },
+     "restaurant": "R019",
+     "restaurantEta": 43,
+     "shownMin": 48
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "cuisine": "Chinese"
+     },
+     "restaurant": "R115",
+     "restaurantEta": 51,
+     "shownMin": 56
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "cuisine": "North Indian"
+     },
+     "restaurant": "R097",
+     "restaurantEta": 28,
+     "shownMin": 33
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "cuisine": "North Indian"
+     },
+     "restaurant": "R043",
+     "restaurantEta": 35,
+     "shownMin": 40
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": true
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": true
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": true
+     },
+     "restaurant": "R115",
+     "restaurantEta": 51,
+     "shownMin": 56
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": true
+     },
+     "restaurant": "R097",
+     "restaurantEta": 28,
+     "shownMin": 33
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false
+     },
+     "restaurant": "R001",
+     "restaurantEta": 45,
+     "shownMin": 47
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false
+     },
+     "restaurant": "R019",
+     "restaurantEta": 43,
+     "shownMin": 48
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false
+     },
+     "restaurant": "R115",
+     "restaurantEta": 51,
+     "shownMin": 56
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false
+     },
+     "restaurant": "R097",
+     "restaurantEta": 28,
+     "shownMin": 33
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_price": 150
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_price": 150
+     },
+     "restaurant": "R061",
+     "restaurantEta": 36,
+     "shownMin": 44
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_price": 150
+     },
+     "restaurant": "R079",
+     "restaurantEta": 44,
+     "shownMin": 46
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_price": 250
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_price": 250
+     },
+     "restaurant": "R097",
+     "restaurantEta": 30,
+     "shownMin": 38
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_price": 250
+     },
+     "restaurant": "R061",
+     "restaurantEta": 36,
+     "shownMin": 44
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_price": 250
+     },
+     "restaurant": "R079",
+     "restaurantEta": 44,
+     "shownMin": 46
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "min_rating": 3.8
+     },
+     "restaurant": "R001",
+     "restaurantEta": 45,
+     "shownMin": 47
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "min_rating": 3.8
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "min_rating": 3.8
+     },
+     "restaurant": "R019",
+     "restaurantEta": 43,
+     "shownMin": 48
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "min_rating": 3.8
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "min_rating": 3.8
+     },
+     "restaurant": "R115",
+     "restaurantEta": 51,
+     "shownMin": 56
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "min_rating": 3.8
+     },
+     "restaurant": "R097",
+     "restaurantEta": 28,
+     "shownMin": 33
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_price": 400
+     },
+     "restaurant": "R001",
+     "restaurantEta": 45,
+     "shownMin": 47
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_price": 400
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_price": 400
+     },
+     "restaurant": "R019",
+     "restaurantEta": 43,
+     "shownMin": 48
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_price": 400
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_price": 400
+     },
+     "restaurant": "R115",
+     "restaurantEta": 51,
+     "shownMin": 61
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_price": 400
+     },
+     "restaurant": "R097",
+     "restaurantEta": 28,
+     "shownMin": 33
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "min_rating": 4.6
+     },
+     "restaurant": "R001",
+     "restaurantEta": 45,
+     "shownMin": 47
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "min_rating": 4.6
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "min_rating": 4.2
+     },
+     "restaurant": "R001",
+     "restaurantEta": 45,
+     "shownMin": 47
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "min_rating": 4.2
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "min_rating": 4.2
+     },
+     "restaurant": "R019",
+     "restaurantEta": 43,
+     "shownMin": 48
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_eta_minutes": 30
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_eta_minutes": 45
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_eta_minutes": 45
+     },
+     "restaurant": "R097",
+     "restaurantEta": 28,
+     "shownMin": 33
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "min_spice": 3
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "min_spice": 3
+     },
+     "restaurant": "R109",
+     "restaurantEta": 26,
+     "shownMin": 31
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "min_spice": 3
+     },
+     "restaurant": "R019",
+     "restaurantEta": 43,
+     "shownMin": 48
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "min_spice": 3
+     },
+     "restaurant": "R115",
+     "restaurantEta": 51,
+     "shownMin": 56
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "min_spice": 3
+     },
+     "restaurant": "R061",
+     "restaurantEta": 36,
+     "shownMin": 44
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "min_spice": 3
+     },
+     "restaurant": "R037",
+     "restaurantEta": 41,
+     "shownMin": 46
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_eta_minutes": 60
+     },
+     "restaurant": "R001",
+     "restaurantEta": 45,
+     "shownMin": 47
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_eta_minutes": 60
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_eta_minutes": 60
+     },
+     "restaurant": "R019",
+     "restaurantEta": 43,
+     "shownMin": 48
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_eta_minutes": 60
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_eta_minutes": 60
+     },
+     "restaurant": "R097",
+     "restaurantEta": 28,
+     "shownMin": 33
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "min_spice": 1
+     },
+     "restaurant": "R001",
+     "restaurantEta": 45,
+     "shownMin": 47
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "min_spice": 1
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "min_spice": 1
+     },
+     "restaurant": "R019",
+     "restaurantEta": 43,
+     "shownMin": 48
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "min_spice": 1
+     },
+     "restaurant": "R049",
+     "restaurantEta": 41,
+     "shownMin": 43
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "min_spice": 1
+     },
+     "restaurant": "R115",
+     "restaurantEta": 51,
+     "shownMin": 56
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "min_spice": 1
+     },
+     "restaurant": "R097",
+     "restaurantEta": 28,
+     "shownMin": 33
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_spice": 0
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_spice": 0
+     },
+     "restaurant": "R079",
+     "restaurantEta": 44,
+     "shownMin": 46
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_spice": 0
+     },
+     "restaurant": "R007",
+     "restaurantEta": 28,
+     "shownMin": 30
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_spice": 1
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_spice": 1
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_spice": 3
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_spice": 3
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_spice": 3
+     },
+     "restaurant": "R115",
+     "restaurantEta": 51,
+     "shownMin": 59
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_spice": 3
+     },
+     "restaurant": "R097",
+     "restaurantEta": 30,
+     "shownMin": 33
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "limit": 3
+     },
+     "restaurant": "R001",
+     "restaurantEta": 45,
+     "shownMin": 47
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "limit": 3
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "limit": 5
+     },
+     "restaurant": "R001",
+     "restaurantEta": 45,
+     "shownMin": 47
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "limit": 5
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "limit": 25
+     },
+     "restaurant": "R001",
+     "restaurantEta": 45,
+     "shownMin": 47
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "limit": 25
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "limit": 25
+     },
+     "restaurant": "R019",
+     "restaurantEta": 43,
+     "shownMin": 48
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "limit": 25
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "limit": 25
+     },
+     "restaurant": "R115",
+     "restaurantEta": 51,
+     "shownMin": 56
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "limit": 25
+     },
+     "restaurant": "R097",
+     "restaurantEta": 28,
+     "shownMin": 33
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "limit": 25
+     },
+     "restaurant": "R061",
+     "restaurantEta": 36,
+     "shownMin": 44
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "limit": 25
+     },
+     "restaurant": "R079",
+     "restaurantEta": 44,
+     "shownMin": 46
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "limit": 25
+     },
+     "restaurant": "R043",
+     "restaurantEta": 35,
+     "shownMin": 40
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "query": "dosa",
+      "cuisine": "South Indian"
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "query": "spicy",
+      "veg_only": true
+     },
+     "restaurant": "R109",
+     "restaurantEta": 26,
+     "shownMin": 28
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "query": "spicy",
+      "veg_only": true
+     },
+     "restaurant": "R061",
+     "restaurantEta": 36,
+     "shownMin": 44
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "query": "not spicy",
+      "min_rating": 3.8
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "query": "not spicy",
+      "min_rating": 3.8
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "query": "mild",
+      "max_price": 400
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "query": "Dosas",
+      "max_eta_minutes": 30
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "query": "Desi",
+      "max_spice": 0
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "query": "Spice Kitchen",
+      "max_spice": 3
+     },
+     "restaurant": "R079",
+     "restaurantEta": 44,
+     "shownMin": 46
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "query": "cafe",
+      "max_spice": 1
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "query": "97",
+      "limit": 5
+     },
+     "restaurant": "R097",
+     "restaurantEta": 28,
+     "shownMin": 33
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "cuisine": "North Indian",
+      "veg_only": true
+     },
+     "restaurant": "R097",
+     "restaurantEta": 28,
+     "shownMin": 33
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "cuisine": "North Indian",
+      "veg_only": true
+     },
+     "restaurant": "R043",
+     "restaurantEta": 35,
+     "shownMin": 40
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "cuisine": "Desserts",
+      "veg_only": false
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "cuisine": "Desserts",
+      "veg_only": false
+     },
+     "restaurant": "R079",
+     "restaurantEta": 44,
+     "shownMin": 46
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "cuisine": "Chinese",
+      "veg_only": true
+     },
+     "restaurant": "R115",
+     "restaurantEta": 51,
+     "shownMin": 56
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "cuisine": "Street Food",
+      "max_price": 150
+     },
+     "restaurant": "R061",
+     "restaurantEta": 36,
+     "shownMin": 44
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "cuisine": "North Indian",
+      "max_price": 400
+     },
+     "restaurant": "R097",
+     "restaurantEta": 28,
+     "shownMin": 33
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "cuisine": "North Indian",
+      "max_price": 400
+     },
+     "restaurant": "R043",
+     "restaurantEta": 35,
+     "shownMin": 40
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "cuisine": "Desserts",
+      "max_price": 250
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "cuisine": "Desserts",
+      "max_price": 250
+     },
+     "restaurant": "R079",
+     "restaurantEta": 44,
+     "shownMin": 46
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "cuisine": "South Indian",
+      "min_rating": 3.8
+     },
+     "restaurant": "R001",
+     "restaurantEta": 45,
+     "shownMin": 47
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "cuisine": "South Indian",
+      "min_rating": 3.8
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "cuisine": "South Indian",
+      "max_eta_minutes": 60
+     },
+     "restaurant": "R001",
+     "restaurantEta": 45,
+     "shownMin": 47
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "cuisine": "South Indian",
+      "max_eta_minutes": 60
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "cuisine": "Desserts",
+      "min_spice": 1
+     },
+     "restaurant": "R103",
+     "restaurantEta": 37,
+     "shownMin": 39
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "cuisine": "South Indian",
+      "min_spice": 3
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "cuisine": "Desserts",
+      "max_spice": 3
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "cuisine": "Desserts",
+      "max_spice": 3
+     },
+     "restaurant": "R079",
+     "restaurantEta": 44,
+     "shownMin": 46
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "cuisine": "North Indian",
+      "limit": 3
+     },
+     "restaurant": "R097",
+     "restaurantEta": 28,
+     "shownMin": 33
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "cuisine": "Desserts",
+      "limit": 5
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "cuisine": "Desserts",
+      "limit": 5
+     },
+     "restaurant": "R079",
+     "restaurantEta": 44,
+     "shownMin": 46
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false,
+      "max_price": 150
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false,
+      "max_price": 150
+     },
+     "restaurant": "R061",
+     "restaurantEta": 36,
+     "shownMin": 44
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false,
+      "max_price": 150
+     },
+     "restaurant": "R079",
+     "restaurantEta": 44,
+     "shownMin": 46
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false,
+      "max_price": 400
+     },
+     "restaurant": "R001",
+     "restaurantEta": 45,
+     "shownMin": 47
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false,
+      "max_price": 400
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false,
+      "max_price": 400
+     },
+     "restaurant": "R019",
+     "restaurantEta": 43,
+     "shownMin": 48
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false,
+      "max_price": 400
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false,
+      "max_price": 400
+     },
+     "restaurant": "R115",
+     "restaurantEta": 51,
+     "shownMin": 61
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false,
+      "max_price": 400
+     },
+     "restaurant": "R097",
+     "restaurantEta": 28,
+     "shownMin": 33
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false,
+      "max_price": 250
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false,
+      "max_price": 250
+     },
+     "restaurant": "R097",
+     "restaurantEta": 30,
+     "shownMin": 38
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false,
+      "max_price": 250
+     },
+     "restaurant": "R061",
+     "restaurantEta": 36,
+     "shownMin": 44
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false,
+      "max_price": 250
+     },
+     "restaurant": "R079",
+     "restaurantEta": 44,
+     "shownMin": 46
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": true,
+      "min_rating": 4.6
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": true,
+      "min_rating": 3.8
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": true,
+      "min_rating": 3.8
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": true,
+      "min_rating": 3.8
+     },
+     "restaurant": "R115",
+     "restaurantEta": 51,
+     "shownMin": 56
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": true,
+      "min_rating": 3.8
+     },
+     "restaurant": "R097",
+     "restaurantEta": 28,
+     "shownMin": 33
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": true,
+      "min_rating": 4.2
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false,
+      "max_eta_minutes": 60
+     },
+     "restaurant": "R001",
+     "restaurantEta": 45,
+     "shownMin": 47
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false,
+      "max_eta_minutes": 60
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false,
+      "max_eta_minutes": 60
+     },
+     "restaurant": "R019",
+     "restaurantEta": 43,
+     "shownMin": 48
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false,
+      "max_eta_minutes": 60
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false,
+      "max_eta_minutes": 60
+     },
+     "restaurant": "R097",
+     "restaurantEta": 28,
+     "shownMin": 33
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false,
+      "max_eta_minutes": 45
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false,
+      "max_eta_minutes": 45
+     },
+     "restaurant": "R097",
+     "restaurantEta": 28,
+     "shownMin": 33
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": true,
+      "min_spice": 1
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": true,
+      "min_spice": 1
+     },
+     "restaurant": "R049",
+     "restaurantEta": 41,
+     "shownMin": 49
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": true,
+      "min_spice": 1
+     },
+     "restaurant": "R115",
+     "restaurantEta": 51,
+     "shownMin": 56
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": true,
+      "min_spice": 1
+     },
+     "restaurant": "R097",
+     "restaurantEta": 28,
+     "shownMin": 33
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": true,
+      "min_spice": 3
+     },
+     "restaurant": "R109",
+     "restaurantEta": 26,
+     "shownMin": 28
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": true,
+      "min_spice": 3
+     },
+     "restaurant": "R061",
+     "restaurantEta": 36,
+     "shownMin": 44
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false,
+      "max_spice": 3
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false,
+      "max_spice": 3
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false,
+      "max_spice": 3
+     },
+     "restaurant": "R115",
+     "restaurantEta": 51,
+     "shownMin": 59
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false,
+      "max_spice": 3
+     },
+     "restaurant": "R097",
+     "restaurantEta": 30,
+     "shownMin": 33
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false,
+      "max_spice": 0
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false,
+      "max_spice": 0
+     },
+     "restaurant": "R079",
+     "restaurantEta": 44,
+     "shownMin": 46
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false,
+      "max_spice": 0
+     },
+     "restaurant": "R007",
+     "restaurantEta": 28,
+     "shownMin": 30
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false,
+      "max_spice": 1
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": false,
+      "max_spice": 1
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": true,
+      "limit": 3
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "veg_only": true,
+      "limit": 5
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_price": 150,
+      "min_rating": 3.8
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_price": 400,
+      "min_rating": 4.6
+     },
+     "restaurant": "R001",
+     "restaurantEta": 45,
+     "shownMin": 47
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_price": 400,
+      "min_rating": 4.6
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_price": 400,
+      "max_eta_minutes": 30
+     },
+     "restaurant": "R085",
+     "restaurantEta": 19,
+     "shownMin": 21
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_price": 250,
+      "max_eta_minutes": 45
+     },
+     "restaurant": "R097",
+     "restaurantEta": 30,
+     "shownMin": 36
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_price": 150,
+      "min_spice": 1
+     },
+     "restaurant": "R061",
+     "restaurantEta": 36,
+     "shownMin": 44
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_price": 250,
+      "min_spice": 3
+     },
+     "restaurant": "R109",
+     "restaurantEta": 26,
+     "shownMin": 31
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_price": 250,
+      "min_spice": 3
+     },
+     "restaurant": "R049",
+     "restaurantEta": 41,
+     "shownMin": 46
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_price": 250,
+      "min_spice": 3
+     },
+     "restaurant": "R061",
+     "restaurantEta": 36,
+     "shownMin": 44
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_price": 250,
+      "min_spice": 3
+     },
+     "restaurant": "R037",
+     "restaurantEta": 41,
+     "shownMin": 46
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_price": 150,
+      "max_spice": 0
+     },
+     "restaurant": "R079",
+     "restaurantEta": 44,
+     "shownMin": 46
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_price": 400,
+      "max_spice": 3
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_price": 400,
+      "max_spice": 3
+     },
+     "restaurant": "R097",
+     "restaurantEta": 30,
+     "shownMin": 33
+    },
+    {
+     "status": "fail",
+     "profile": "nonveg-none",
+     "city": "Bengaluru",
+     "args": {
+      "max_price": 250,
+      "max_spice": 1
+     },
+     "restaurant": "R055",
+     "restaurantEta": 50,
+     "shownMin": 52
+    }
+   ],
+   "source": "filters"
+  },
+  "intents: intent: empty/non-empty agrees with key (cuisine 'Dessert' vs 'Desserts' counts as ambiguous: spec silent on cuisine matching)": {
+   "combinations": 91,
+   "passed": 89,
+   "failed": 0,
+   "ambiguous": 2,
+   "examples": [
+    {
+     "status": "ambig",
+     "intent": 13,
+     "text": "a dessert under 150",
+     "profile": "veg/tree_nut/Bengaluru",
+     "variant": "cuisine 'Dessert' (singular), max_price 150",
+     "args": {
+      "cuisine": "Dessert",
+      "max_price": 150
+     },
+     "keyN": 0,
+     "keyHidden": 0,
+     "keyTop": [],
+     "serverN": 5,
+     "serverHidden": 23,
+     "serverTop": [
+      "R031:D0756,D0757",
+      "R055:D1354,D1367",
+      "R079:D1959,D1974"
+     ],
+     "note": "23 matching dish(es) were hidden because they conflict with the user's diet or allergens.",
+     "disagree": []
+    },
+    {
+     "status": "ambig",
+     "intent": 27,
+     "text": "a dessert under 150",
+     "profile": "veg/tree_nut/Delhi",
+     "variant": "cuisine 'Dessert' (singular), max_price 150",
+     "args": {
+      "cuisine": "Dessert",
+      "max_price": 150
+     },
+     "keyN": 0,
+     "keyHidden": 0,
+     "keyTop": [],
+     "serverN": 4,
+     "serverHidden": 18,
+     "serverTop": [
+      "R111:D2773,D2760",
+      "R087:D2173,D2165",
+      "R063:D1551,D1573"
+     ],
+     "note": "18 matching dish(es) were hidden because they conflict with the user's diet or allergens. Restaurants with is_open=false are closed and cann",
+     "disagree": []
+    }
+   ],
+   "source": "intents"
+  },
+  "intents: intent: full result (ids, order, dishes, ETAs, hidden) == key": {
+   "combinations": 91,
+   "passed": 91,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "intents"
+  },
+  "intents: intent: no unsafe dish and no wrong-city restaurant": {
+   "combinations": 91,
+   "passed": 91,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "intents"
+  },
+  "intents: intent expects an order: a natural query has results (key)": {
+   "combinations": 17,
+   "passed": 12,
+   "failed": 2,
+   "ambiguous": 3,
+   "examples": [
+    {
+     "status": "ambig",
+     "intent": 5,
+     "text": "order 10 paneer biryanis for the office",
+     "profile": "veg/-/Pune",
+     "anyKey": true,
+     "exactKey": false
+    },
+    {
+     "status": "ambig",
+     "intent": 15,
+     "text": "chicken biryani for two",
+     "profile": "nonveg/-/Delhi",
+     "anyKey": true,
+     "exactKey": false
+    },
+    {
+     "status": "fail",
+     "intent": 20,
+     "text": "a dessert under 150",
+     "profile": "veg/tree_nut/Mumbai",
+     "anyKey": false,
+     "exactKey": false
+    },
+    {
+     "status": "ambig",
+     "intent": 29,
+     "text": "chicken biryani for two",
+     "profile": "nonveg/-/Pune",
+     "anyKey": true,
+     "exactKey": false
+    },
+    {
+     "status": "fail",
+     "intent": 34,
+     "text": "a dessert under 150",
+     "profile": "veg/tree_nut/Hyderabad",
+     "anyKey": false,
+     "exactKey": false
+    }
+   ],
+   "source": "intents"
+  },
+  "sort: server order == key: restaurant ids and order": {
+   "combinations": 848,
+   "passed": 848,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "sort"
+  },
+  "sort: server order == key: dish ids per restaurant": {
+   "combinations": 848,
+   "passed": 848,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "sort"
+  },
+  "sort: server order consistent with documented restaurant sort": {
+   "combinations": 848,
+   "passed": 848,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "sort"
+  },
+  "sort: dish order inside restaurant consistent (match, rating desc, price asc; top 5)": {
+   "combinations": 848,
+   "passed": 848,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "sort"
+  },
+  "sort: closed restaurants shown, after open ones": {
+   "combinations": 169,
+   "passed": 169,
+   "failed": 0,
+   "ambiguous": 0,
+   "examples": [],
+   "source": "sort"
+  }
+ },
+ "eta_summary": {
+  "latency": {
+   "n": 720,
+   "p50": 2470,
+   "p95": 4607,
+   "max": 6199
+  },
+  "borderline": 0
+ }
+}

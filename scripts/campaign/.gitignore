@@ -1,0 +1,4 @@
+.campaign-secret
+.server.pid
+*.log
+*/out/

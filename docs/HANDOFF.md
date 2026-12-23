@@ -1,19 +1,16 @@
 # Handoff
 
-**Date:** 2026-12-23 · **Milestone done:** M5 MCP server · **Next action:** M6 attack tests (PLAN §15)
+**Date:** 2026-12-23 · **Done:** M5 + test campaign (find only) · **Next action:** M6, start with the "Fix next" list in docs/notes/campaign/REPORT.md
 
 ## Verified state
-- `pnpm check` passes (shared 86, api 200, agent 2); CI green incl. build + /health.
-- /mcp code: apps/api/src/mcp (route, server, instructions, log); tests in mcp.test.ts use the real SDK client.
-- Inspector CLI lists the 8 tools against the bundled server. User still to try all 8 in Inspector.
+- `pnpm typecheck && pnpm test` pass (shared 86, api 200, agent 2). No app code changed by the campaign.
+- Campaign: scripts/campaign/ (launcher on :4100 against TEST_DATABASE_URL, random JWT secret), reports in docs/notes/campaign/.
+- Diet/allergen safety: 0 failures (1,008,000 in-process cases + about 109k MCP checks). Order consent, isolation, races: 0 failures.
 
-## Decisions
-- Stateless Streamable HTTP; GET/DELETE 405; auth before body parse.
-- Rule errors: isError text with {"code","message"}, no structuredContent (SDK client validates it).
-- Wrong input types get the SDK's "Input validation error" text, not logged.
-- user_context in search, menu and cart outputs. Search ranks dish-name matches first.
-- Inspector v2 needs `--server-url` (README).
+## Top findings
+- Critical: R007/R077 injection not flagged (K1). High: cleaner misses paraphrases and obfuscation (43/50 new phrasings).
+- Medium: user_reconfirmed accepts "yes"; a stale preview can place a 2nd order; confirmation_id optional (K4).
 
 ## Open issues
 - At M6.5: env.ts repoRoot needs pnpm-workspace.yaml; set `trust proxy` 1.
-- /api/eval/token is open, so eval users accumulate (Inspector checks added 2 to main); plan a cleanup.
+- Eval users accumulate (about 1,200 more in the TEST db); plan a cleanup.

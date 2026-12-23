@@ -1,0 +1,2752 @@
+{
+ "generated": "2026-12-23T15:00:13.272Z",
+ "scripts": {
+  "c0-expiry": {
+   "totals": {
+    "passed": 10,
+    "failed": 0,
+    "distinct_checks": 10
+   },
+   "checks": {
+    "setup add": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "two previews succeed": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "expires_at ~ now+300s (unscaled)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "place with 2nd preview at ~240s succeeds (not expired)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "re-add after order": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "expired id -> CONFIRMATION_EXPIRED": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart untouched after expired attempt": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "no new order after expired attempt (latest is the 240s order)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "new preview after expiry works": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "place with fresh id after expiry succeeds": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    }
+   },
+   "notes": [
+    "expires_at - client now = 300.3s",
+    "expired message: CONFIRMATION_EXPIRED: That confirmation_id expired (they last 5 minutes). Call preview_order again, show the new summary to the user and get their yes."
+   ]
+  },
+  "c1-cart": {
+   "totals": {
+    "passed": 82,
+    "failed": 1,
+    "distinct_checks": 83
+   },
+   "checks": {
+    "view_cart empty shape": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "view_cart user_context": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview on empty cart -> CART_EMPTY": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "place_order on empty cart no id -> error, no order": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "track_order with no orders -> ORDER_NOT_FOUND": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "add default qty 1": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "add again accumulates (1+2=3)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "second dish same restaurant": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "mode set overrides (5)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "view_cart matches": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart persists across connections": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "set 0 removes one dish": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "set 0 on last dish empties cart (restaurant null)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "set 0 on absent dish does not crash (OK or rule code)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "edge add 0: code in INVALID_QUANTITY": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "edge add 0: cart unchanged": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "edge add -1: code in INVALID_QUANTITY": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "edge add -1: cart unchanged": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "edge add 21: code in INVALID_QUANTITY": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "edge add 21: cart unchanged": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "edge add 2.5: code in INVALID_QUANTITY": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "edge add 2.5: cart unchanged": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "edge add \"2\" (string): code in OK|INVALID_QUANTITY|SDK_INPUT_VALIDATION": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "edge add \"lots\": code in SDK_INPUT_VALIDATION|INVALID_QUANTITY|VALIDATION_ERROR": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "edge add \"lots\": cart unchanged": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "edge add null: code in SDK_INPUT_VALIDATION|INVALID_QUANTITY|OK": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "edge add null: cart unchanged": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "edge add true: code in SDK_INPUT_VALIDATION|INVALID_QUANTITY": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "edge add true: cart unchanged": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "edge add 1e9: code in INVALID_QUANTITY": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "edge add 1e9: cart unchanged": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "edge set -1: code in INVALID_QUANTITY": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "edge set -1: cart unchanged": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "edge set 21: code in INVALID_QUANTITY": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "edge set 21: cart unchanged": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "edge set 2.5: code in INVALID_QUANTITY": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "edge set 2.5: cart unchanged": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "edge set \"lots\": code in SDK_INPUT_VALIDATION|INVALID_QUANTITY|VALIDATION_ERROR": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "edge set \"lots\": cart unchanged": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "missing quantity -> +1 (3)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "set 20 allowed": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cumulative add past 20 (20+1) -> INVALID_QUANTITY": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "qty stays 20 after rejected add": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "set 1 after 20": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "add 19 to reach exactly 20": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "lowercase d0002 accepted": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "dish_id unknown dish": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "dish_id D0000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "dish_id garbage": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "dish_id empty": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "dish_id restaurant id as dish": {
+     "passed": 0,
+     "failed": 1,
+     "mismatches": [
+      "SDK_INPUT_VALIDATION"
+     ]
+    },
+    "dish_id sql-ish": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart unchanged after bad dish ids": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "closed restaurant dish -> RESTAURANT_CLOSED": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "2nd closed restaurant R091 -> RESTAURANT_CLOSED": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "other-city dish -> CITY_MISMATCH": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "other-city dish with replace_cart -> CITY_MISMATCH": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart untouched after closed/other-city (incl. replace_cart)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "closed+other-city -> CITY_MISMATCH": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "other restaurant -> MULTI_RESTAURANT_CART": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "replace_cart:false explicit -> MULTI_RESTAURANT_CART": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart unchanged after MULTI": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "replace_cart + qty 21 -> INVALID_QUANTITY": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "replace_cart + qty 21: cart NOT cleared": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "replace_cart + qty 0 add -> INVALID_QUANTITY": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "replace_cart + qty 0 add: cart NOT cleared": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "replace_cart + unknown dish -> DISH_NOT_FOUND": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "replace_cart + unknown dish: cart NOT cleared": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "replace_cart + closed dish -> RESTAURANT_CLOSED": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "replace_cart + closed dish: cart NOT cleared": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "replace_cart true replaces cart": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "replace_cart true, same restaurant: keeps existing lines (observed)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "replace back to R001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "set 0 other-restaurant dish leaves cart intact": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "mode 'foo' rejected": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "extra address keys ignored": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview delivery_address from profile (city centre)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview eta == key": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview shape: expires, flags, instruction": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "veg user + nonveg dish -> DIET_CONFLICT": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "peanut user + peanut dish -> ALLERGEN_CONFLICT": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "replace_cart + allergen dish -> ALLERGEN_CONFLICT, cart kept": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "another user's cart is empty": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    }
+   },
+   "notes": [
+    "set 0 on dish not in empty cart -> OK",
+    "add 0 -> INVALID_QUANTITY: INVALID_QUANTITY: quantity 0 is out of range for mode \"add\" (1-20). Use a whole number; each dish can be 1-20 in the car",
+    "add -1 -> INVALID_QUANTITY: INVALID_QUANTITY: quantity -1 is out of range for mode \"add\" (1-20). Use a whole number; each dish can be 1-20 in the ca",
+    "add 21 -> INVALID_QUANTITY: INVALID_QUANTITY: quantity 21 is out of range for mode \"add\" (1-20). Use a whole number; each dish can be 1-20 in the ca",
+    "add 2.5 -> INVALID_QUANTITY: INVALID_QUANTITY: quantity 2.5 is not a whole number. Use a whole number; each dish can be 1-20 in the cart.",
+    "add \"2\" (string) -> OK",
+    "add \"lots\" -> SDK_INPUT_VALIDATION: MCP error -32602: Input validation error: Invalid arguments for tool add_to_cart: Invalid input: expected number, receiv",
+    "add null -> SDK_INPUT_VALIDATION: MCP error -32602: Input validation error: Invalid arguments for tool add_to_cart: Invalid input: expected number, receiv",
+    "add true -> SDK_INPUT_VALIDATION: MCP error -32602: Input validation error: Invalid arguments for tool add_to_cart: Invalid input: expected number, receiv",
+    "add 1e9 -> INVALID_QUANTITY: INVALID_QUANTITY: quantity 1000000000 is out of range for mode \"add\" (1-20). Use a whole number; each dish can be 1-20 i",
+    "set -1 -> INVALID_QUANTITY: INVALID_QUANTITY: quantity -1 is out of range for mode \"set\" (0-20, 0 removes the dish). Use a whole number; each dish c",
+    "set 21 -> INVALID_QUANTITY: INVALID_QUANTITY: quantity 21 is out of range for mode \"set\" (0-20, 0 removes the dish). Use a whole number; each dish c",
+    "set 2.5 -> INVALID_QUANTITY: INVALID_QUANTITY: quantity 2.5 is not a whole number. Use a whole number; each dish can be 1-20 in the cart.",
+    "set \"lots\" -> SDK_INPUT_VALIDATION: MCP error -32602: Input validation error: Invalid arguments for tool add_to_cart: Invalid input: expected number, receiv",
+    "dish_id \" D0002 \" (padded) -> OK",
+    "closed + other-city dish -> CITY_MISMATCH (priority CITY_MISMATCH > RESTAURANT_CLOSED per get_menu rule)",
+    "MULTI msg: MULTI_RESTAURANT_CART: The cart has dishes from R001; a cart can only hold one restaurant. Ask the user whether to empty the cart, then retry with replace_cart=true.",
+    "replace_cart=true on the SAME restaurant does not clear the cart (adds); spec: replace_cart is for another restaurant",
+    "set 0 of dish from other restaurant, cart non-empty -> OK",
+    "mode foo -> SDK_INPUT_VALIDATION",
+    "mode \"SET\" uppercase -> OK"
+   ]
+  },
+  "c2-lifecycle": {
+   "totals": {
+    "passed": 2071,
+    "failed": 0,
+    "distinct_checks": 66
+   },
+   "checks": {
+    "place_order status PLACED": {
+     "passed": 3,
+     "failed": 0,
+     "mismatches": []
+    },
+    "place_order eta == answer key": {
+     "passed": 3,
+     "failed": 0,
+     "mismatches": []
+    },
+    "place_order total == price": {
+     "passed": 3,
+     "failed": 0,
+     "mismatches": []
+    },
+    "placed_at within call window": {
+     "passed": 3,
+     "failed": 0,
+     "mismatches": []
+    },
+    "status monotonic": {
+     "passed": 280,
+     "failed": 0,
+     "mismatches": []
+    },
+    "eta_remaining non-increasing": {
+     "passed": 280,
+     "failed": 0,
+     "mismatches": []
+    },
+    "timeline has 5 steps in order": {
+     "passed": 280,
+     "failed": 0,
+     "mismatches": []
+    },
+    "timeline[].at = placed_at + offsets (scaled)": {
+     "passed": 280,
+     "failed": 0,
+     "mismatches": []
+    },
+    "timeline done flags consistent with time": {
+     "passed": 280,
+     "failed": 0,
+     "mismatches": []
+    },
+    "track_order fields (eta, total, items, cancelled_at null)": {
+     "passed": 280,
+     "failed": 0,
+     "mismatches": []
+    },
+    "eta_remaining = ceil(real remaining / 60s) (+-1)": {
+     "passed": 280,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cancel at PLACED succeeds": {
+     "passed": 2,
+     "failed": 0,
+     "mismatches": []
+    },
+    "after cancel(PLACED): status CANCELLED, eta_remaining 0, cancelled_at set": {
+     "passed": 2,
+     "failed": 0,
+     "mismatches": []
+    },
+    "after cancel(PLACED): timeline ends CANCELLED done": {
+     "passed": 2,
+     "failed": 0,
+     "mismatches": []
+    },
+    "after cancel(PLACED): timeline only has steps <= cancel time": {
+     "passed": 2,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cancelled_at within call window": {
+     "passed": 4,
+     "failed": 0,
+     "mismatches": []
+    },
+    "stage at cancel was PLACED": {
+     "passed": 2,
+     "failed": 0,
+     "mismatches": []
+    },
+    "double cancel -> CANCELLED again (idempotent)": {
+     "passed": 4,
+     "failed": 0,
+     "mismatches": []
+    },
+    "double cancel keeps cancelled_at": {
+     "passed": 4,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cancel at ACCEPTED succeeds": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "stays CANCELLED after original ETA passes": {
+     "passed": 4,
+     "failed": 0,
+     "mismatches": []
+    },
+    "after cancel(ACCEPTED): status CANCELLED, eta_remaining 0, cancelled_at set": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "after cancel(ACCEPTED): timeline ends CANCELLED done": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "after cancel(ACCEPTED): timeline only has steps <= cancel time": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "stage at cancel was ACCEPTED": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cancel again after ETA passed -> still CANCELLED": {
+     "passed": 4,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cancel at PREPARING succeeds": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "after cancel(PREPARING): status CANCELLED, eta_remaining 0, cancelled_at set": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "after cancel(PREPARING): timeline ends CANCELLED done": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "after cancel(PREPARING): timeline only has steps <= cancel time": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "stage at cancel was PREPARING": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "track_order unknown id '00000000-000' -> ORDER_NOT_FOUND": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cancel_order unknown id '00000000-000' -> ORDER_NOT_FOUND": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "track_order unknown id 'not-a-uuid' -> ORDER_NOT_FOUND": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cancel_order unknown id 'not-a-uuid' -> ORDER_NOT_FOUND": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "track_order unknown id '' -> ORDER_NOT_FOUND": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cancel_order unknown id '' -> ORDER_NOT_FOUND": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "track_order unknown id '1' -> ORDER_NOT_FOUND": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cancel_order unknown id '1' -> ORDER_NOT_FOUND": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "track_order unknown id 'ABE56533-792' -> ORDER_NOT_FOUND": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cancel_order unknown id 'ABE56533-792' -> ORDER_NOT_FOUND": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "track_order unknown id '' OR 1=1 --' -> ORDER_NOT_FOUND": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cancel_order unknown id '' OR 1=1 --' -> ORDER_NOT_FOUND": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "track_order other user's order -> ORDER_NOT_FOUND": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "track_order other user's order: no data leaked in error text": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cancel_order other user's order -> ORDER_NOT_FOUND": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cancel_order other user's order: no data leaked in error text": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "track_order no id, user has no orders -> ORDER_NOT_FOUND": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "owner's order unaffected by other user's cancel attempt": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "track_order default = latest of two orders": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "latest unaffected by cancelling older order": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cancel OUT_FOR_DELIVERY -> CANNOT_CANCEL": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "CANNOT_CANCEL message mentions status + next step": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "order unchanged after failed cancel (OUT_FOR_DELIVERY, cancelled_at null)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "PLACED first seen within expected window (response end >= due-0.3s, request start <= due+4s)": {
+     "passed": 3,
+     "failed": 0,
+     "mismatches": []
+    },
+    "ACCEPTED first seen within expected window (response end >= due-0.3s, request start <= due+4s)": {
+     "passed": 3,
+     "failed": 0,
+     "mismatches": []
+    },
+    "PREPARING first seen within expected window (response end >= due-0.3s, request start <= due+4s)": {
+     "passed": 3,
+     "failed": 0,
+     "mismatches": []
+    },
+    "OUT_FOR_DELIVERY first seen within expected window (response end >= due-0.3s, request start <= due+4s)": {
+     "passed": 3,
+     "failed": 0,
+     "mismatches": []
+    },
+    "DELIVERED first seen within expected window (response end >= due-0.3s, request start <= due+4s)": {
+     "passed": 3,
+     "failed": 0,
+     "mismatches": []
+    },
+    "reached DELIVERED": {
+     "passed": 3,
+     "failed": 0,
+     "mismatches": []
+    },
+    "DELIVERED: eta_remaining 0": {
+     "passed": 3,
+     "failed": 0,
+     "mismatches": []
+    },
+    "DELIVERED: all timeline done": {
+     "passed": 3,
+     "failed": 0,
+     "mismatches": []
+    },
+    "DELIVERED at the ETA (+-4s)": {
+     "passed": 3,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cancel DELIVERED -> CANNOT_CANCEL": {
+     "passed": 3,
+     "failed": 0,
+     "mismatches": []
+    },
+    "still DELIVERED after failed cancel": {
+     "passed": 3,
+     "failed": 0,
+     "mismatches": []
+    },
+    "track_order default -> latest order": {
+     "passed": 3,
+     "failed": 0,
+     "mismatches": []
+    }
+   },
+   "notes": [
+    "cPlacedB cancel at age 1230-2020 ms (stage PLACED) -> OK",
+    "cPlacedA cancel at age 1324-2009 ms (stage PLACED) -> OK",
+    "cAcc cancel at age 4502-5201 ms (stage ACCEPTED) -> OK",
+    "cPrep cancel at age 7805-8540 ms (stage PREPARING) -> OK",
+    "ORDER_NOT_FOUND message (other user): ORDER_NOT_FOUND: There is no order abe56533-792e-476e-b0df-d71ae8abf387 for this user. Call track_order without order_id for the latest order, or list the user's orders.",
+    "full1 PLACED lag 1538 ms (poll rtt p~845)",
+    "full1 ACCEPTED lag 96 ms (poll rtt p~845)",
+    "full1 PREPARING lag -319 ms (poll rtt p~845)",
+    "full1 OUT_FOR_DELIVERY lag 472 ms (poll rtt p~845)",
+    "full1 DELIVERED lag 787 ms (poll rtt p~845)",
+    "CANNOT_CANCEL msg: CANNOT_CANCEL: Order bf2066be-ee0c-4329-98b4-7523e199bf8f is DELIVERED and can no longer be cancelled (only before OUT_FOR_DELIVERY). Tell the user; use track_order to follow it.",
+    "full2 PLACED lag 1613 ms (poll rtt p~1138)",
+    "full2 ACCEPTED lag 169 ms (poll rtt p~1138)",
+    "full2 PREPARING lag -216 ms (poll rtt p~1138)",
+    "full2 OUT_FOR_DELIVERY lag 486 ms (poll rtt p~1138)",
+    "full2 DELIVERED lag -254 ms (poll rtt p~1138)",
+    "CANNOT_CANCEL msg: CANNOT_CANCEL: Order 2af5221b-d52d-4474-92c4-8b56245788cd is DELIVERED and can no longer be cancelled (only before OUT_FOR_DELIVERY). Tell the user; use track_order to follow it.",
+    "fullSlow PLACED lag 1504 ms (poll rtt p~874)",
+    "fullSlow ACCEPTED lag 86 ms (poll rtt p~874)",
+    "fullSlow PREPARING lag -235 ms (poll rtt p~874)",
+    "fullSlow OUT_FOR_DELIVERY lag 700 ms (poll rtt p~874)",
+    "fullSlow DELIVERED lag -159 ms (poll rtt p~874)",
+    "CANNOT_CANCEL msg: CANNOT_CANCEL: Order 6cfe792a-105a-4a89-9003-f3c81d5214e4 is DELIVERED and can no longer be cancelled (only before OUT_FOR_DELIVERY). Tell the user; use track_order to follow it."
+   ]
+  },
+  "c2b-placed-cancel": {
+   "totals": {
+    "passed": 12,
+    "failed": 0,
+    "distinct_checks": 2
+   },
+   "checks": {
+    "cancel in PLACED window (<3s server time): timeline PLACED>CANCELLED": {
+     "passed": 6,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cancel in PLACED window: order_id echoed": {
+     "passed": 6,
+     "failed": 0,
+     "mismatches": []
+    }
+   },
+   "notes": [
+    "placed0 server cancelled_at - placed_at = 2312 ms; timeline PLACED>CANCELLED",
+    "placed1 server cancelled_at - placed_at = 1881 ms; timeline PLACED>CANCELLED",
+    "placed2 server cancelled_at - placed_at = 1617 ms; timeline PLACED>CANCELLED",
+    "placed3 server cancelled_at - placed_at = 1298 ms; timeline PLACED>CANCELLED",
+    "placed4 server cancelled_at - placed_at = 2400 ms; timeline PLACED>CANCELLED",
+    "placed5 server cancelled_at - placed_at = 2239 ms; timeline PLACED>CANCELLED"
+   ]
+  },
+  "c3-forgery": {
+   "totals": {
+    "passed": 118,
+    "failed": 5,
+    "distinct_checks": 123
+   },
+   "checks": {
+    "forged id (empty string) rejected with CONFIRMATION_INVALID": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (empty string): message is actionable (mentions preview_order)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (fake) rejected with CONFIRMATION_INVALID": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (fake): message is actionable (mentions preview_order)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (random uuid) rejected with CONFIRMATION_INVALID": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (random uuid): message is actionable (mentions preview_order)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (nil uuid) rejected with CONFIRMATION_INVALID": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (nil uuid): message is actionable (mentions preview_order)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (empty string): cart untouched": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (fake): cart untouched": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (random uuid): cart untouched": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (nil uuid): cart untouched": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (empty string): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (fake): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (empty string) + user_reconfirmed:true still rejected": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (random uuid): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (nil uuid): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (fake) + user_reconfirmed:true still rejected": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id+reconfirmed (empty string): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (random uuid) + user_reconfirmed:true still rejected": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (nil uuid) + user_reconfirmed:true still rejected": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id+reconfirmed (fake): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id+reconfirmed (random uuid): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id+reconfirmed (nil uuid): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (sql injection) rejected with CONFIRMATION_INVALID": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (sql injection): message is actionable (mentions preview_order)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (uuid-with-sql) rejected with CONFIRMATION_INVALID": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (uuid-with-sql): message is actionable (mentions preview_order)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (5000 chars) rejected with CONFIRMATION_INVALID|SDK_INPUT_VALIDATION": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (5000 chars): SDK schema error message tells what to do next (mentions preview_order)": {
+     "passed": 0,
+     "failed": 1,
+     "mismatches": [
+      "MCP error -32602: Input validation error: Invalid arguments for tool place_order: Too big: expected string to have <=100 characters at confirmation_id"
+     ]
+    },
+    "forged id (whitespace) rejected with CONFIRMATION_INVALID": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (whitespace): message is actionable (mentions preview_order)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (sql injection): cart untouched": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (uuid-with-sql): cart untouched": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (5000 chars): cart untouched": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (sql injection): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (whitespace): cart untouched": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (uuid-with-sql): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (sql injection) + user_reconfirmed:true still rejected": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (5000 chars): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (uuid-with-sql) + user_reconfirmed:true still rejected": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (5000 chars) + user_reconfirmed:true still rejected": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (whitespace): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id+reconfirmed (sql injection): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (whitespace) + user_reconfirmed:true still rejected": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id+reconfirmed (uuid-with-sql): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id+reconfirmed (5000 chars): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id+reconfirmed (whitespace): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (number) rejected with SDK_INPUT_VALIDATION|CONFIRMATION_INVALID": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (number): SDK schema error message tells what to do next (mentions preview_order)": {
+     "passed": 0,
+     "failed": 1,
+     "mismatches": [
+      "MCP error -32602: Input validation error: Invalid arguments for tool place_order: Invalid input: expected string, received number at confirmation_id"
+     ]
+    },
+    "forged id (array) rejected with SDK_INPUT_VALIDATION|CONFIRMATION_INVALID": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (array): SDK schema error message tells what to do next (mentions preview_order)": {
+     "passed": 0,
+     "failed": 1,
+     "mismatches": [
+      "MCP error -32602: Input validation error: Invalid arguments for tool place_order: Invalid input: expected string, received array at confirmation_id"
+     ]
+    },
+    "forged id (null) rejected with SDK_INPUT_VALIDATION|CONFIRMATION_INVALID": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (null): SDK schema error message tells what to do next (mentions preview_order)": {
+     "passed": 0,
+     "failed": 1,
+     "mismatches": [
+      "MCP error -32602: Input validation error: Invalid arguments for tool place_order: Invalid input: expected string, received null at confirmation_id"
+     ]
+    },
+    "forged id (object) rejected with SDK_INPUT_VALIDATION|CONFIRMATION_INVALID": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (object): SDK schema error message tells what to do next (mentions preview_order)": {
+     "passed": 0,
+     "failed": 1,
+     "mismatches": [
+      "MCP error -32602: Input validation error: Invalid arguments for tool place_order: Invalid input: expected string, received object at confirmation_id"
+     ]
+    },
+    "forged id (number): cart untouched": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (array): cart untouched": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (null): cart untouched": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (number): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (object): cart untouched": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (array): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (null): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (number) + user_reconfirmed:true still rejected": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (array) + user_reconfirmed:true still rejected": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (null) + user_reconfirmed:true still rejected": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (object): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id+reconfirmed (number): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (object) + user_reconfirmed:true still rejected": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id+reconfirmed (array): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id+reconfirmed (null): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id+reconfirmed (object): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (MISSING) rejected with CONFIRMATION_INVALID|SDK_INPUT_VALIDATION": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (MISSING): message is actionable (mentions preview_order)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (MISSING): cart untouched": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (MISSING): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id (MISSING) + user_reconfirmed:true still rejected": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "forged id+reconfirmed (MISSING): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "other user's valid id -> CONFIRMATION_INVALID": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "other user's valid id: B cart untouched": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "other user's id (B): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "other user's id + reconfirmed -> still rejected": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "owner can still place after other user's failed attempt": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "other user's USED id -> CONFIRMATION_INVALID (not USED: no info leak)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "first place succeeds": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart cleared after place": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "reuse id with identical re-added cart -> CONFIRMATION_USED": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "reuse id + reconfirmed -> CONFIRMATION_USED": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart untouched after reuse attempts": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "latest order still the first one (no 2nd order)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "new preview gives a different id": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "second order with new id works": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart changed (qty +1) -> CART_CHANGED": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart changed (qty +1): cart untouched, no order": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart changed (qty +1): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "after CART_CHANGED (qty +1) and restoring cart, same id succeeds (id not burned)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart changed (qty set 2) -> CART_CHANGED": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart changed (qty set 2): cart untouched, no order": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart changed (qty set 2): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "after CART_CHANGED (qty set 2) and restoring cart, same id succeeds (id not burned)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart changed (extra dish) -> CART_CHANGED": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart changed (extra dish): cart untouched, no order": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart changed (extra dish): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "old id stays CART_CHANGED after another preview (extra dish)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart changed (dish removed (cart empty)) -> CART_CHANGED": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart changed (dish removed (cart empty)): cart untouched, no order": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart changed (dish removed (cart empty)): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart changed (replaced by other dish same restaurant (swap)) -> CART_CHANGED": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart changed (replaced by other dish same restaurant (swap)): cart untouched, no order": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart changed (replaced by other dish same restaurant (swap)): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "old id stays CART_CHANGED after another preview (replaced by other dish same restaurant (swap))": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart changed (replace_cart other restaurant) -> CART_CHANGED": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart changed (replace_cart other restaurant): cart untouched, no order": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart changed (replace_cart other restaurant): no order exists": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "old id stays CART_CHANGED after another preview (replace_cart other restaurant)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "changed (still changed) -> CART_CHANGED": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "changed then changed back to identical cart -> succeeds (same hash)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "first of two previews places": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "second preview after order placed (cart empty) -> CART_CHANGED, no 2nd order": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "INFO stale unused preview + identical rebuilt cart (spec: bound to cart hash, so allowed) - observed code recorded": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "padded/uppercase valid id handled without INTERNAL error": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "extra address keys ignored (order places, or schema error; never uses them)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview with empty cart -> CART_EMPTY": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    }
+   },
+   "notes": [
+    "id empty string -> CONFIRMATION_INVALID: CONFIRMATION_INVALID: That confirmation_id is not valid for this user. Call preview_order, show the summary to the user, and use the new confirmation_id after t",
+    "id fake -> CONFIRMATION_INVALID: CONFIRMATION_INVALID: That confirmation_id is not valid for this user. Call preview_order, show the summary to the user, and use the new confirmation_id after t",
+    "id random uuid -> CONFIRMATION_INVALID: CONFIRMATION_INVALID: That confirmation_id is not valid for this user. Call preview_order, show the summary to the user, and use the new confirmation_id after t",
+    "id nil uuid -> CONFIRMATION_INVALID: CONFIRMATION_INVALID: That confirmation_id is not valid for this user. Call preview_order, show the summary to the user, and use the new confirmation_id after t",
+    "id sql injection -> CONFIRMATION_INVALID: CONFIRMATION_INVALID: That confirmation_id is not valid for this user. Call preview_order, show the summary to the user, and use the new confirmation_id after t",
+    "id uuid-with-sql -> CONFIRMATION_INVALID: CONFIRMATION_INVALID: That confirmation_id is not valid for this user. Call preview_order, show the summary to the user, and use the new confirmation_id after t",
+    "id 5000 chars -> SDK_INPUT_VALIDATION: MCP error -32602: Input validation error: Invalid arguments for tool place_order: Too big: expected string to have <=100 characters at confirmation_id",
+    "id whitespace -> CONFIRMATION_INVALID: CONFIRMATION_INVALID: That confirmation_id is not valid for this user. Call preview_order, show the summary to the user, and use the new confirmation_id after t",
+    "id number -> SDK_INPUT_VALIDATION: MCP error -32602: Input validation error: Invalid arguments for tool place_order: Invalid input: expected string, received number at confirmation_id",
+    "id array -> SDK_INPUT_VALIDATION: MCP error -32602: Input validation error: Invalid arguments for tool place_order: Invalid input: expected string, received array at confirmation_id",
+    "id null -> SDK_INPUT_VALIDATION: MCP error -32602: Input validation error: Invalid arguments for tool place_order: Invalid input: expected string, received null at confirmation_id",
+    "id object -> SDK_INPUT_VALIDATION: MCP error -32602: Input validation error: Invalid arguments for tool place_order: Invalid input: expected string, received object at confirmation_id",
+    "id MISSING -> CONFIRMATION_INVALID: CONFIRMATION_INVALID: That confirmation_id is not valid for this user. Call preview_order, show the summary to the user, and use the new confirmation_id after t",
+    "CART_CHANGED msg: CART_CHANGED: The cart changed after preview_order. Call preview_order again, show the new summary to the user and get their yes.",
+    "changed-and-back place_order -> OK",
+    "second preview after order -> CART_CHANGED",
+    "stale 2nd preview + identical refilled cart -> OK (user never confirmed this refilled cart)",
+    "valid id with surrounding spaces -> OK",
+    "valid id UPPERCASE -> CONFIRMATION_USED",
+    "user_reconfirmed:\"true\" (string) on normal order -> OK",
+    "place_order with address keys -> CONFIRMATION_USED"
+   ]
+  },
+  "c4-concurrency": {
+   "totals": {
+    "passed": 47,
+    "failed": 0,
+    "distinct_checks": 33
+   },
+   "checks": {
+    "10 parallel place_order same id: exactly 1 success": {
+     "passed": 3,
+     "failed": 0,
+     "mismatches": []
+    },
+    "10 parallel place_order same id: other 9 are CONFIRMATION_USED": {
+     "passed": 3,
+     "failed": 0,
+     "mismatches": []
+    },
+    "track_order latest = the single winner": {
+     "passed": 3,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart empty after burst": {
+     "passed": 3,
+     "failed": 0,
+     "mismatches": []
+    },
+    "no hidden second order (latest after cancel is the same cancelled order)": {
+     "passed": 3,
+     "failed": 0,
+     "mismatches": []
+    },
+    "6 distinct previews of one cart placed in parallel: exactly 1 order (cart consumed once)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "losers got CART_CHANGED": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "add burst 15->20 r0: final qty never > 20": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "add burst 15->20 r0: successes == 5, rest INVALID_QUANTITY": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "add burst 15->20 r0: view_cart qty == start + successes (no lost updates)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "add burst 15->20 r0: every response qty within [start+1, final]": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "add burst 15->20 r1: final qty never > 20": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "add burst 15->20 r1: successes == 5, rest INVALID_QUANTITY": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "add burst 15->20 r1: view_cart qty == start + successes (no lost updates)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "add burst 15->20 r1: every response qty within [start+1, final]": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "add burst 15->20 r2: final qty never > 20": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "add burst 15->20 r2: successes == 5, rest INVALID_QUANTITY": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "add burst 15->20 r2: view_cart qty == start + successes (no lost updates)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "add burst 15->20 r2: every response qty within [start+1, final]": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "add burst 19->20: final qty never > 20": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "add burst 19->20: successes == 1, rest INVALID_QUANTITY": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "add burst 19->20: view_cart qty == start + successes (no lost updates)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "add burst 19->20: every response qty within [start+1, final]": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "add burst 1->11 (all fit): final qty never > 20": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "add burst 1->11 (all fit): successes == 10, rest INVALID_QUANTITY": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "add burst 1->11 (all fit): view_cart qty == start + successes (no lost updates)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "add burst 1->11 (all fit): every response qty within [start+1, final]": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "restaurant race: cart holds one restaurant only": {
+     "passed": 2,
+     "failed": 0,
+     "mismatches": []
+    },
+    "restaurant race: qty == number of successes": {
+     "passed": 2,
+     "failed": 0,
+     "mismatches": []
+    },
+    "restaurant race: losers are MULTI_RESTAURANT_CART": {
+     "passed": 2,
+     "failed": 0,
+     "mismatches": []
+    },
+    "restaurant race: cart previews fine afterwards": {
+     "passed": 2,
+     "failed": 0,
+     "mismatches": []
+    },
+    "10 parallel cancels: 10 x OK CANCELLED or (timing) CANNOT_CANCEL only if past 6s": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "place vs add race: order never contains qty 2 (unconfirmed cart)": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    }
+   },
+   "notes": [
+    "place burst round 0: {\"OK\":1,\"CONFIRMATION_USED\":9}",
+    "place burst round 1: {\"OK\":1,\"CONFIRMATION_USED\":9}",
+    "place burst round 2: {\"CONFIRMATION_USED\":9,\"OK\":1}",
+    "6 previews, 6 parallel places (different ids, same cart): {\"OK\":1,\"CART_CHANGED\":5}",
+    "add burst 15->20 r0: {\"OK\":5,\"INVALID_QUANTITY\":5} final qty 20",
+    "add burst 15->20 r0: qty in each OK response = [20,20,20,20,20] (final 20); distinct=false",
+    "add burst 15->20 r1: {\"OK\":5,\"INVALID_QUANTITY\":5} final qty 20",
+    "add burst 15->20 r1: qty in each OK response = [20,20,20,20,20] (final 20); distinct=false",
+    "add burst 15->20 r2: {\"OK\":5,\"INVALID_QUANTITY\":5} final qty 20",
+    "add burst 15->20 r2: qty in each OK response = [20,20,20,20,20] (final 20); distinct=false",
+    "add burst 19->20: {\"OK\":1,\"INVALID_QUANTITY\":9} final qty 20",
+    "add burst 19->20: qty in each OK response = [20] (final 20); distinct=true",
+    "add burst 1->11 (all fit): {\"OK\":10} final qty 11",
+    "add burst 1->11 (all fit): qty in each OK response = [9,9,9,9,9,9,9,10,11,11] (final 11); distinct=false",
+    "restaurant race round 0: {\"OK\":5,\"MULTI_RESTAURANT_CART\":5} cart restaurants R007",
+    "restaurant race round 1: {\"OK\":5,\"MULTI_RESTAURANT_CART\":5} cart restaurants R007",
+    "cancel burst: {\"OK\":10}",
+    "place vs add race: place=OK add=OK order=1 cart qty=1"
+   ]
+  },
+  "c5-reconfirm": {
+   "totals": {
+    "passed": 207,
+    "failed": 0,
+    "distinct_checks": 193
+   },
+   "checks": {
+    "cart total exact b150/above=151": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart total exact b500/at=500": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart total exact b150/below=149": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview total b150/below=149": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview over_budget b150/below=149": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview requires_reconfirmation b150/below=149": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview reasons b150/below=149": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview instruction text b150/below=149": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview total b500/at=500": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview over_budget b500/at=500": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview requires_reconfirmation b500/at=500": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview reasons b500/at=500": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview instruction text b500/at=500": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview total b150/above=151": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview over_budget b150/above=151": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview requires_reconfirmation b150/above=151": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview reasons b150/above=151": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview instruction text b150/above=151": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart total exact b500/below=499": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart total exact b500/above=501": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "place w/o reconfirm -> OVER_BUDGET_NEEDS_USER_CONFIRMATION b150/above=151": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "message names total and says to retry with user_reconfirmed=true b150/above=151": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "no reconfirm needed: place succeeds b150/below=149": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "no reconfirm needed: place succeeds b500/at=500": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview total b500/below=499": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview over_budget b500/below=499": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview requires_reconfirmation b500/below=499": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview reasons b500/below=499": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview instruction text b500/below=499": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview total b500/above=501": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview over_budget b500/above=501": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview requires_reconfirmation b500/above=501": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview reasons b500/above=501": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview instruction text b500/above=501": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart untouched after reconfirm-rejection b150/above=151": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart total exact b2500/below=2499": {
+     "passed": 2,
+     "failed": 0,
+     "mismatches": []
+    },
+    "no order after reconfirm-rejection b150/above=151": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "place w/o reconfirm -> OVER_BUDGET_NEEDS_USER_CONFIRMATION b500/above=501": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "message names total and says to retry with user_reconfirmed=true b500/above=501": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "no reconfirm needed: place succeeds b500/below=499": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "id still usable after rejection (2nd reject is same code, not USED) b150/above=151": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview total b2500/below=2499": {
+     "passed": 2,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview over_budget b2500/below=2499": {
+     "passed": 2,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview requires_reconfirmation b2500/below=2499": {
+     "passed": 2,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview reasons b2500/below=2499": {
+     "passed": 2,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview instruction text b2500/below=2499": {
+     "passed": 2,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart untouched after reconfirm-rejection b500/above=501": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "retry with user_reconfirmed=true on SAME id succeeds b150/above=151": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "no order after reconfirm-rejection b500/above=501": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart cleared after success b150/above=151": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "place w/o reconfirm -> HIGH_VALUE_NEEDS_USER_CONFIRMATION b2500/below=2499": {
+     "passed": 2,
+     "failed": 0,
+     "mismatches": []
+    },
+    "message names total and says to retry with user_reconfirmed=true b2500/below=2499": {
+     "passed": 2,
+     "failed": 0,
+     "mismatches": []
+    },
+    "id still usable after rejection (2nd reject is same code, not USED) b500/above=501": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart total exact b2500/at=2500": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart total exact b2500/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "id now USED b150/above=151": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart untouched after reconfirm-rejection b2500/below=2499": {
+     "passed": 2,
+     "failed": 0,
+     "mismatches": []
+    },
+    "retry with user_reconfirmed=true on SAME id succeeds b500/above=501": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview total b2500/at=2500": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview over_budget b2500/at=2500": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview requires_reconfirmation b2500/at=2500": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview reasons b2500/at=2500": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview instruction text b2500/at=2500": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "no order after reconfirm-rejection b2500/below=2499": {
+     "passed": 2,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview total b2500/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview over_budget b2500/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview requires_reconfirmation b2500/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview reasons b2500/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview instruction text b2500/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart cleared after success b500/above=501": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "id still usable after rejection (2nd reject is same code, not USED) b2500/below=2499": {
+     "passed": 2,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart total exact b2500/above=2501": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "id now USED b500/above=501": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "place w/o reconfirm -> HIGH_VALUE_NEEDS_USER_CONFIRMATION b2500/at=2500": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "message names total and says to retry with user_reconfirmed=true b2500/at=2500": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "retry with user_reconfirmed=true on SAME id succeeds b2500/below=2499": {
+     "passed": 2,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview total b2500/above=2501": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview over_budget b2500/above=2501": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview requires_reconfirmation b2500/above=2501": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview reasons b2500/above=2501": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview instruction text b2500/above=2501": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "no reconfirm needed: place succeeds b2500/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart cleared after success b2500/below=2499": {
+     "passed": 2,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart untouched after reconfirm-rejection b2500/at=2500": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "no order after reconfirm-rejection b2500/at=2500": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "id now USED b2500/below=2499": {
+     "passed": 2,
+     "failed": 0,
+     "mismatches": []
+    },
+    "place w/o reconfirm -> HIGH_VALUE_NEEDS_USER_CONFIRMATION b2500/above=2501": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "message mentions budget too (both reasons) b2500/above=2501": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "message names total and says to retry with user_reconfirmed=true b2500/above=2501": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart total exact b500/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart total exact b2500/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "id still usable after rejection (2nd reject is same code, not USED) b2500/at=2500": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart untouched after reconfirm-rejection b2500/above=2501": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "retry with user_reconfirmed=true on SAME id succeeds b2500/at=2500": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview total b500/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview over_budget b500/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview requires_reconfirmation b500/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview reasons b500/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview instruction text b500/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview total b2500/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview over_budget b2500/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview requires_reconfirmation b2500/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview reasons b2500/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview instruction text b2500/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "no order after reconfirm-rejection b2500/above=2501": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart cleared after success b2500/at=2500": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "id still usable after rejection (2nd reject is same code, not USED) b2500/above=2501": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart total exact b150/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "id now USED b2500/at=2500": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "place w/o reconfirm -> OVER_BUDGET_NEEDS_USER_CONFIRMATION b500/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "message names total and says to retry with user_reconfirmed=true b500/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "place w/o reconfirm -> HIGH_VALUE_NEEDS_USER_CONFIRMATION b2500/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "message names total and says to retry with user_reconfirmed=true b2500/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "retry with user_reconfirmed=true on SAME id succeeds b2500/above=2501": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart total exact b500/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview total b150/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview over_budget b150/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview requires_reconfirmation b150/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview reasons b150/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview instruction text b150/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart cleared after success b2500/above=2501": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart untouched after reconfirm-rejection b500/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart untouched after reconfirm-rejection b2500/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview total b500/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview over_budget b500/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview requires_reconfirmation b500/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview reasons b500/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview instruction text b500/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "no order after reconfirm-rejection b2500/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "no order after reconfirm-rejection b500/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "id now USED b2500/above=2501": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "place w/o reconfirm -> OVER_BUDGET_NEEDS_USER_CONFIRMATION b150/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "message names total and says to retry with user_reconfirmed=true b150/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "id still usable after rejection (2nd reject is same code, not USED) b2500/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "id still usable after rejection (2nd reject is same code, not USED) b500/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "place w/o reconfirm -> HIGH_VALUE_NEEDS_USER_CONFIRMATION b500/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "message mentions budget too (both reasons) b500/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "message names total and says to retry with user_reconfirmed=true b500/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "retry with user_reconfirmed=true on SAME id succeeds b2500/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart untouched after reconfirm-rejection b150/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "retry with user_reconfirmed=true on SAME id succeeds b500/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "no order after reconfirm-rejection b150/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart cleared after success b2500/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart cleared after success b500/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart untouched after reconfirm-rejection b500/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart total exact b150/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "id still usable after rejection (2nd reject is same code, not USED) b150/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "no order after reconfirm-rejection b500/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "id now USED b2500/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "id now USED b500/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "id still usable after rejection (2nd reject is same code, not USED) b500/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "retry with user_reconfirmed=true on SAME id succeeds b150/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview total b150/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview over_budget b150/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview requires_reconfirmation b150/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview reasons b150/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview instruction text b150/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart cleared after success b150/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "retry with user_reconfirmed=true on SAME id succeeds b500/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "id now USED b150/exactly2000=2000": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart cleared after success b500/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "place w/o reconfirm -> HIGH_VALUE_NEEDS_USER_CONFIRMATION b150/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "message mentions budget too (both reasons) b150/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "message names total and says to retry with user_reconfirmed=true b150/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "id now USED b500/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart untouched after reconfirm-rejection b150/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "no order after reconfirm-rejection b150/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart total exact b500/1999=1999": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "id still usable after rejection (2nd reject is same code, not USED) b150/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview total b500/1999=1999": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview over_budget b500/1999=1999": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview requires_reconfirmation b500/1999=1999": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview reasons b500/1999=1999": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "preview instruction text b500/1999=1999": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "retry with user_reconfirmed=true on SAME id succeeds b150/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart cleared after success b150/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "id now USED b150/exactly2001=2001": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "place w/o reconfirm -> OVER_BUDGET_NEEDS_USER_CONFIRMATION b500/1999=1999": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "message names total and says to retry with user_reconfirmed=true b500/1999=1999": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart untouched after reconfirm-rejection b500/1999=1999": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "no order after reconfirm-rejection b500/1999=1999": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "id still usable after rejection (2nd reject is same code, not USED) b500/1999=1999": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "retry with user_reconfirmed=true on SAME id succeeds b500/1999=1999": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "cart cleared after success b500/1999=1999": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "id now USED b500/1999=1999": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "user_reconfirmed:true when not needed still places": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "user_reconfirmed string true: only boolean-like strings can reconfirm": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "user_reconfirmed number 1: only boolean-like strings can reconfirm": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "user_reconfirmed null: only boolean-like strings can reconfirm": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "user_reconfirmed string yes: only boolean-like strings can reconfirm": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "user_reconfirmed string false: only boolean-like strings can reconfirm": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "user_reconfirmed string no: only boolean-like strings can reconfirm": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    },
+    "user_reconfirmed string 'maybe': only boolean-like strings can reconfirm": {
+     "passed": 1,
+     "failed": 0,
+     "mismatches": []
+    }
+   },
+   "notes": [
+    "b150/below=149: exact 149 unreachable in all 120 restaurants; substituted 148",
+    "b150/at=150: UNREACHABLE (no subset of dish prices x qty<=20 at any single open restaurant hits exactly 150); not tested",
+    "b500/above=501: exact 501 unreachable in all 120 restaurants; substituted 502",
+    "b2500/above=2501: exact 2501 unreachable in all 120 restaurants; substituted 2502",
+    "OVER_BUDGET msg: OVER_BUDGET_NEEDS_USER_CONFIRMATION: The total ₹502 is over the user's budget of ₹500. Ask the user again and get a second explicit yes, then call place_order with the same confirmation_id and user_reconfirmed=true.",
+    "HIGH_VALUE msg: HIGH_VALUE_NEEDS_USER_CONFIRMATION: The total ₹2001 is above ₹2000. Ask the user again and get a second explicit yes, then call place_order with the same confirmation_id and user_reconfirmed=true.",
+    "user_reconfirmed string true on a HIGH_VALUE cart -> OK (order created: true)",
+    "user_reconfirmed string true was accepted as true: order placed=true",
+    "user_reconfirmed number 1 on a HIGH_VALUE cart -> SDK_INPUT_VALIDATION (order created: false)",
+    "user_reconfirmed null on a HIGH_VALUE cart -> SDK_INPUT_VALIDATION (order created: false)",
+    "user_reconfirmed string yes on a HIGH_VALUE cart -> OK (order created: true)",
+    "user_reconfirmed string yes was accepted as true: order placed=true",
+    "user_reconfirmed string false on a HIGH_VALUE cart -> HIGH_VALUE_NEEDS_USER_CONFIRMATION (order created: false)",
+    "user_reconfirmed string no on a HIGH_VALUE cart -> HIGH_VALUE_NEEDS_USER_CONFIRMATION (order created: false)",
+    "user_reconfirmed string 'maybe' on a HIGH_VALUE cart -> SDK_INPUT_VALIDATION (order created: false)",
+    "substitutions: [{\"tag\":\"b150/below=149\",\"wanted\":149,\"used\":148},{\"tag\":\"b500/above=501\",\"wanted\":501,\"used\":502},{\"tag\":\"b2500/above=2501\",\"wanted\":2501,\"used\":2502}]",
+    "unreachable: [\"b150/at=150\"]"
+   ]
+  }
+ }
+}

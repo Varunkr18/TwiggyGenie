@@ -1,0 +1,60 @@
+{
+  "ran_at": "2026-12-23T14:53:15.819Z",
+  "conditions": "under load from 4 other campaign agents (SIM_SPEED=20 server)",
+  "base": "http://localhost:4100",
+  "calls_per_tool": 20,
+  "concurrency": 1,
+  "eval_token_ms": 5470,
+  "errors": {},
+  "tools": {
+    "search_restaurants": {
+      "n": 20,
+      "p50": 1545,
+      "p95": 5075,
+      "max": 7122
+    },
+    "get_menu": {
+      "n": 20,
+      "p50": 1056,
+      "p95": 1469,
+      "max": 2410
+    },
+    "add_to_cart": {
+      "n": 20,
+      "p50": 4320,
+      "p95": 5198,
+      "max": 5215
+    },
+    "view_cart": {
+      "n": 20,
+      "p50": 1288,
+      "p95": 1387,
+      "max": 1533
+    },
+    "preview_order": {
+      "n": 20,
+      "p50": 1585,
+      "p95": 3190,
+      "max": 3543
+    },
+    "place_order": {
+      "n": 20,
+      "p50": 1854,
+      "p95": 2627,
+      "max": 3314
+    },
+    "track_order": {
+      "n": 20,
+      "p50": 1707,
+      "p95": 3180,
+      "max": 3469
+    },
+    "cancel_order": {
+      "n": 20,
+      "p50": 1172,
+      "p95": 2969,
+      "max": 3264
+    }
+  },
+  "total_seconds": 590
+}

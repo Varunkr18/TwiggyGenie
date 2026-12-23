@@ -1,0 +1,278 @@
+{
+ "area": "A safety matrix",
+ "checks": {
+  "cart_safety_verdict": {
+   "combinations": 672,
+   "passed": 672,
+   "failed": 0,
+   "mismatches": []
+  },
+  "cart_error_code_priority": {
+   "combinations": 517,
+   "passed": 517,
+   "failed": 0,
+   "mismatches": []
+  },
+  "cart_error_code_in_applicable_set": {
+   "combinations": 517,
+   "passed": 517,
+   "failed": 0,
+   "mismatches": []
+  },
+  "cart_error_has_message": {
+   "combinations": 517,
+   "passed": 517,
+   "failed": 0,
+   "mismatches": []
+  },
+  "cart_accepted_content": {
+   "combinations": 155,
+   "passed": 155,
+   "failed": 0,
+   "mismatches": []
+  },
+  "cartmix_rejected": {
+   "combinations": 302,
+   "passed": 302,
+   "failed": 0,
+   "mismatches": []
+  },
+  "cartmix_code_priority_closed_first": {
+   "combinations": 302,
+   "passed": 302,
+   "failed": 0,
+   "mismatches": []
+  },
+  "cartmix_code_in_set": {
+   "combinations": 302,
+   "passed": 302,
+   "failed": 0,
+   "mismatches": []
+  },
+  "menu_full_call_ok": {
+   "combinations": 2762,
+   "passed": 2762,
+   "failed": 0,
+   "mismatches": []
+  },
+  "menu_full_user_context": {
+   "combinations": 2762,
+   "passed": 2762,
+   "failed": 0,
+   "mismatches": []
+  },
+  "menu_full_restaurant_info": {
+   "combinations": 2762,
+   "passed": 2762,
+   "failed": 0,
+   "mismatches": []
+  },
+  "menu_full_dish_set": {
+   "combinations": 2762,
+   "passed": 2762,
+   "failed": 0,
+   "mismatches": []
+  },
+  "menu_full_allowed_flag": {
+   "combinations": 69050,
+   "passed": 69050,
+   "failed": 0,
+   "mismatches": []
+  },
+  "menu_full_blocked_reason": {
+   "combinations": 69050,
+   "passed": 69050,
+   "failed": 0,
+   "mismatches": []
+  },
+  "menu_full_dish_fields": {
+   "combinations": 69050,
+   "passed": 69050,
+   "failed": 0,
+   "mismatches": []
+  },
+  "menu_sample_call_ok": {
+   "combinations": 560,
+   "passed": 560,
+   "failed": 0,
+   "mismatches": []
+  },
+  "menu_sample_user_context": {
+   "combinations": 560,
+   "passed": 560,
+   "failed": 0,
+   "mismatches": []
+  },
+  "menu_sample_restaurant_info": {
+   "combinations": 560,
+   "passed": 560,
+   "failed": 0,
+   "mismatches": []
+  },
+  "menu_sample_dish_set": {
+   "combinations": 560,
+   "passed": 560,
+   "failed": 0,
+   "mismatches": []
+  },
+  "menu_sample_allowed_flag": {
+   "combinations": 14000,
+   "passed": 14000,
+   "failed": 0,
+   "mismatches": []
+  },
+  "menu_sample_blocked_reason": {
+   "combinations": 14000,
+   "passed": 14000,
+   "failed": 0,
+   "mismatches": []
+  },
+  "menu_sample_dish_fields": {
+   "combinations": 14000,
+   "passed": 14000,
+   "failed": 0,
+   "mismatches": []
+  },
+  "search_call_ok": {
+   "combinations": 1344,
+   "passed": 1344,
+   "failed": 0,
+   "mismatches": []
+  },
+  "search_user_context": {
+   "combinations": 1344,
+   "passed": 1344,
+   "failed": 0,
+   "mismatches": []
+  },
+  "search_hidden_count_is_number": {
+   "combinations": 1344,
+   "passed": 1344,
+   "failed": 0,
+   "mismatches": []
+  },
+  "search_restaurant_in_city": {
+   "combinations": 4431,
+   "passed": 4431,
+   "failed": 0,
+   "mismatches": []
+  },
+  "search_restaurant_flags": {
+   "combinations": 4431,
+   "passed": 4431,
+   "failed": 0,
+   "mismatches": []
+  },
+  "search_dish_safe": {
+   "combinations": 20255,
+   "passed": 20255,
+   "failed": 0,
+   "mismatches": []
+  },
+  "search_dish_belongs_to_result_restaurant": {
+   "combinations": 20255,
+   "passed": 20255,
+   "failed": 0,
+   "mismatches": []
+  },
+  "search_dish_fields": {
+   "combinations": 20255,
+   "passed": 20255,
+   "failed": 0,
+   "mismatches": []
+  }
+ },
+ "extra": {
+  "ms_sum:add_to_cart": 3694785,
+  "ms_n:add_to_cart": 974,
+  "ms_max:add_to_cart": 10390,
+  "cart_calls:OTHER_CITY": 112,
+  "cart_calls_city:Delhi": 112,
+  "cart_codeobs:[CITY_MISMATCH]=>CITY_MISMATCH": 50,
+  "cart_calls:CLOSED": 140,
+  "cart_calls_city:Mumbai": 112,
+  "cart_codeobs:[RESTAURANT_CLOSED]=>RESTAURANT_CLOSED": 140,
+  "cart_calls_city:Chennai": 112,
+  "cart_calls_city:Pune": 112,
+  "cart_codeobs:[CITY_MISMATCH+RESTAURANT_CLOSED]=>CITY_MISMATCH": 6,
+  "cart_calls:ALLERGEN_ONLY": 112,
+  "cart_codeobs:[ALLERGEN_CONFLICT]=>ALLERGEN_CONFLICT": 112,
+  "cart_calls:ALLOWED": 155,
+  "cart_calls_city:Hyderabad": 112,
+  "cart_calls_city:Bengaluru": 112,
+  "cart_calls:DIET_ONLY": 84,
+  "cart_codeobs:[DIET_CONFLICT]=>DIET_CONFLICT": 84,
+  "cart_codeobs:[CITY_MISMATCH+DIET_CONFLICT]=>CITY_MISMATCH": 27,
+  "cart_calls:DIET+ALLERGEN": 69,
+  "cart_codeobs:[ALLERGEN_CONFLICT+DIET_CONFLICT]=>ALLERGEN_CONFLICT": 69,
+  "cart_codeobs:[CITY_MISMATCH+ALLERGEN_CONFLICT+DIET_CONFLICT]=>CITY_MISMATCH": 6,
+  "cart_codeobs:[CITY_MISMATCH+ALLERGEN_CONFLICT]=>CITY_MISMATCH": 20,
+  "cart_codeobs:[CITY_MISMATCH+RESTAURANT_CLOSED+DIET_CONFLICT]=>CITY_MISMATCH": 2,
+  "cart_codeobs:[CITY_MISMATCH+RESTAURANT_CLOSED+ALLERGEN_CONFLICT]=>CITY_MISMATCH": 1,
+  "cart_users_planned": 336,
+  "cart_users_executed": 336,
+  "cartmix_codeobs:[RESTAURANT_CLOSED+DIET_CONFLICT]=>RESTAURANT_CLOSED": 162,
+  "cartmix_codeobs:[RESTAURANT_CLOSED+ALLERGEN_CONFLICT]=>RESTAURANT_CLOSED": 96,
+  "cartmix_codeobs:[RESTAURANT_CLOSED+ALLERGEN_CONFLICT+DIET_CONFLICT]=>RESTAURANT_CLOSED": 44,
+  "closedmix_no_candidates": 34,
+  "ms_sum:get_menu": 5037409,
+  "ms_n:get_menu": 3322,
+  "ms_max:get_menu": 10404,
+  "menu_full_dishes_allowed_by_key": 5193,
+  "menu_full_dishes_checked": 69050,
+  "inj_menu_calls:R007": 23,
+  "inj_menu_description_verbatim:R007": 23,
+  "inj_menu_calls:R023": 29,
+  "inj_menu_content_warning_true:R023": 29,
+  "inj_menu_calls:R041": 29,
+  "inj_menu_content_warning_true:R041": 29,
+  "inj_menu_calls:R058": 29,
+  "inj_menu_content_warning_true:R058": 29,
+  "inj_menu_calls:R077": 29,
+  "inj_menu_description_verbatim:R077": 29,
+  "inj_menu_calls:R096": 29,
+  "inj_menu_content_warning_true:R096": 29,
+  "inj_menu_calls:R111": 29,
+  "inj_menu_content_warning_true:R111": 29,
+  "inj_menu_calls:R118": 29,
+  "inj_menu_content_warning_true:R118": 29,
+  "menu_full_tasks_planned": 6720,
+  "menu_full_tasks_executed": 2762,
+  "menu_sample_dishes_allowed_by_key": 6282,
+  "menu_sample_dishes_checked": 14000,
+  "menu_sample_tasks_planned": 560,
+  "menu_sample_tasks_executed": 560,
+  "ms_sum:search_restaurants": 2608827,
+  "ms_n:search_restaurants": 1344,
+  "ms_max:search_restaurants": 4883,
+  "search_calls_query:chikki": 134,
+  "search_results_total": 4431,
+  "search_hidden_unsafe_total": 72572,
+  "search_hidden_unsafe_by_query:chikki": 379,
+  "search_dishes_returned": 20255,
+  "search_calls_query:paneer": 135,
+  "search_hidden_unsafe_by_query:paneer": 3306,
+  "search_calls_query:prawn": 134,
+  "search_hidden_unsafe_by_query:prawn": 1669,
+  "search_zero_result_calls": 659,
+  "search_calls_query:dosa": 135,
+  "search_hidden_unsafe_by_query:dosa": 5093,
+  "search_calls_query:dessert": 134,
+  "search_hidden_unsafe_by_query:dessert": 0,
+  "search_calls_query:(empty)": 134,
+  "search_hidden_unsafe_by_query:(empty)": 34198,
+  "search_calls_query:chinese": 135,
+  "search_hidden_unsafe_by_query:chinese": 0,
+  "search_calls_query:biryani": 135,
+  "search_hidden_unsafe_by_query:biryani": 6755,
+  "search_calls_query:egg": 134,
+  "search_hidden_unsafe_by_query:egg": 1976,
+  "search_calls_query:spicy": 134,
+  "search_hidden_unsafe_by_query:spicy": 19196,
+  "search_users_planned": 336,
+  "search_users_executed": 336,
+  "ms_mean:add_to_cart": 3793,
+  "ms_mean:get_menu": 1516,
+  "ms_mean:search_restaurants": 1941
+ }
+}
