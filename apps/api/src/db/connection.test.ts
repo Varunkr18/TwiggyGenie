@@ -63,3 +63,11 @@ describe("secret safety", () => {
     );
   });
 });
+
+describe("appPoolOptions", () => {
+  it("closes idle clients after 5 s on Vercel (attachDatabasePool waits for them) and keeps defaults locally", async () => {
+    const { appPoolOptions } = await import("./index.js");
+    expect(appPoolOptions({ VERCEL: "1" })).toEqual({ max: 5, idleTimeoutMillis: 5_000 });
+    expect(appPoolOptions({})).toEqual({});
+  });
+});

@@ -108,10 +108,8 @@ export function mcpRouter(deps: AuthDeps & { commerce: Commerce }): Router {
         commerce: deps.commerce,
         logs,
       });
-      res.on("finish", () => {
-        const started = res.locals.mcpStarted as number;
-        logAfterResponse(deps.getDb(), logs, performance.now() - started);
-      });
+      // Registered now (inside the request) so waitUntil keeps a Vercel Function alive for the insert.
+      logAfterResponse(res, deps.getDb, logs, res.locals.mcpStarted as number);
       const transport = new StreamableHTTPServerTransport({
         sessionIdGenerator: undefined,
         enableJsonResponse: true,

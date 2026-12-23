@@ -1,3 +1,4 @@
+import { attachDatabasePool } from "@vercel/functions";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import pg from "pg";
 import { requireEnv } from "../env.js";
@@ -42,9 +43,22 @@ export function createDb(
 
 let appDb: DbHandle | undefined;
 
-/** The app's database (DATABASE_URL, the Neon pooled string). Created on first use. */
+/** Pool options for the app's database. On Vercel idle clients close after 5 s (attachDatabasePool keeps the
+ * instance alive until they have), locally they stay a minute. */
+export function appPoolOptions(env: Record<string, string | undefined>): pg.PoolConfig {
+  return env.VERCEL ? { max: 5, idleTimeoutMillis: 5_000 } : {};
+}
+
+/**
+ * The app's database (DATABASE_URL, the Neon pooled string). Created once per instance on first use.
+ * attachDatabasePool (Vercel Fluid compute) closes idle connections before the instance is suspended;
+ * outside Vercel it does nothing.
+ */
 export function getDb(): Db {
-  appDb ??= createDb(requireEnv("DATABASE_URL"));
+  if (!appDb) {
+    appDb = createDb(requireEnv("DATABASE_URL"), appPoolOptions(process.env));
+    attachDatabasePool(appDb.pool);
+  }
   return appDb.db;
 }
 

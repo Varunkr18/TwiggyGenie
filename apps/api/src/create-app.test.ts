@@ -1,6 +1,6 @@
 import request from "supertest";
 import { describe, expect, it } from "vitest";
-import { createApp } from "./app.js";
+import { createApp, SERVICE_INFO } from "./create-app.js";
 
 const app = createApp({
   getDb: () => {
@@ -15,6 +15,35 @@ describe("app basics", () => {
     const res = await request(app).get("/health");
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ status: "ok" });
+  });
+
+  it("GET / describes the service and its endpoints without a database", async () => {
+    const res = await request(app).get("/");
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual(SERVICE_INFO);
+    expect(res.body.endpoints.evalToken).toBe("POST /api/eval/token");
+    expect(res.body.endpoints.mcp).toContain("/mcp");
+    expect(res.body.howToGetToken).toContain("Authorization: Bearer");
+  });
+
+  it("trusts one proxy hop: the login limit is per client address from X-Forwarded-For", async () => {
+    const limited = createApp({
+      getDb: () => {
+        throw new Error("no database in this test");
+      },
+      jwtSecret: "x".repeat(32),
+      webOrigin: "http://localhost:3000",
+      rateLimits: { login: { windowMs: 60_000, limit: 1 } },
+    });
+    const login = (ip: string) =>
+      request(limited)
+        .post("/api/auth/login")
+        .set("X-Forwarded-For", ip)
+        .send({});
+    expect((await login("203.0.113.1")).status).not.toBe(429);
+    // Another client behind the same proxy is not blocked by the first one's limit.
+    expect((await login("203.0.113.2")).status).not.toBe(429);
+    expect((await login("203.0.113.1")).status).toBe(429);
   });
 
   it("unknown routes return 404 NOT_FOUND", async () => {

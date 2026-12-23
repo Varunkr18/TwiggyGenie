@@ -127,13 +127,32 @@ function describeRequest(req: { body?: unknown }): string {
   return /^[a-z/]{1,40}$/.test(body.method) ? `${body.method} ` : "";
 }
 
+/** GET /: what this service is and how to start. No database, no secrets. */
+export const SERVICE_INFO = {
+  service: "Twiggy Genie API",
+  endpoints: {
+    health: "GET /health",
+    evalToken: "POST /api/eval/token",
+    mcp: "POST /mcp (MCP Streamable HTTP, Authorization: Bearer <token>)",
+  },
+  howToGetToken:
+    'POST /api/eval/token with {"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500} returns {"token"}; send it as Authorization: Bearer <token> to /mcp.',
+} as const;
+
 export function createApp(deps: AppDeps): Express {
   const app = express();
   const auth = { getDb: deps.getDb, jwtSecret: deps.jwtSecret };
   const limits = { ...DEFAULT_LIMITS, ...deps.rateLimits };
 
+  // Vercel's edge is the one proxy in front of us: req.ip (and so the login/signup limits) uses the client's
+  // address from X-Forwarded-For instead of the proxy's.
+  app.set("trust proxy", 1);
   app.use(helmet());
   if (requestLogEnabled()) app.use(requestLog(describeRequest));
+
+  app.get("/", (_req, res) => {
+    res.json(SERVICE_INFO);
+  });
 
   app.get("/health", (_req, res) => {
     res.json({ status: "ok" });

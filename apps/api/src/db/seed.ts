@@ -10,7 +10,7 @@ import {
 import { count, eq, getTableColumns, sql, type SQL } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { z } from "zod";
-import { repoRoot } from "../env.js";
+import { requireRepoRoot } from "../env.js";
 import type { Db } from "./index.js";
 import { cities, dishes, restaurants } from "./schema.js";
 
@@ -30,7 +30,7 @@ export interface SeedCounts {
 
 function parseRows<T>(file: string, schema: z.ZodType<T>): T[] {
   const raw: unknown = JSON.parse(
-    readFileSync(join(repoRoot, "data", file), "utf8"),
+    readFileSync(join(requireRepoRoot(), "data", file), "utf8"),
   );
   if (!Array.isArray(raw))
     throw new Error(`data/${file}: expected a JSON array`);

@@ -4,6 +4,45 @@ Order food from Twiggy by chatting with any AI assistant, through an MCP server 
 
 Work in progress.
 
+## Live API
+
+**https://twiggy-api.vercel.app** (Vercel, region sin1). `GET /` lists the endpoints and `GET /health` returns `{"status":"ok"}`.
+
+### Get a token
+
+`POST /api/eval/token` creates a fresh test user with the profile you send and returns `{"token": "..."}`.
+
+```sh
+curl -X POST https://twiggy-api.vercel.app/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+```
+
+PowerShell:
+
+```powershell
+$body = @{ diet = "veg"; allergens = @("peanut"); city = "Bengaluru"; budget = 500 } | ConvertTo-Json
+(Invoke-RestMethod -Method Post -Uri "https://twiggy-api.vercel.app/api/eval/token" -ContentType "application/json" -Body $body).token
+```
+
+`diet` is one of `veg`, `jain`, `eggetarian` or `nonveg`. `city` is one of Bengaluru, Mumbai, Delhi, Chennai, Hyderabad or Pune.
+
+### Connect an MCP client
+
+- URL: `https://twiggy-api.vercel.app/mcp`
+- Transport: Streamable HTTP (stateless, POST only)
+- Header: `Authorization: Bearer <token>`
+
+List the 8 tools with MCP Inspector:
+
+```sh
+npx @modelcontextprotocol/inspector --cli https://twiggy-api.vercel.app/mcp \
+  --transport http --header "Authorization: Bearer <token>" --method tools/list
+```
+
+Run `npx @modelcontextprotocol/inspector` without `--cli` to open the web UI. Choose "Streamable HTTP", enter the URL,
+and add the `Authorization` header.
+
 ## Dev setup
 
 Requirements: Node 22.13+ and pnpm 12 (the version is pinned in `package.json` → `packageManager`).

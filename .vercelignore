@@ -1,0 +1,19 @@
+# CLI deploys (`vercel deploy` from the repo root) upload the working tree. Never upload secrets or local
+# state; Git deploys use the repository, which holds none of these.
+.env
+.env.*
+.vercel
+node_modules
+dist
+.next
+coverage
+test-results
+playwright-report
+# Not needed to build apps/api.
+.git
+.github
+.claude
+.agents
+docs
+evals
+scripts

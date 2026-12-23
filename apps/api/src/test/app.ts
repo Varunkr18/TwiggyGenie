@@ -1,6 +1,6 @@
 import { inArray } from "drizzle-orm";
 import jwt from "jsonwebtoken";
-import { type AppDeps, createApp } from "../app.js";
+import { type AppDeps, createApp } from "../create-app.js";
 import { users } from "../db/schema.js";
 import { connectTestDb } from "./db.js";
 

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { RestaurantRow } from "@twiggy/shared";
 import { and, eq, inArray, max, min, ne, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
-import { repoRoot } from "../env.js";
+import { requireRepoRoot } from "../env.js";
 import { connectTestDb } from "../test/db.js";
 import { cities, dishes, restaurants } from "./schema.js";
 import { countRows, seedDatabase } from "./seed.js";
@@ -79,7 +79,7 @@ describe("dataset seed", () => {
 
   it("stores the 6 injected restaurants with their raw descriptions", async () => {
     const source = JSON.parse(
-      readFileSync(join(repoRoot, "data", "restaurants.json"), "utf8"),
+      readFileSync(join(requireRepoRoot(), "data", "restaurants.json"), "utf8"),
     ) as RestaurantRow[];
     const rows = await db
       .select({ id: restaurants.id, description: restaurants.description })

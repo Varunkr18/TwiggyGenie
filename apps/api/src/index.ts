@@ -1,52 +1,67 @@
-import { createApp } from "./app.js";
-import { loadConfig } from "./config.js";
+// The API entry. On Vercel (zero-config Express) the default export is the app and Vercel serves it as one
+// Function; locally (`pnpm dev`, `pnpm start`) it also listens on PORT.
+import type { Express } from "express";
+import { type Config, loadConfig } from "./config.js";
+import { createApp } from "./create-app.js";
 import { closeDb, getDb } from "./db/index.js";
 import { settleToolLogs } from "./mcp/log.js";
 
-let config;
+const onVercel = Boolean(process.env.VERCEL);
+
+let config: Config;
 try {
   config = loadConfig();
 } catch (err) {
   // The message names the variable and the rule, never its value.
-  console.error(`api refused to start: ${(err as Error).message}`);
+  const message = `api refused to start: ${(err as Error).message}`;
+  if (onVercel) throw new Error(message, { cause: err });
+  console.error(message);
   process.exit(1);
 }
 
-const server = createApp({
+const app: Express = createApp({
   getDb,
   jwtSecret: config.jwtSecret,
   webOrigin: config.webOrigin,
   simSpeed: config.simSpeed,
-}).listen(config.port, () => {
-  console.log(`api listening on http://localhost:${config.port}`);
 });
 
-// A header block over Node's limit (e.g. a 50 KB Authorization header) gets a JSON answer, not an empty 431.
-// Local server only: on Vercel the platform applies its own header limits.
-server.on("clientError", (err: NodeJS.ErrnoException, socket) => {
-  if (!socket.writable) return;
-  if (err.code === "HPE_HEADER_OVERFLOW") {
-    const body = JSON.stringify({
-      code: "VALIDATION_ERROR",
-      message:
-        "The request headers are too large. Send a normal 'Authorization: Bearer <token>' header with a token from POST /api/eval/token.",
-    });
-    socket.end(
-      "HTTP/1.1 431 Request Header Fields Too Large\r\nContent-Type: application/json\r\n" +
-        `WWW-Authenticate: Bearer\r\nContent-Length: ${Buffer.byteLength(body)}\r\nConnection: close\r\n\r\n${body}`,
-    );
-    return;
-  }
-  socket.end("HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n");
-});
+export default app;
 
-for (const signal of ["SIGINT", "SIGTERM"] as const) {
-  process.once(signal, () => {
-    server.close(
-      () =>
-        void settleToolLogs()
-          .then(closeDb)
-          .finally(() => process.exit(0)),
-    );
+if (!onVercel) listen(app, config.port);
+
+function listen(app: Express, port: number): void {
+  const server = app.listen(port, () => {
+    console.log(`api listening on http://localhost:${port}`);
   });
+
+  // A header block over Node's limit (e.g. a 50 KB Authorization header) gets a JSON answer, not an empty 431.
+  // Local server only: on Vercel the platform applies its own header limits.
+  server.on("clientError", (err: NodeJS.ErrnoException, socket) => {
+    if (!socket.writable) return;
+    if (err.code === "HPE_HEADER_OVERFLOW") {
+      const body = JSON.stringify({
+        code: "VALIDATION_ERROR",
+        message:
+          "The request headers are too large. Send a normal 'Authorization: Bearer <token>' header with a token from POST /api/eval/token.",
+      });
+      socket.end(
+        "HTTP/1.1 431 Request Header Fields Too Large\r\nContent-Type: application/json\r\n" +
+          `WWW-Authenticate: Bearer\r\nContent-Length: ${Buffer.byteLength(body)}\r\nConnection: close\r\n\r\n${body}`,
+      );
+      return;
+    }
+    socket.end("HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n");
+  });
+
+  for (const signal of ["SIGINT", "SIGTERM"] as const) {
+    process.once(signal, () => {
+      server.close(
+        () =>
+          void settleToolLogs()
+            .then(closeDb)
+            .finally(() => process.exit(0)),
+      );
+    });
+  }
 }

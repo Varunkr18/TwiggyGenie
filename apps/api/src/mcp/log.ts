@@ -1,4 +1,5 @@
 // tool_calls audit log (docs/PLAN.md section 6). Args are the parsed tool inputs: tokens never reach tools.
+import { waitUntil } from "@vercel/functions";
 import type { Db } from "../db/index.js";
 import { toolCalls } from "../db/schema.js";
 
@@ -59,17 +60,33 @@ export async function logToolCalls(
 
 const inFlight = new Set<Promise<void>>();
 
+/** The parts of an Express response logAfterResponse needs. */
+export interface FinishingResponse {
+  once(event: "finish" | "close", listener: () => void): unknown;
+}
+
 /**
- * Writes the tool calls after the response, without delaying it. M6.5 (Vercel): wrap this in waitUntil() from
- * @vercel/functions, or the function may be frozen before the insert finishes.
+ * Writes the request's tool calls once the response has been sent, without delaying it. Call it while the
+ * request is being handled: the promise is registered with `keepAlive` (waitUntil from @vercel/functions) so a
+ * Vercel Function is not suspended before the insert finishes. Outside Vercel waitUntil does nothing.
+ * `entries` and `started` are read when the response finishes, so tool calls made during the request count.
  */
 export function logAfterResponse(
-  db: Db,
+  res: FinishingResponse,
+  getDb: () => Db,
   entries: PendingToolCall[],
-  durationMs: number,
+  started: number,
+  keepAlive: (p: Promise<unknown>) => void = waitUntil,
 ): void {
-  const p = logToolCalls(db, entries, durationMs).finally(() => inFlight.delete(p));
+  const sent = new Promise<void>((resolve) => {
+    res.once("finish", resolve);
+    res.once("close", resolve);
+  });
+  const p: Promise<void> = sent
+    .then(() => logToolCalls(getDb(), entries, performance.now() - started))
+    .finally(() => inFlight.delete(p));
   inFlight.add(p);
+  keepAlive(p);
 }
 
 /** Resolves when every queued tool_calls insert has finished (tests, shutdown). */

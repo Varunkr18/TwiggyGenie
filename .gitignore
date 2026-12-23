@@ -16,3 +16,5 @@ next-env.d.ts
 .claude/skills/unslop/
 .agents/skills/hallmark/
 .agents/skills/unslop/
+
+.vercel

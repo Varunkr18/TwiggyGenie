@@ -1,17 +1,20 @@
 # Handoff
 
-**Date:** 2026-12-23 · **Done:** M6b (vocabulary allowlist + campaign quality fixes) · **Next action:** M6.5 deploy API
+**Date:** 2026-12-24 · **Done:** M6.5 (API live on Vercel) · **Next action:** M7 real clients against the live URL
 
 ## Verified state
-- `pnpm check` passes (shared 86, agent 2, api 630). Campaign B–E + mcp-smoke re-run: 0 failures except the documented won't-fix L-D7 (REPORT.md "M6b status").
-- Cleaner: every word must be in the dataset vocabulary + neutral words (guardrails/vocabulary.ts, PLAN §11). Round 3: 20/30 harmless word-salad lines pass (residual risk).
-- p50 < 0.6 s for every tool except place_order (618 ms, kept transaction: documented miss).
+- Live API: https://twiggy-api.vercel.app (sin1, public). Live checks: eval token, Inspector 8 tools,
+  mcp-smoke 15/15, tool latency 0.12–0.37 s. tool_calls are written via waitUntil.
+- API tests 639 pass. Eval-user cleanup on main: 1 deleted.
 
-## Decisions
-- Campaign keys updated from PLAN §9 (marked M6a/M6b in scripts).
+## Redeploy
+`vercel deploy --prod` from the repo root, and only with the user's explicit go. Git isn't connected yet
+(the Vercel GitHub App lacks repo access). Details: docs/notes/vercel-deploy.md.
 
-## Open issues (M6.5)
-- tool_calls are written after the response: use `waitUntil` on Vercel (mcp/log.ts).
-- Vocabulary is a bundled JSON import; check the Vercel bundle includes it.
-- env.ts repoRoot needs pnpm-workspace.yaml; set `trust proxy` 1.
-- Run `scripts/cleanup-eval-users.ts --dry-run` against main, then for real with `--confirm-prod`.
+## Don't change near the deadline
+apps/api/vercel.json (buildCommand/outputDirectory/region), build.mjs, .vercelignore, project settings,
+the `export default app` in src/index.ts.
+
+## Open
+WEB_ORIGIN and SIM_SPEED are unset in Production (the defaults apply). The preview bypass secret is still on
+the project.
