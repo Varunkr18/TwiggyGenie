@@ -15,6 +15,10 @@
 6. Update docs/HANDOFF.md with the project-memory skill (max 150 words).
 7. Report changed paths, checks and blockers in a few lines. Then stop.
 
+## Way of working
+- Keep research light. Check installed source and context7 yourself.
+  Use sub-agents or research workflows only when I ask.
+
 ## Hard rules (never break)
 - All safety rules live in the apps/api guardrail module. Never only in a prompt.
 - Genie (apps/web) talks to our own /mcp as an MCP client. It never touches the database.
