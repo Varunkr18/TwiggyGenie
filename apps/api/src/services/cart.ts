@@ -11,9 +11,10 @@ import { ApiError, fail } from "../http/errors.js";
 import type { AuthUser } from "../users/service.js";
 import type { CommerceDeps } from "./context.js";
 import {
+  type DishRow,
   type LoadedCart,
-  findDish,
-  findRestaurant,
+  type RestaurantRow,
+  findDishWithRestaurant,
   loadCart,
   lockCartRow,
   toGuardDish,
@@ -21,6 +22,7 @@ import {
   toGuardRestaurant,
   userContext,
   writeCart,
+  writeCartIfVersion,
 } from "./data.js";
 
 /** Lines, totals and ETA for a loaded cart. */
@@ -33,8 +35,11 @@ export function cartSummary(cart: LoadedCart, user: AuthUser) {
     line_total: dish.price * qty,
   }));
   const subtotal = items.reduce((s, i) => s + i.line_total, 0);
+  // No ETA for an empty cart, or for a restaurant in another city (it cannot deliver; checks will refuse it).
   const eta =
-    cart.restaurant && cart.lines.length > 0
+    cart.restaurant &&
+    cart.lines.length > 0 &&
+    cart.restaurant.city === user.profile.city
       ? etaMinutes(
           Math.max(...cart.lines.map((l) => l.dish.prepMinutes)),
           travelMinutes(cart.restaurant, toGuardProfile(user)),
@@ -69,18 +74,19 @@ export function toCartView(cart: LoadedCart, user: AuthUser): CartView {
   }
   return {
     user_context: userContext(user),
-    restaurant:
-      cart.restaurant && items.length > 0
-        ? {
+    ...(cart.restaurant && items.length > 0
+      ? {
+          restaurant: {
             restaurant_id: cart.restaurant.id,
             name: cart.restaurant.name,
             is_open: cart.restaurant.isOpen,
-          }
-        : null,
+          },
+        }
+      : {}),
     items,
     subtotal,
     total,
-    eta_minutes: eta,
+    ...(eta === null ? {} : { eta_minutes: eta }),
     warnings,
   };
 }
@@ -92,6 +98,12 @@ export async function viewCart(
   return toCartView(await loadCart(deps.getDb(), user.id), user);
 }
 
+const DISH_NOT_FOUND =
+  "DISH_NOT_FOUND: there is no such dish. Dish ids look like D0001: use get_menu or search_restaurants to find them.";
+
+/** Optimistic writes before falling back to a locked transaction (only under concurrent writes to one cart). */
+const WRITE_ATTEMPTS = 3;
+
 export async function addToCart(
   deps: CommerceDeps,
   user: AuthUser,
@@ -99,23 +111,88 @@ export async function addToCart(
 ): Promise<CartView> {
   const db = deps.getDb();
   const now = deps.now();
-  const dish = await findDish(db, input.dish_id);
-  if (!dish)
-    throw ApiError.of(
-      "DISH_NOT_FOUND",
-      `DISH_NOT_FOUND: there is no dish ${input.dish_id}. Use get_menu or search_restaurants to find dish ids.`,
-    );
-  const restaurant = await findRestaurant(db, dish.restaurantId);
-  if (!restaurant) throw new Error(`dish ${dish.id} has no restaurant`);
+  const profile = toGuardProfile(user);
+  // The dish and the cart are read in parallel (one round trip). The cart is never locked or written
+  // before the cheap checks below pass.
+  const cartRead = loadCart(db, user.id);
+  cartRead.catch(() => undefined); // awaited below; avoid an unhandled rejection if we fail first
+  const found = await findDishWithRestaurant(db, input.dish_id);
+  if (!found) throw ApiError.of("DISH_NOT_FOUND", DISH_NOT_FOUND);
+  const { dish, restaurant } = found;
+  const request = {
+    dish: toGuardDish(dish),
+    restaurant: toGuardRestaurant(restaurant),
+    profile,
+    mode: input.mode,
+    quantity: input.quantity,
+    replaceCart: input.replace_cart,
+  };
+  // Cheap checks: quantity, restaurant (city, open) and dish (diet, allergens), as on an empty cart.
+  const cheap = planAddToCart({ ...request, cart: { restaurantId: null, lines: [] } });
+  if (!cheap.ok) fail(cheap.violation);
 
-  await db.transaction(async (tx) => {
+  let current = await cartRead;
+  for (let attempt = 1; attempt <= WRITE_ATTEMPTS; attempt += 1) {
+    const plan = planAddToCart({ ...request, cart: toCartState(current) });
+    if (!plan.ok) fail(plan.violation);
+    const written = await writeCartIfVersion(
+      db,
+      user.id,
+      current.version,
+      plan.cart.restaurantId,
+      plan.cart.lines,
+      now,
+    );
+    // No re-read: the view is built from what was written.
+    if (written) return toCartView(applyPlan(current, plan.cart, dish, restaurant), user);
+    current = await loadCart(db, user.id);
+  }
+  return addToCartLocked(deps, user, input, dish, restaurant);
+}
+
+/** The cart rows as the guardrails see them. */
+function toCartState(cart: LoadedCart) {
+  return {
+    restaurantId: cart.restaurant?.id ?? null,
+    lines: cart.lines.map((l) => ({ dishId: l.dish.id, qty: l.qty })),
+  };
+}
+
+/** The loaded cart after a successful plan, without reading it back. */
+function applyPlan(
+  before: LoadedCart,
+  after: { restaurantId: string | null; lines: { dishId: string; qty: number }[] },
+  dish: DishRow,
+  restaurant: RestaurantRow,
+): LoadedCart {
+  const known = new Map(before.lines.map((l) => [l.dish.id, l.dish]));
+  known.set(dish.id, dish);
+  const lines = after.lines
+    .map((l) => ({ dish: known.get(l.dishId)!, qty: l.qty }))
+    .sort((a, b) => a.dish.id.localeCompare(b.dish.id));
+  const cartRestaurant =
+    after.restaurantId === null
+      ? null
+      : after.restaurantId === restaurant.id
+        ? restaurant
+        : before.restaurant;
+  return { cartId: before.cartId, version: before.version + 1, restaurant: cartRestaurant, lines };
+}
+
+/** The fallback under heavy contention: lock the cart row, re-plan, write, all in one transaction. */
+async function addToCartLocked(
+  deps: CommerceDeps,
+  user: AuthUser,
+  input: AddToCartInput,
+  dish: DishRow,
+  restaurant: RestaurantRow,
+): Promise<CartView> {
+  const now = deps.now();
+  const after = await deps.getDb().transaction(async (tx) => {
     const cartId = await lockCartRow(tx, user.id, now);
     const current = await loadCart(tx, user.id);
     const plan = planAddToCart({
-      cart: {
-        restaurantId: current.restaurant?.id ?? null,
-        lines: current.lines.map((l) => ({ dishId: l.dish.id, qty: l.qty })),
-      },
+      cart: toCartState(current),
       dish: toGuardDish(dish),
       restaurant: toGuardRestaurant(restaurant),
       profile: toGuardProfile(user),
@@ -124,16 +201,10 @@ export async function addToCart(
       replaceCart: input.replace_cart,
     });
     if (!plan.ok) fail(plan.violation);
-    await writeCart(
-      tx,
-      user.id,
-      cartId,
-      plan.cart.restaurantId,
-      plan.cart.lines,
-      now,
-    );
+    await writeCart(tx, user.id, cartId, plan.cart.restaurantId, plan.cart.lines, now);
+    return applyPlan(current, plan.cart, dish, restaurant);
   });
-  return viewCart(deps, user);
+  return toCartView(after, user);
 }
 
 export async function clearCart(

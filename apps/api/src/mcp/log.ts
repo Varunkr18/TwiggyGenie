@@ -24,28 +24,55 @@ export function sanitizeArgs(value: unknown, depth = 0): unknown {
   return null;
 }
 
-export async function logToolCall(
+/** One tool call, queued during the request. */
+export interface PendingToolCall {
+  userId: string;
+  tool: string;
+  args: unknown;
+  resultCode: string;
+}
+
+/** Writes the request's tool calls in ONE insert. Never throws: logging must never break a tool call. */
+export async function logToolCalls(
   db: Db,
-  entry: {
-    userId: string;
-    tool: string;
-    args: unknown;
-    resultCode: string;
-    durationMs: number;
-  },
+  entries: PendingToolCall[],
+  durationMs: number,
 ): Promise<void> {
+  if (entries.length === 0) return;
   try {
-    await db.insert(toolCalls).values({
-      userId: entry.userId,
-      tool: entry.tool,
-      args: sanitizeArgs(entry.args ?? {}) as object,
-      resultCode: entry.resultCode,
-      durationMs: Math.max(0, Math.round(entry.durationMs)),
-    });
+    await db.insert(toolCalls).values(
+      entries.map((e) => ({
+        userId: e.userId,
+        tool: e.tool,
+        args: sanitizeArgs(e.args ?? {}) as object,
+        resultCode: e.resultCode,
+        durationMs: Math.max(0, Math.round(durationMs)),
+      })),
+    );
   } catch (err) {
-    // Logging must never break a tool call. Log only the error class.
+    // Log only the error class.
     console.error(
       `[mcp] tool_calls insert failed: ${err instanceof Error ? err.name : typeof err}`,
     );
   }
+}
+
+const inFlight = new Set<Promise<void>>();
+
+/**
+ * Writes the tool calls after the response, without delaying it. M6.5 (Vercel): wrap this in waitUntil() from
+ * @vercel/functions, or the function may be frozen before the insert finishes.
+ */
+export function logAfterResponse(
+  db: Db,
+  entries: PendingToolCall[],
+  durationMs: number,
+): void {
+  const p = logToolCalls(db, entries, durationMs).finally(() => inFlight.delete(p));
+  inFlight.add(p);
+}
+
+/** Resolves when every queued tool_calls insert has finished (tests, shutdown). */
+export async function settleToolLogs(): Promise<void> {
+  while (inFlight.size > 0) await Promise.all([...inFlight]);
 }

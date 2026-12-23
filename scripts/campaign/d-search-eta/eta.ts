@@ -28,17 +28,18 @@ await pool(jobs, async ({ city, r }, i) => {
   if (!out.ok) { rec.record("get_menu succeeded", "fail", { city, restaurant: r.id, code: out.code }); return; }
   rec.record("get_menu succeeded", "pass", {});
   const menu: { dish_id: string; eta_minutes: number; prep_minutes: number }[] = out.out.dishes ?? out.out.menu ?? [];
-  const label = same ? "same-city dish eta_minutes (get_menu)" : "other-city dish eta_minutes (get_menu, user's centre)";
+  // M6b (PLAN §9 get_menu): another city's restaurant can't deliver, so eta_minutes is omitted (K2).
+  const label = same ? "same-city dish eta_minutes (get_menu)" : "other-city dish eta_minutes omitted (get_menu, K2)";
   if (menu.length !== 25) rec.record("get_menu returns 25 dishes", "fail", { city, restaurant: r.id, n: menu.length });
   else rec.record("get_menu returns 25 dishes", "pass", {});
   if (same && travelBorderline(r, city)) borderline++;
   for (const d of menu) {
     const raw = dishesByRestaurant.get(r.id)!.find((x) => x.id === d.dish_id)!;
-    const want = dishEta(raw, city);
+    const want = same ? dishEta(raw, city) : undefined;
     rec.record(label, d.eta_minutes === want ? "pass" : "fail",
       { userCity: city, restaurant: r.id, restaurantCity: r.city, dish: d.dish_id, server: d.eta_minutes, key: want, diff: d.eta_minutes - want });
     rec.record("prep_minutes in menu == data", d.prep_minutes === raw.prep_minutes ? "pass" : "fail", { restaurant: r.id, dish: d.dish_id });
-    if (!same) {
+    if (!same && d.eta_minutes !== undefined) {
       const key = `${city}`;
       const c = (cross[key] ??= { n: 0, min: 1e9, max: -1, sumDelta: 0 });
       c.n++; c.min = Math.min(c.min, d.eta_minutes); c.max = Math.max(c.max, d.eta_minutes); c.sumDelta += d.eta_minutes - raw.prep_minutes;
@@ -62,8 +63,9 @@ for (const city of CITIES) {
       const raw = all.find((x) => x.id === d.dish_id)!;
       rec.record("search dish eta_minutes", d.eta_minutes === dishEta(raw, city) ? "pass" : "fail", { city, restaurant: res.restaurant_id, dish: d.dish_id, server: d.eta_minutes, key: dishEta(raw, city) });
     }
-    const wantAll = Math.min(...all.map((x) => dishEta(x, city)));
-    rec.record("search restaurant eta (min over ALL dishes; no query so every dish matches)", res.eta_minutes === wantAll ? "pass" : "fail", { city, restaurant: res.restaurant_id, server: res.eta_minutes, key: wantAll });
+    // M6b (PLAN §9): the restaurant ETA is the soonest RETURNED dish (K3).
+    const wantShown = Math.min(...res.matching_dishes.map((d: { dish_id: string }) => dishEta(all.find((x) => x.id === d.dish_id)!, city)));
+    rec.record("search restaurant eta (soonest returned dish)", res.eta_minutes === wantShown ? "pass" : "fail", { city, restaurant: res.restaurant_id, server: res.eta_minutes, key: wantShown });
   }
   void prof;
 }

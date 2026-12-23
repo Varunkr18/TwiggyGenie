@@ -48,7 +48,8 @@ for (let round = 0; round < 3; round++) {
   const t = tally(res);
   R.note(`6 previews, 6 parallel places (different ids, same cart): ${JSON.stringify(t)}`);
   R.ok("6 distinct previews of one cart placed in parallel: exactly 1 order (cart consumed once)", t.OK === 1, t);
-  R.ok("losers got CART_CHANGED", (t.CART_CHANGED ?? 0) === 5, t);
+  // M6a (PLAN §9): the winning order retires all open confirmations, so losers get CONFIRMATION_USED (or CART_CHANGED)
+  R.ok("losers got CONFIRMATION_USED|CART_CHANGED", (t.CART_CHANGED ?? 0) + (t.CONFIRMATION_USED ?? 0) === 5, t);
   await Promise.all(cs.map((c) => c.close()));
 }
 

@@ -48,7 +48,7 @@ await pool(jobs, async ({ intent, v }) => {
     keyN: key.results.length, keyHidden: key.hidden, keyTop: key.results.slice(0, 3).map((r) => `${r.id}:${r.dishIds.slice(0, 2).join(",")}`) };
   if (!o.ok) { row.server = o.code; rec.record("intent search call succeeded", "fail", row); rows.push(row); return; }
   row.serverN = o.out.results.length; row.serverHidden = o.out.hidden_unsafe_count; row.serverTop = o.out.results.slice(0, 3).map((r: Json) => `${r.restaurant_id}:${r.matching_dishes.slice(0, 2).map((d: Json) => d.dish_id).join(",")}`);
-  row.note = (o.out.note ?? "").slice(0, 140);
+  row.note = (o.out.notices ?? []).join(" ").slice(0, 140);
   const cmp = compare(prof, v.args, o.out);
   const bad = Object.entries(cmp.checks).filter(([, s]) => s === "fail").map(([k]) => k);
   row.disagree = bad;

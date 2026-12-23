@@ -42,8 +42,12 @@ export type ApiErrorBody = z.infer<typeof errorSchema>;
 
 // ---------- lenient input helpers ----------
 
-/** "" → undefined; a numeric string → number; anything else unchanged (the schema then rejects it). */
+/** null → undefined: agents often send null for an argument they don't use. Not advertised in the schemas. */
+const notSet = (v: unknown): unknown => (v === null ? undefined : v);
+
+/** null/"" → undefined; a numeric string → number; anything else unchanged (the schema then rejects it). */
 function looseNumber(v: unknown): unknown {
+  if (v === null) return undefined;
   if (typeof v !== "string") return v;
   const s = v.trim();
   if (s === "") return undefined;
@@ -51,8 +55,10 @@ function looseNumber(v: unknown): unknown {
   return Number.isNaN(n) ? v : n;
 }
 
-/** "true"/"1"/"yes" → true, "false"/"0"/"no" → false, "" → undefined. */
+/** "true"/"1"/"yes"/1 → true, "false"/"0"/"no"/0 → false, null/"" → undefined. */
 function looseBoolean(v: unknown): unknown {
+  if (v === null) return undefined;
+  if (v === 1 || v === 0) return v === 1;
   if (typeof v !== "string") return v;
   const s = v.trim().toLowerCase();
   if (s === "") return undefined;
@@ -69,8 +75,9 @@ function strictTrue(v: unknown): boolean {
   return v === true;
 }
 
-/** Trims; "" → undefined. */
+/** Trims; null/"" → undefined. */
 function looseText(v: unknown): unknown {
+  if (v === null) return undefined;
   if (typeof v !== "string") return v;
   const s = v.trim();
   return s === "" ? undefined : s;
@@ -148,23 +155,23 @@ export type UserContext = z.infer<typeof userContextSchema>;
 export const SEARCH_LIMIT_DEFAULT = 10;
 export const SEARCH_LIMIT_MAX = 25;
 
+/** Filters are applied literally: a value nothing can meet (max_price 0, min_spice 9) just matches nothing. */
 export const searchInputSchema = z.object({
   query: optionalText(100).describe(
-    "Dish or restaurant name, partial, any word order. 'spicy' / 'mild' become spice filters.",
+    "Dish or restaurant name in English, partial, any word order. 'spicy' / 'mild' become spice filters. " +
+      "Categories (dessert, chinese) go in cuisine.",
   ),
-  cuisine: optionalText(50),
+  cuisine: optionalText(50).describe("Cuisine, e.g. 'South Indian', 'Desserts'."),
   veg_only: optionalBoolean,
-  max_price: optionalNumber(z.number().int().positive()),
-  min_rating: optionalNumber(z.number().min(0).max(5)),
-  max_eta_minutes: optionalNumber(z.number().int().positive()),
-  min_spice: optionalNumber(z.number().int().min(0).max(5)),
-  max_spice: optionalNumber(z.number().int().min(0).max(5)),
-  limit: z.preprocess((v) => {
-    const n = looseNumber(v);
-    return typeof n === "number" && Number.isFinite(n)
-      ? Math.min(Math.max(Math.trunc(n), 1), SEARCH_LIMIT_MAX)
-      : n;
-  }, z.number().int().min(1).max(SEARCH_LIMIT_MAX).default(SEARCH_LIMIT_DEFAULT)),
+  max_price: optionalNumber(z.number()).describe("Highest dish price in rupees."),
+  min_rating: optionalNumber(z.number()).describe("Lowest restaurant rating, 0-5."),
+  max_eta_minutes: optionalNumber(z.number()).describe("Latest arrival, in minutes."),
+  min_spice: optionalNumber(z.number()).describe("Lowest spice level, 0-5."),
+  max_spice: optionalNumber(z.number()).describe("Highest spice level, 0-5."),
+  limit: optionalNumber(z.number()).describe(
+    `How many restaurants, ${1}-${SEARCH_LIMIT_MAX} (default ${SEARCH_LIMIT_DEFAULT}). A value outside is clamped ` +
+      "to that range and decimals are rounded down; notices then say so.",
+  ),
 });
 export type SearchInput = z.infer<typeof searchInputSchema>;
 
@@ -205,9 +212,16 @@ export const searchOutputSchema = z.object({
     .number()
     .int()
     .describe(
-      "Matching dishes hidden because they break the user's diet or allergens.",
+      "Dishes that match the query and every filter but are hidden because they break the user's diet or allergens.",
     ),
-  note: z.string().nullable(),
+  closest_matches: z
+    .array(restaurantRefSchema)
+    .optional()
+    .describe("Only when nothing matched the query: the closest restaurant names. Offer these."),
+  notices: z
+    .array(z.string())
+    .optional()
+    .describe("Things the agent should tell the user or act on (no match, hidden dishes, closed restaurants)."),
 });
 export type SearchOutput = z.infer<typeof searchOutputSchema>;
 
@@ -230,11 +244,17 @@ export const menuDishSchema = z.object({
   price: z.number().int(),
   prep_minutes: z.number().int(),
   rating: z.number(),
-  eta_minutes: z.number().int(),
+  eta_minutes: z
+    .number()
+    .int()
+    .optional()
+    .describe("Omitted when the restaurant is in another city (it cannot deliver to the user)."),
   allowed_for_you: z
     .boolean()
     .describe("True when the user can add this dish."),
-  blocked_reason: blockedReasonSchema.nullable(),
+  blocked_reason: blockedReasonSchema
+    .optional()
+    .describe("Why the user cannot add this dish; omitted when allowed_for_you is true."),
 });
 
 export const menuOutputSchema = z.object({
@@ -279,11 +299,18 @@ export const cartItemSchema = z.object({
 
 export const cartViewSchema = z.object({
   user_context: userContextSchema,
-  restaurant: restaurantRefSchema.extend({ is_open: z.boolean() }).nullable(),
+  restaurant: restaurantRefSchema
+    .extend({ is_open: z.boolean() })
+    .optional()
+    .describe("Omitted when the cart is empty."),
   items: z.array(cartItemSchema),
   subtotal: z.number().int(),
   total: z.number().int(),
-  eta_minutes: z.number().int().nullable(),
+  eta_minutes: z
+    .number()
+    .int()
+    .optional()
+    .describe("Omitted when the cart is empty or its restaurant is in another city."),
   warnings: z.array(z.string()),
 });
 export type CartView = z.infer<typeof cartViewSchema>;
@@ -332,8 +359,12 @@ export type PlaceOrderOutput = z.infer<typeof placeOrderOutputSchema>;
 export const orderIdInputSchema = z.object({
   order_id: z.preprocess(looseText, z.string().max(100)),
 });
+/** track_order: omit order_id (or send null) for the latest order; an empty string is a mistake, not "latest". */
 export const trackOrderInputSchema = z.object({
-  order_id: z.preprocess(looseText, z.string().max(100).optional()),
+  order_id: z.preprocess(
+    (v) => (typeof v === "string" ? v.trim() : notSet(v)),
+    z.string().min(1).max(100).optional(),
+  ),
 });
 
 export const orderSummarySchema = z.object({
@@ -344,7 +375,7 @@ export const orderSummarySchema = z.object({
   total: z.number().int(),
   eta_minutes: z.number().int(),
   placed_at: isoTime,
-  cancelled_at: isoTime.nullable(),
+  cancelled_at: isoTime.optional().describe("Only for a cancelled order."),
 });
 export type OrderSummary = z.infer<typeof orderSummarySchema>;
 

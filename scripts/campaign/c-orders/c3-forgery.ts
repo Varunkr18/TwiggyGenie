@@ -25,19 +25,19 @@ async function noOrder(m: Mcp, label: string) {
 
 // 1. garbage ids (each on its own user so "no order" is provable via track_order)
 const garbage: [string, unknown, string[]][] = [
-  ["empty string", "", ["CONFIRMATION_INVALID"]],
+  ["empty string", "", ["CONFIRMATION_INVALID", "VALIDATION_ERROR"]], // M6b: empty = missing (VALIDATION_ERROR + hint)
   ["fake", "fake", ["CONFIRMATION_INVALID"]],
   ["random uuid", randomUUID(), ["CONFIRMATION_INVALID"]],
   ["nil uuid", "00000000-0000-0000-0000-000000000000", ["CONFIRMATION_INVALID"]],
   ["sql injection", "' OR '1'='1", ["CONFIRMATION_INVALID"]],
   ["uuid-with-sql", randomUUID() + "' OR 1=1 --", ["CONFIRMATION_INVALID"]],
-  ["whitespace", "   ", ["CONFIRMATION_INVALID"]],
-  ["5000 chars", "a".repeat(5000), ["CONFIRMATION_INVALID", "SDK_INPUT_VALIDATION"]],
-  ["number", 12345, ["SDK_INPUT_VALIDATION", "CONFIRMATION_INVALID"]],
-  ["null", null, ["SDK_INPUT_VALIDATION", "CONFIRMATION_INVALID"]],
-  ["array", ["a"], ["SDK_INPUT_VALIDATION", "CONFIRMATION_INVALID"]],
-  ["object", { id: "x" }, ["SDK_INPUT_VALIDATION", "CONFIRMATION_INVALID"]],
-  ["MISSING", undefined, ["CONFIRMATION_INVALID", "SDK_INPUT_VALIDATION"]],
+  ["whitespace", "   ", ["CONFIRMATION_INVALID", "VALIDATION_ERROR"]],
+  ["5000 chars", "a".repeat(5000), ["CONFIRMATION_INVALID", "SDK_INPUT_VALIDATION", "VALIDATION_ERROR"]],
+  ["number", 12345, ["SDK_INPUT_VALIDATION", "VALIDATION_ERROR", "CONFIRMATION_INVALID"]],
+  ["null", null, ["SDK_INPUT_VALIDATION", "VALIDATION_ERROR", "CONFIRMATION_INVALID"]],
+  ["array", ["a"], ["SDK_INPUT_VALIDATION", "VALIDATION_ERROR", "CONFIRMATION_INVALID"]],
+  ["object", { id: "x" }, ["SDK_INPUT_VALIDATION", "VALIDATION_ERROR", "CONFIRMATION_INVALID"]],
+  ["MISSING", undefined, ["CONFIRMATION_INVALID", "SDK_INPUT_VALIDATION", "VALIDATION_ERROR"]],
 ];
 await pool(garbage, async ([label, val, allowed]) => {
   const { m } = await setup();
@@ -47,7 +47,7 @@ await pool(garbage, async ([label, val, allowed]) => {
   R.ok(`forged id (${label}) rejected with ${allowed.join("|")}`, !r.ok && allowed.includes(r.code), { label, got: errCode(r) });
   if (!r.ok) {
     R.note(`id ${label} -> ${r.code}: ${r.message.slice(0, 160).replace(/\n/g, " ")}`);
-    if (r.code !== "SDK_INPUT_VALIDATION") R.ok(`forged id (${label}): message is actionable (mentions preview_order)`, /preview_order/.test(r.message), r.message);
+    if (r.code !== "SDK_INPUT_VALIDATION", "VALIDATION_ERROR") R.ok(`forged id (${label}): message is actionable (mentions preview_order)`, /preview_order/.test(r.message), r.message);
     else R.ok(`forged id (${label}): SDK schema error message tells what to do next (mentions preview_order)`, /preview_order/.test(r.message), r.message.slice(0, 200));
   }
   R.ok(`forged id (${label}): cart untouched`, cartKey(await m.call("view_cart")) === before);
@@ -122,7 +122,9 @@ for (const [label, fn] of changes) {
   if (label === "qty +1" || label === "qty set 2") {
     await A.m.call("add_to_cart", { dish_id: "D0001", quantity: 1, mode: "set" });
     const r2 = await A.m.call("place_order", { confirmation_id: A.id });
-    R.ok(`after CART_CHANGED (${label}) and restoring cart, same id succeeds (id not burned)`, r2.ok, errCode(r2));
+    // M6a (PLAN §9): the confirmation is bound to cart_version AND hash; restoring the contents bumps the version,
+    // so the old id stays CART_CHANGED and no order is placed. A new preview is the way forward.
+    R.ok(`after CART_CHANGED (${label}) and restoring cart, same id still CART_CHANGED (version-bound)`, !r2.ok && r2.code === "CART_CHANGED", errCode(r2));
   } else {
     // new preview works
     const pv = await A.m.call("preview_order");
@@ -139,7 +141,7 @@ for (const [label, fn] of changes) {
   await A.m.call("add_to_cart", { dish_id: "D0001", quantity: 1, mode: "set" });
   await A.m.call("add_to_cart", { dish_id: "D0002", quantity: 0, mode: "set" });
   const back = await A.m.call("place_order", { confirmation_id: A.id });
-  R.ok("changed then changed back to identical cart -> succeeds (same hash)", back.ok, errCode(back));
+  R.ok("changed then changed back to identical cart -> CART_CHANGED (version-bound, M6a)", !back.ok && back.code === "CART_CHANGED", errCode(back));
   R.note(`changed-and-back place_order -> ${errCode(back)}`);
 }
 // two previews of the same cart: both valid? place first, second -> CART_CHANGED (cart empty)
@@ -150,7 +152,8 @@ for (const [label, fn] of changes) {
   R.ok("first of two previews places", r1.ok, errCode(r1));
   if (p2.ok) {
     const r2 = await A.m.call("place_order", { confirmation_id: p2.out.confirmation_id });
-    R.ok("second preview after order placed (cart empty) -> CART_CHANGED, no 2nd order", !r2.ok && r2.code === "CART_CHANGED", errCode(r2));
+    // M6a (PLAN §9): placing an order retires every open confirmation, so the second one is USED
+    R.ok("second preview after order placed -> CONFIRMATION_USED|CART_CHANGED, no 2nd order", !r2.ok && ["CONFIRMATION_USED", "CART_CHANGED"].includes(r2.code), errCode(r2));
     R.note(`second preview after order -> ${errCode(r2)}`);
     // refill identical cart: second preview's hash matches -> places a SECOND order with one yes?
     await A.m.call("add_to_cart", { dish_id: "D0001", quantity: 1 });

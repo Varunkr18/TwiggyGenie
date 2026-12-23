@@ -2,6 +2,7 @@ import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import pg from "pg";
 import { requireEnv } from "../env.js";
 import { poolConfigFor, safeErrorMessage } from "./connection.js";
+import { instrumentPool } from "./query-stats.js";
 import * as schema from "./schema.js";
 
 export { schema };
@@ -20,8 +21,10 @@ export function createDb(
   poolOptions: pg.PoolConfig = {},
 ): DbHandle {
   const pool = new pg.Pool(
-    poolConfigFor(url, { max: 5, idleTimeoutMillis: 10_000, ...poolOptions }),
+    // Keep idle connections for a minute: a new Neon connection costs several round trips (TLS + SCRAM).
+    poolConfigFor(url, { max: 5, idleTimeoutMillis: 60_000, ...poolOptions }),
   );
+  instrumentPool(pool);
   // Neon closes idle connections (scale to zero, pooler restarts). Without a listener that crashes the process.
   pool.on("error", (err) => {
     console.error(

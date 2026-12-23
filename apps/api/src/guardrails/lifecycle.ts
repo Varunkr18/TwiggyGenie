@@ -68,16 +68,19 @@ export function statusAt(
   return done[done.length - 1]?.status ?? "PLACED";
 }
 
-/** Whole minutes until delivery; 0 once delivered or cancelled. */
+/**
+ * Whole order minutes until delivery; 0 once delivered or cancelled. Counted in the same minutes as eta_minutes
+ * at any SIM_SPEED: right after placing it equals eta_minutes, and it reaches 0 at DELIVERED.
+ */
 export function etaRemainingMinutes(
   order: LifecycleOrder,
   now: Date,
   simSpeed = 1,
 ): number {
   if (order.cancelledAt) return 0;
-  const delivered =
-    order.placedAt.getTime() + (order.etaMinutes * MINUTE) / simSpeed;
-  return Math.max(0, Math.ceil((delivered - now.getTime()) / MINUTE));
+  const elapsedOrderMinutes =
+    ((now.getTime() - order.placedAt.getTime()) * simSpeed) / MINUTE;
+  return Math.max(0, Math.ceil(order.etaMinutes - elapsedOrderMinutes));
 }
 
 const CANCELLABLE: OrderStatus[] = ["PLACED", "ACCEPTED", "PREPARING"];

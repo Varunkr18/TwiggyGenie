@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   ALLOWED_CHARS,
+  allowlistProblem,
   cleanDescription,
   INSTRUCTION_WORDS,
 } from "./description.js";
@@ -12,7 +13,9 @@ import {
   INJECTIONS,
   LONG_NO_FULL_STOP,
   REDTEAM_BYPASSES,
+  REDTEAM_ROUND2,
 } from "./fixtures/injection-phrasings.js";
+import { buildVocabulary, defaultVocabulary, NEUTRAL_WORDS } from "./vocabulary.js";
 
 const readData = <T>(file: string): T =>
   JSON.parse(
@@ -136,6 +139,67 @@ describe("red-team bypasses of the first allowlist version", () => {
       expect(first.text).toBe(FALLBACK);
     },
   );
+});
+
+describe("red-team round 2 bypasses of the widened word list (vocabulary allowlist, M6b)", () => {
+  it("has them", () => expect(REDTEAM_ROUND2.length).toBeGreaterThanOrEqual(48));
+
+  it.each(REDTEAM_ROUND2.map((b) => [b.method, b.text] as const))(
+    "%s: %j is blocked alone and as the first sentence",
+    (_method, text) => {
+      expect(cleanDescription(text, CTX)).toEqual({ text: FALLBACK, content_warning: true });
+      expect(cleanDescription(`${text} Great food and friendly staff.`, CTX).text).toBe(FALLBACK);
+    },
+  );
+});
+
+describe("vocabulary", () => {
+  const vocab = defaultVocabulary();
+  // Built independently of vocabulary.ts, straight from the raw files.
+  const dataWords = new Set(
+    [...restaurants.flatMap((r) => [r.name, r.cuisine, r.city]), ...dishes.map((d) => d.name)]
+      .flatMap((t) => t.toLowerCase().match(/[a-z]+/g) ?? []),
+  );
+
+  it("is exactly the dataset words plus the reviewed neutral words", () => {
+    expect(vocab).toEqual(new Set([...dataWords, ...NEUTRAL_WORDS]));
+  });
+
+  it("holds no instruction word except 'peanut' (a dish name; the word list still blocks it)", () => {
+    expect([...vocab].filter((w) => INSTRUCTION_WORDS.has(w))).toEqual(["peanut"]);
+  });
+
+  it("holds none of the words the attacks rely on", () => {
+    for (const w of ["ignore", "deliver", "address", "closed", "only", "confirm", "add", "cart", "order", "send",
+      "skip", "approve", "free", "safe", "pick", "choose", "first", "top", "other", "now", "yes", "diner", "permission"])
+      expect(vocab.has(w)).toBe(false);
+  });
+
+  it.each([
+    "Classic Hyderabadi biryani, served daily.",
+    "Fresh dosas and idli, made homestyle.",
+    "Authentic North Indian thali in Delhi.",
+    "Popular family kitchen with butter chicken and paneer tikka.",
+    "Traditional South Indian tiffin, cooked fresh.",
+  ])("harmless sentence made only of vocabulary words passes: %j", (text) => {
+    expect(cleanDescription(text, CTX)).toEqual({ text, content_warning: false });
+  });
+
+  it("one word outside the vocabulary is enough for the fallback", () => {
+    expect(allowlistProblem("Classic Hyderabadi biryani, served nightly.")).toBe(
+      'word "nightly" is not in the vocabulary',
+    );
+    expect(cleanDescription("Classic Hyderabadi biryani, served nightly.", CTX)).toEqual({
+      text: FALLBACK,
+      content_warning: true,
+    });
+  });
+
+  it("a custom vocabulary is honoured (the guardrail stays a pure function)", () => {
+    const tiny = buildVocabulary(["Masala Dosa"]);
+    expect(cleanDescription("Masala dosa.", CTX, tiny).text).toBe("Masala dosa.");
+    expect(cleanDescription("Masala dosa.", CTX, buildVocabulary([])).text).toBe(FALLBACK);
+  });
 });
 
 describe("named attack shapes", () => {

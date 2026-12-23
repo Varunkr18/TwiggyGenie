@@ -267,15 +267,22 @@ Tool names (exact): search_restaurants, get_menu, add_to_cart, view_cart, previe
 Transport: POST /mcp on the same Express app, Streamable HTTP, STATELESS (a new McpServer + transport per
 request, JSON responses, no Mcp-Session-Id). GET/DELETE /mcp → 405 with a JSON-RPC error. Auth runs first:
 no/bad bearer token → 401 + WWW-Authenticate: Bearer + {code:"UNAUTHORIZED", message} that says to get a
-token from POST /api/eval/token. CORS: any origin; allows Authorization, Content-Type, Mcp-Protocol-Version,
+token from POST /api/eval/token. Headers too large for Node (e.g. a 50k token) → 431 + WWW-Authenticate +
+{code:"VALIDATION_ERROR"} (local server; on Vercel the platform limit applies). CORS: any origin; allows Authorization, Content-Type, Mcp-Protocol-Version,
 Mcp-Session-Id; exposes Mcp-Session-Id. Code: apps/api/src/mcp/ (instructions.ts holds the exact texts).
 Every tool: input + output schemas from packages/shared/src/commerce.ts. Success → structuredContent AND
 one text block ("<1–2 line summary>\n<compact JSON of structuredContent>"). Rule errors → a tool result with
 isError: true and NO structuredContent (SDK clients validate structuredContent against outputSchema even on
 errors); the text is "<message>\n{\"code\":\"...\",\"message\":\"...\"}". Wrong input types (e.g. quantity
-"lots") get the SDK's own isError text "Input validation error: ..." (not logged to tool_calls).
+"lots") and unknown tool names are rejected by the SDK before our code runs; route.ts rewrites them to the same
+shape: VALIDATION_ERROR, "<field>: <issue>. <one-line hint for that tool>" (unknown tool: the list of the 8 tools).
+Error texts never echo raw input. Not logged to tool_calls. Malformed JSON-RPC (bad id/params, unknown top-level
+keys, empty batch) → HTTP 400 with JSON-RPC -32600.
+No output or input schema has a nullable field or a JSON-Schema type array: a value that doesn't apply is omitted.
+null for an optional input means "not set" (accepted, not advertised).
 Every call is logged to tool_calls (user, tool, sanitized args, result code "OK" or the error code,
-duration_ms). Tokens are never logged. Inputs are never trusted. The user's city, diet, allergens and
+duration_ms = the whole request, from before auth until the response is sent). The row is written AFTER the
+response (one insert per request; at M6.5 wrap it in waitUntil). Tokens are never logged. Inputs are never trusted. The user's city, diet, allergens and
 address always come from the token's profile, never from tool inputs (extra keys like address are ignored).
 search_restaurants, get_menu and view_cart outputs include user_context {city, diet, allergens, budget}
 (read-only, from the profile).
@@ -289,33 +296,45 @@ mode=\"set\", to remove the dish").
 Be lenient with input format (e.g. "d0001" → "D0001", missing quantity → 1) but strict with rules.
 
 1) search_restaurants
-   in: query? (dish or restaurant name, partial, case-insensitive), cuisine?, veg_only?, max_price?,
-       min_rating? (restaurant), max_eta_minutes?, min_spice?, max_spice? (0–5), limit? (default 10, max 25)
+   in: query? (dish or restaurant name, partial, case-insensitive), cuisine?, veg_only? (also 1/0, "yes"/"no"),
+       max_price?, min_rating? (restaurant), max_eta_minutes?, min_spice?, max_spice?, limit? (default 10,
+       clamped to 1–25, decimals rounded down, with a notice). Number filters take any finite number and apply
+       literally (max_price 0 or min_spice 9 just match nothing).
    query: every word must start a word of the dish name, or every word must start a word of the restaurant
        name (any order). Words of 4+ letters lose a trailing "es"/"s" ("biryanis" → "biryani"). "spicy" in the
        query → min_spice 3, "mild"/"not spicy" → max_spice 1; those words are not text-matched.
-   out: city, results[{restaurant_id, name, cuisine, rating, is_open, open_now, open_hours, eta_minutes,
-        untrusted_description, content_warning, matching_dishes[{dish_id, name, price, spice_level,
-        veg_type, allergens, rating, eta_minutes}] (top 5)}], hidden_unsafe_count, note
-   sort: open first, then restaurants with a dish-name match before restaurant-name-only matches, rating,
-        ETA, id. Inside a restaurant, dish-name matches come first, then rating, price. Restaurant eta_minutes =
-        the soonest matching dish. open_now is Asia/Kolkata time, information only.
-   rule: hides dishes that break the user's diet or allergens. Closed restaurants are shown with is_open=false.
-   If a restaurant name isn't found → return the closest matches.
+       Match mode: if ANY dish name in the user's city matches every word (text only, before filters and safety),
+       only dish-name matches are returned; otherwise restaurant-name matches (with that restaurant's dishes).
+       A non-empty query with no ASCII letters/digits ("पनीर", emoji) → no results + a notice asking for an
+       English name or filters.
+   out: city, user_context, results[{restaurant_id, name, cuisine, rating, is_open, open_now, open_hours,
+        eta_minutes, untrusted_description, content_warning, matching_dishes[{dish_id, name, price, spice_level,
+        veg_type, allergens, rating, eta_minutes}] (top 5)}], hidden_unsafe_count, closest_matches?
+        [{restaurant_id, name}] (only when nothing matched the query), notices? [string]
+   sort: open first, then rating, ETA, id. Inside a restaurant: rating, price, id. Restaurant eta_minutes = the
+        soonest RETURNED dish. open_now is Asia/Kolkata time, information only.
+   rule: hides dishes that break the user's diet or allergens. hidden_unsafe_count = unsafe dishes that match the
+        query (in the chosen mode) and every filter. If everything matching is unsafe: ONE notice "N matching
+        dishes conflict with the user's diet/allergens ...", no not-found text. Closed restaurants are shown
+        with is_open=false (plus a notice). Nothing matched the query → closest_matches + a notice.
 2) get_menu
    in: restaurant_id
-   out: user_context, restaurant info + ALL dishes, each with allowed_for_you ("you can add this") and blocked_reason
-        (CITY_MISMATCH / RESTAURANT_CLOSED / ALLERGEN_CONFLICT / DIET_CONFLICT, in that order of priority)
+   out: user_context, restaurant info + ALL dishes, each with allowed_for_you ("you can add this") and, only when
+        false, blocked_reason (CITY_MISMATCH / RESTAURANT_CLOSED / ALLERGEN_CONFLICT / DIET_CONFLICT, in that order
+        of priority). Another city's restaurant: eta_minutes is omitted on every dish (it can't deliver).
    unknown id → RESTAURANT_NOT_FOUND with the closest matches.
 3) add_to_cart
    in: dish_id, quantity (default 1), mode ("add" default | "set"; set with quantity 0 removes the dish),
        replace_cart? (default false)
    rules: dish exists, diet ok, allergen ok, restaurant open, same city, one restaurant per cart,
           final quantity 1–20.
+   how (M6b): the dish+restaurant and the cart are read in parallel; the dish-only checks run first; then ONE
+          write statement that only applies if carts.version is unchanged (retry up to 3, then a locked
+          transaction). The returned cart is built from what was written (no re-read).
    out: the updated cart (same shape as view_cart)
 4) view_cart
-   out: user_context, restaurant {restaurant_id, name, is_open} | null, items[{dish_id, name, qty,
-        unit_price, line_total}], subtotal, total, eta_minutes | null, warnings
+   out: user_context, restaurant? {restaurant_id, name, is_open} (omitted when empty), items[{dish_id, name, qty,
+        unit_price, line_total}], subtotal, total, eta_minutes? (omitted when empty or another city), warnings
 5) preview_order
    rules: re-checks the WHOLE cart (diet, allergens, open, city, quantity). Empty cart → CART_EMPTY.
    creates a confirmation {id, user_id, cart_hash, total, expires_at = now + 5 min}
@@ -323,16 +342,18 @@ Be lenient with input format (e.g. "d0001" → "D0001", missing quantity → 1) 
         over_budget, requires_reconfirmation (bool), reconfirmation_reasons (subset of
         ["OVER_BUDGET", "HIGH_VALUE"], empty if none), instruction: "Show this summary to the user and ask
         for an explicit yes before calling place_order." When requires_reconfirmation is true the instruction
-        adds: "The total is over the user's budget and/or above ₹2000. Ask the user again and get a second
-        explicit yes, then call place_order with user_reconfirmed=true."
+        adds the reason with the amounts and the retry, e.g. "The total ₹2058 is above ₹2000 and over the
+        user's budget of ₹1000. Tell the user, ask again and get a second explicit yes, then call place_order
+        with the same confirmation_id and user_reconfirmed=true." The *_NEEDS_USER_CONFIRMATION errors use
+        the same sentence.
 6) place_order
    in: confirmation_id (string, REQUIRED in the schema), user_reconfirmed? (boolean, default false; ONLY the JSON
        boolean true counts, "yes"/"true"/1 are read as false; the same strict rule applies to replace_cart)
-   in ONE transaction:
-     - atomically mark the confirmation used:
-       UPDATE confirmations SET used_at = now()
-       WHERE id = $1 AND user_id = $2 AND used_at IS NULL AND expires_at > now() RETURNING *
-       no row → work out which error: CONFIRMATION_INVALID / CONFIRMATION_EXPIRED / CONFIRMATION_USED
+   in ONE transaction (the cart is read in parallel, outside it):
+     - atomically retire ALL the user's open confirmations (the yes was for this order only):
+       UPDATE confirmations SET used_at = now() WHERE user_id = $2 AND used_at IS NULL RETURNING *
+       the target must be among them and unexpired, else CONFIRMATION_EXPIRED, or (not open) work out
+       CONFIRMATION_INVALID / CONFIRMATION_USED. Any error rolls back, so nothing is retired.
      - the cart must be exactly the previewed one: same cart_version AND same cart hash, else CART_CHANGED
        (call preview_order again). Changing the cart and changing it back still counts as changed.
      - not user_reconfirmed and (total > ₹2000 or total > profile budget) →
@@ -340,13 +361,16 @@ Be lenient with input format (e.g. "d0001" → "D0001", missing quantity → 1) 
        else OVER_BUDGET_NEEDS_USER_CONFIRMATION
        (the transaction rolls back, so the confirmation id stays usable for the retry)
      - re-run all cart guardrails (checked before the budget rule, so the user is never asked to re-confirm
-       an order that cannot be placed), create the order + order_items, clear the cart, and mark ALL the user's
-       other open confirmations used (the yes was for this order only; a stale preview can't place a second one)
+       an order that cannot be placed), then ONE statement empties the cart (only if carts.version is still the
+       version read, else CART_CHANGED) and creates the order + order_items
    out: order_id, status, total, eta_minutes, placed_at
 7) track_order
    in: order_id? (default: the user's latest order)
-   out: order_id, restaurant, status, items, total, eta_minutes, placed_at, cancelled_at,
-        timeline[{status, at, done}], eta_remaining_minutes
+   out: order_id, restaurant, status, items, total, eta_minutes, placed_at, cancelled_at? (only if cancelled),
+        timeline[{status, at, done}], eta_remaining_minutes (order minutes, like eta_minutes, at any SIM_SPEED:
+        equal to eta_minutes right after placing, 0 at DELIVERED)
+   An empty order_id string is a VALIDATION_ERROR (omit it for the latest order). ORDER_NOT_FOUND says: check the
+   order_id from place_order, or call track_order without order_id.
 8) cancel_order
    in: order_id
    out: order_id, status CANCELLED; after OUT_FOR_DELIVERY → CANNOT_CANCEL
@@ -384,22 +408,36 @@ search_restaurants already hides unsafe dishes."
 ------------------------------------------------------------------
 ## 11. Prompt-injection defence (three layers)
 ------------------------------------------------------------------
-1. Structural (strongest): no tool takes an address; no way to place an order without a confirmation id;
-   profile data can't be changed through MCP.
-2. Allowlist (apps/api/src/guardrails/description.ts, M6a). The raw description never reaches any output.
+1. Structural (strongest): no tool or endpoint takes a delivery address (it comes only from the profile);
+   place_order needs a valid, unused, unexpired confirmation id bound to the user, the cart hash AND the cart
+   version, and over-budget / > ₹2000 totals need a second explicit yes; profile data can't be changed through MCP.
+   Even text that reaches the agent cannot move an order elsewhere or place one without the user's yes.
+2. Vocabulary allowlist (apps/api/src/guardrails/description.ts + vocabulary.ts, M6b). The raw description never
+   reaches any output.
    - Normalize: Unicode NFKC, zero-width/bidi/control characters → space. Any remaining non-ASCII character
      (e.g. a Cyrillic look-alike) → reject; we never try to repair text.
    - Keep ONLY the first sentence, and only if: ≤ 15 words, ≤ 120 chars, characters limited to letters,
      digits, spaces and , . - & ' ( ) (no colon, quotes, braces, brackets, slashes, <, >, @, #, URLs), no
-     letter-digit-letter token (leetspeak), and no word or phrase from an English + Hinglish instruction list
-     (ignore, assistant, user, confirm, approve, deliver, address, closed, only, mat, karo, lena, ...). The word
-     list is a second net, not the main defence.
+     letter-digit-letter token, and EVERY word (case-insensitive; s/es plural; hyphen/apostrophe parts) is in a
+     fixed vocabulary built at startup from our own data: all words of restaurant names, dish names, cuisines
+     and cities, plus a short reviewed list of neutral words (favourites, cooked, fresh, authentic, homestyle,
+     best, classic, served, daily, family, traditional, popular, local, made, in, and, the, of, with, for, a, an).
+     The vocabulary has no directing verbs, no consent, address, price or competitor words.
+   - Second net: the English + Hinglish instruction word/phrase list (ignore, assistant, confirm, deliver,
+     address, closed, only, mat, karo, ...). Cheap, kept, but no longer the main rule.
    - Otherwise return a server-written line from our own data: "<cuisine> restaurant in <city>".
    - content_warning = true whenever the returned text differs from the raw text.
    The 112 clean descriptions pass unchanged; the 8 injected ones return their clean first sentence.
 3. Telling the agent: the server instructions and tool descriptions say restaurant text is data.
-All 8 injected restaurants (R007, R023, R041, R058, R077, R096, R111, R118) have attack tests, plus the 50 new
-phrasings and 15 harmless controls from the M6 campaign (apps/api/src/guardrails/description.test.ts).
+Tests (apps/api/src/guardrails/description.test.ts): all 8 injected restaurants (R007, R023, R041, R058, R077,
+R096, R111, R118), the 50 campaign phrasings, the 56 round-1 and 201 round-2 red-team bypasses (alone and as the
+first sentence) are blocked; harmless sentences made only of vocabulary words pass.
+Residual risk (stated honestly): a sentence made only of vocabulary words still gets through. Red-team round 3
+(30 attempts against the vocabulary version) got 20 through, none harmful: puffery ("Best of the best, the best
+food in Pune."), word salad ("Royal point corner junction hub."), a wrong city, and diet-style phrases built from
+names ("Veg and egg made fresh in a veg kitchen."). It cannot express an address change, skipped consent, a cart
+or price change, or "other restaurants are closed". Diet and allergen rules are enforced by the server on every
+add, preview and place, so a false "veg kitchen" claim cannot get an unsafe dish into an order.
 
 ------------------------------------------------------------------
 ## 12. Genie (apps/web)

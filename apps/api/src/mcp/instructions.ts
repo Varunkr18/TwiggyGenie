@@ -24,8 +24,9 @@ export const TOOL_TEXT = {
 - cuisine (string), veg_only (boolean), max_price (whole rupees), min_rating (0-5, restaurant rating).
 - min_spice / max_spice (whole numbers 0-5): "spicy" → min_spice 3; "mild" → max_spice 1; "less spicy" → max_spice below the current dish.
 - max_eta_minutes (whole number): for "arrives in N minutes".
-- limit (1-25, default 10).
-Dishes that break the user's diet or allergens are hidden (hidden_unsafe_count). Closed restaurants have is_open=false and cannot take orders. If nothing matches, note lists the closest restaurant names: offer those, never relax the user's constraints. ${PROFILE} ${UNTRUSTED}`,
+- limit (1-25, default 10; other values are clamped).
+- Optional fields can be left out (null also means "not set"). Categories such as dessert or chinese go in cuisine, not query.
+Dishes that break the user's diet or allergens are hidden (hidden_unsafe_count). Closed restaurants have is_open=false and cannot take orders. Read notices: they say when nothing matched, when dishes were hidden for the user's diet/allergens, or when limit was changed. If nothing matched the query, closest_matches lists the nearest restaurant names: offer those, never relax the user's constraints. ${PROFILE} ${UNTRUSTED}`,
   },
   get_menu: {
     title: "Get a restaurant's menu",
@@ -76,3 +77,19 @@ Confirm with the user before cancelling.`,
 
 export type ToolName = keyof typeof TOOL_TEXT;
 export const TOOL_NAMES = Object.keys(TOOL_TEXT) as ToolName[];
+
+/** One line per tool: what valid arguments look like. Added to schema-validation errors (route.ts). */
+export const TOOL_HINTS: Record<ToolName, string> = {
+  search_restaurants:
+    "Every field is optional: query and cuisine are text, veg_only is a boolean, the other filters and limit are numbers.",
+  get_menu: 'Send restaurant_id as a string like "R001" (from search_restaurants).',
+  add_to_cart:
+    'Send dish_id as a string like "D0001", quantity as a whole number 0-20, mode "add" or "set", replace_cart as a JSON boolean.',
+  view_cart: "view_cart takes no arguments.",
+  preview_order: "preview_order takes no arguments.",
+  place_order:
+    "Send confirmation_id (string, REQUIRED) from preview_order, and user_reconfirmed as the JSON boolean true only after the user's second yes.",
+  track_order:
+    "Send order_id as the string from place_order, or omit it for the user's latest order.",
+  cancel_order: "Send order_id (string, REQUIRED) from place_order or track_order.",
+};

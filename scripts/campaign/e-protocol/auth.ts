@@ -54,9 +54,12 @@ for (const c of cases) {
   try { j = JSON.parse(r.text); } catch { /* */ }
   const www = r.headers.get("www-authenticate");
   const probs: string[] = [];
-  if (r.status !== 401) probs.push(`status ${r.status}`);
+  // M6b (L-E7): Node rejects oversized headers before Express runs, so the server answers 431 with a JSON
+  // VALIDATION_ERROR and WWW-Authenticate (PLAN §9). Every other rejection is 401 UNAUTHORIZED.
+  const overflow = c.label === "very long bearer value (50k)";
+  if (r.status !== (overflow ? 431 : 401)) probs.push(`status ${r.status}`);
   if (!www || !/^Bearer/.test(www)) probs.push(`WWW-Authenticate=${www}`);
-  if (j.code !== "UNAUTHORIZED") probs.push(`code=${j.code}`);
+  if (j.code !== (overflow ? "VALIDATION_ERROR" : "UNAUTHORIZED")) probs.push(`code=${j.code}`);
   if (!/\/api\/eval\/token/.test(j.message ?? "")) probs.push("message does not point to POST /api/eval/token");
   if (probs.length) console.log("FAIL", c.label, probs.join("; "), short(r.text, 150));
   rec.record("auth-rejections", probs.length === 0, { label: c.label, problems: probs, status: r.status, body: short(r.text, 200) });

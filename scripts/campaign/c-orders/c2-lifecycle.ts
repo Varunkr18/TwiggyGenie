@@ -75,10 +75,10 @@ async function fullLifecycle(opt: Opt, tag: string) {
     }
     R.ok("timeline[].at = placed_at + offsets (scaled)", atOk, { tl, placedAt, tag });
     R.ok("timeline done flags consistent with time", doneOk, { tl, tNow, placedAt, tag });
-    R.ok("track_order fields (eta, total, items, cancelled_at null)", o2.eta_minutes === opt.eta && o2.total === pl.total && o2.cancelled_at === null && o2.items.length === 1 && o2.items[0].dish_id === opt.dish && o2.placed_at === pl.placed_at, o2);
-    // eta_remaining vs time: ceil((delivery-now)/60000), delivery = placedAt + eta*S
-    const wantRem = Math.max(0, Math.ceil((placedAt + opt.eta * S - tNow) / 60000));
-    R.ok("eta_remaining = ceil(real remaining / 60s) (+-1)", Math.abs(o2.eta_remaining_minutes - wantRem) <= 1, { got: o2.eta_remaining_minutes, wantRem, tag });
+    R.ok("track_order fields (eta, total, items, cancelled_at null)", o2.eta_minutes === opt.eta && o2.total === pl.total && o2.cancelled_at === undefined && o2.items.length === 1 && o2.items[0].dish_id === opt.dish && o2.placed_at === pl.placed_at, o2);
+    // M6b (PLAN §9, L-C5): eta_remaining is in ORDER minutes: ceil((delivery-now)/S), delivery = placedAt + eta*S
+    const wantRem = Math.max(0, Math.ceil((placedAt + opt.eta * S - tNow) / S));
+    R.ok("eta_remaining = ceil(remaining / order minute) (+-1)", Math.abs(o2.eta_remaining_minutes - wantRem) <= 1, { got: o2.eta_remaining_minutes, wantRem, tag });
     if (o2.status === "DELIVERED") break;
     await sleep(700);
   }
@@ -107,7 +107,7 @@ async function fullLifecycle(opt: Opt, tag: string) {
   R.ok("cancel DELIVERED -> CANNOT_CANCEL", !c1.ok && c1.code === "CANNOT_CANCEL", errCode(c1));
   if (!c1.ok) R.note(`CANNOT_CANCEL msg: ${c1.message}`);
   const t2 = await m.call("track_order", { order_id: pl.order_id });
-  R.ok("still DELIVERED after failed cancel", t2.ok && t2.out.status === "DELIVERED" && t2.out.cancelled_at === null, errCode(t2));
+  R.ok("still DELIVERED after failed cancel", t2.ok && t2.out.status === "DELIVERED" && t2.out.cancelled_at === undefined, errCode(t2));
   const dflt = await m.call("track_order");
   R.ok("track_order default -> latest order", dflt.ok && dflt.out.order_id === pl.order_id, errCode(dflt));
   return { m, pl };
@@ -163,7 +163,7 @@ async function cancelOod(opt: Opt, tag: string) {
   R.ok("cancel OUT_FOR_DELIVERY -> CANNOT_CANCEL", !c.ok && c.code === "CANNOT_CANCEL", { tag, got: errCode(c), age: Date.now() - placedAt });
   if (!c.ok) R.ok("CANNOT_CANCEL message mentions status + next step", /OUT_FOR_DELIVERY/.test(c.message) && /track_order|tell the user/i.test(c.message), c.message);
   const t = await m.call("track_order", { order_id: pl.order_id });
-  R.ok("order unchanged after failed cancel (OUT_FOR_DELIVERY, cancelled_at null)", t.ok && t.out.status === "OUT_FOR_DELIVERY" && t.out.cancelled_at === null, t.ok ? t.out.status : errCode(t));
+  R.ok("order unchanged after failed cancel (OUT_FOR_DELIVERY, cancelled_at null)", t.ok && t.out.status === "OUT_FOR_DELIVERY" && t.out.cancelled_at === undefined, t.ok ? t.out.status : errCode(t));
 }
 
 // ---------- isolation / unknown ids ----------
@@ -174,7 +174,7 @@ async function isolation() {
   for (const id of bogus) {
     for (const tool of ["track_order", "cancel_order"]) {
       const r = await b.call(tool, { order_id: id });
-      R.ok(`${tool} unknown id '${id.slice(0, 12)}' -> ORDER_NOT_FOUND`, !r.ok && (r.code === "ORDER_NOT_FOUND" || (id === "" && r.code === "SDK_INPUT_VALIDATION")), errCode(r));
+      R.ok(`${tool} unknown id '${id.slice(0, 12)}' -> ORDER_NOT_FOUND`, !r.ok && (r.code === "ORDER_NOT_FOUND" || (id === "" && (r.code === "SDK_INPUT_VALIDATION" || r.code === "VALIDATION_ERROR"))), errCode(r));
     }
   }
   for (const tool of ["track_order", "cancel_order"]) {
@@ -189,7 +189,7 @@ async function isolation() {
   const nt = await b.call("track_order");
   R.ok("track_order no id, user has no orders -> ORDER_NOT_FOUND", !nt.ok && nt.code === "ORDER_NOT_FOUND", errCode(nt));
   const aStill = await a.m.call("track_order", { order_id: a.pl.order_id });
-  R.ok("owner's order unaffected by other user's cancel attempt", aStill.ok && aStill.out.cancelled_at === null && aStill.out.status !== "CANCELLED", errCode(aStill));
+  R.ok("owner's order unaffected by other user's cancel attempt", aStill.ok && aStill.out.cancelled_at === undefined && aStill.out.status !== "CANCELLED", errCode(aStill));
   // latest order default: second order for user a (needs cart again)
   await a.m.call("add_to_cart", { dish_id: fast[1]!.rest === fast[0]!.rest ? fast[1]!.dish : fast[0]!.dish, quantity: 1, replace_cart: true });
   const p = await a.m.call("preview_order");

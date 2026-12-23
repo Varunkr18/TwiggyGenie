@@ -122,7 +122,7 @@ describe("REST commerce routes", () => {
       [api.post("/api/cart/items", {}), 400, "VALIDATION_ERROR"],
       [api.get("/api/restaurants/R999/menu"), 404, "RESTAURANT_NOT_FOUND"],
       [
-        api.get("/api/restaurants/search?max_price=-5"),
+        api.get("/api/restaurants/search?max_price=abc"),
         400,
         "VALIDATION_ERROR",
       ],

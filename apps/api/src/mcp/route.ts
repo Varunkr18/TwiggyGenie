@@ -7,9 +7,12 @@ import express, {
   Router,
 } from "express";
 import { type AuthDeps, authenticate } from "../auth/require-user.js";
+import { queryStatsScope } from "../db/query-stats.js";
 import { sendError } from "../http/errors.js";
 import type { Commerce } from "../services/index.js";
 import type { AuthUser } from "../users/service.js";
+import { isJsonRpcMessage, rewriteSdkError } from "./hints.js";
+import { logAfterResponse, type PendingToolCall } from "./log.js";
 import { createMcpServer } from "./server.js";
 
 export const MCP_UNAUTHORIZED_MESSAGE =
@@ -24,6 +27,12 @@ const jsonRpcError = (code: number, message: string) => ({
 
 export function mcpRouter(deps: AuthDeps & { commerce: Commerce }): Router {
   const router = Router();
+
+  // duration_ms in tool_calls covers the whole request: from here (before auth) until the response is sent.
+  router.use((_req, res, next) => {
+    res.locals.mcpStarted = performance.now();
+    next();
+  });
 
   // Bearer tokens, no cookies: any origin may call /mcp.
   router.use(
@@ -72,16 +81,54 @@ export function mcpRouter(deps: AuthDeps & { commerce: Commerce }): Router {
     "/",
     requireMcpUser,
     express.json({ limit: "100kb" }),
+    queryStatsScope,
     async (req, res) => {
+      const body: unknown = req.body;
+      const messages = Array.isArray(body) ? body : [body];
+      if (messages.length === 0 || !messages.every(isJsonRpcMessage)) {
+        res
+          .status(400)
+          .json(
+            jsonRpcError(
+              -32600,
+              'Invalid Request: send one JSON-RPC 2.0 message (or a non-empty array of them) with jsonrpc "2.0", ' +
+                "a method string, an optional string or number id and optional object params.",
+            ),
+          );
+        return;
+      }
+      // tools/call arguments by request id, so errors can be rewritten with a hint for that call.
+      const callArgs = new Map<unknown, unknown>();
+      for (const m of messages as { id?: unknown; method?: unknown; params?: { arguments?: unknown } }[])
+        if (m.method === "tools/call" && m.id !== undefined) callArgs.set(m.id, m.params?.arguments);
+
+      const logs: PendingToolCall[] = [];
       const server = createMcpServer({
         user: res.locals.user as AuthUser,
         commerce: deps.commerce,
-        getDb: deps.getDb,
+        logs,
+      });
+      res.on("finish", () => {
+        const started = res.locals.mcpStarted as number;
+        logAfterResponse(deps.getDb(), logs, performance.now() - started);
       });
       const transport = new StreamableHTTPServerTransport({
         sessionIdGenerator: undefined,
         enableJsonResponse: true,
       });
+      // SDK-made errors (schema validation, unknown tool) get our {code, message} shape and a next step.
+      const send = transport.send.bind(transport);
+      transport.send = (message, options) => {
+        const result = (message as { id?: unknown; result?: { isError?: boolean; content?: { text?: unknown }[] } })
+          .result;
+        const text = result?.isError ? result.content?.[0]?.text : undefined;
+        if (typeof text === "string") {
+          const id = (message as { id?: unknown }).id;
+          const replaced = rewriteSdkError(text, callArgs.get(id));
+          if (replaced) return send({ ...message, result: replaced } as typeof message, options);
+        }
+        return send(message, options);
+      };
       res.on("close", () => {
         void transport.close();
         void server.close();

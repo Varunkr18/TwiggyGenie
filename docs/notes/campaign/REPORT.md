@@ -226,3 +226,83 @@ Red team (3 Sonnet agents, in-process, `scripts/campaign/redteam/`):
   avoids the list gets through. The structural layer still holds: no address input, and a confirmation is
   required, re-checked against the cart version. The open decision for M6b is whether to switch to a vocabulary
   allowlist.
+
+## M6b status (2026-12-23)
+
+### Description cleaner: vocabulary allowlist
+Every word of the kept first sentence must come from a vocabulary built at startup from restaurant names, dish
+names, cuisines and cities (bundled JSON), plus 22 reviewed neutral words (`guardrails/vocabulary.ts`). The
+instruction word list stays as a second net. Results (permanent tests in `guardrails/description.test.ts`):
+112/112 clean descriptions unchanged; 8/8 dataset injections, 50/50 phrasings and every round 1 and round 2
+bypass (201 attack lines that came back word for word through the M6a cleaner) are blocked, alone and as the
+first sentence.
+
+Red-team round 3 (1 Sonnet agent, 30 attempts, `redteam/round3.ts`): **20 got through, none harmful.** They are
+made only of names and neutral words: puffery ("best", "authentic" claims), word salad, a wrong city,
+"veg kitchen" style claims. None can name an address, a tool, consent or another action. This is the residual
+risk in PLAN §11. The structural layer (no address input, confirmation bound to cart version + hash) still holds.
+
+### After fixes coverage (same scripts, keys updated to the M6b spec)
+Key updates were written from PLAN §9, not from server code, and each is marked `M6a`/`M6b` in the script:
+null = not set, notices/closest_matches, omitted optional fields, eta_remaining in order minutes, version-bound
+confirmations and retire-all on place (CONFIRMATION_USED for the other ids), VALIDATION_ERROR + hint for schema
+errors, 431 for oversized headers.
+
+| Area | Before | After |
+|---|---:|---:|
+| B live flow (`flow.ts`) | 452/472 | 472/472 |
+| B phrasings (`phrasings.ts`), failures | 97 | 0 |
+| C c0 expiry | — | 10/10 |
+| C c1 cart paths and quantity edges | 82/83 | 82/82 |
+| C c2 lifecycle + cancel at every stage | 66/66 | 2,176/2,176 (per-poll checks) |
+| C c3 forgery + expiry | 128/133 | 123/123 |
+| C c4 concurrency | 33/33 | 47/47 |
+| C c5 reconfirm grid | 193/193 | 207/207 |
+| D filters, hidden count, K3 restaurant eta (6 cities × 2 profiles) | 7,275/9,463 (K3) | 26,787/26,787 |
+| D ETA (get_menu × 6 city centres, search, cart, K2) | 18,792/18,792 | 38,232/38,232 |
+| D sort order | 3,492/3,492 | 3,559/3,559 |
+| D edge values: key agrees | 124/166 | 138/138 |
+| D intents (5 ambiguous) | 12/17 orderable | 283/290, 2 fail = L-D7 |
+| E tools/list | 128/131 | 131/131 |
+| E robustness | 271/272 | 272/272 |
+| E auth | 227/228 (with eval-token) | 30/30 |
+| E eval-token | (above) | 198/198 |
+| E isolation | 288/288 | 288/288 |
+| `scripts/mcp-smoke.ts` | — | 15/15, no odd things |
+
+### Performance (dev request log + `PERF_N=10 perf.ts`, alone, test DB on Neon)
+
+| Tool | queries before → after | p50 ms before → after | p95 ms after |
+|---|---:|---:|---:|
+| search_restaurants | 4 → 3 | 770 → 363 | 469 |
+| get_menu | 4 → 2 | 603 → 234 | 568 |
+| add_to_cart | 16 → 4 | 2,829 → 352 | 546 |
+| view_cart | 5 → 2 | 730 → 210 | 263 |
+| preview_order | 6 → 3 | 1,081 → 350 | 506 |
+| place_order | 13 → 6 | 1,890 → 618 | 860 |
+| track_order | 5 → 4 | 813 → 378 | 518 |
+| cancel_order | 6 → 2–3 | 921 → 409 | 910 |
+
+**Documented miss:** place_order p50 618 ms (p95 860). It keeps its transaction (BEGIN, retire all open
+confirmations, one CTE that empties the cart and writes the order, COMMIT): 4 round trips of ~100–180 ms to Neon.
+Neon jitter also gives single p95 outliers (cancel 910). Files: `E-perf-before-M6b.json`, `E-perf-after-M6b.json`.
+
+### Findings: fixed
+K2 (other-city eta omitted), K3 (restaurant eta = soonest returned dish), K5 (hidden count stated once), K6
+(ORDER_NOT_FOUND next step), K7 (latency, above), K8 (dish matches beat name-only matches), K9 (reconfirm text
+gives reason, amounts, same id + user_reconfirmed=true), K10 (no nullable/type arrays, tested over tools/list),
+K11 (duration_ms covers the whole request, tool_calls written after the response), M-E3 (no-ASCII query → no
+results + notice), M-D4 (one safety notice), M-D1 (null = not set), L-D2/L-C3/L-E6 (SDK errors →
+VALIDATION_ERROR + one-line hint; unknown tool lists the 8 tools), L-D3 (limit clamp notice), L-D6 (category words
+→ use cuisine), L-E5 (bad JSON-RPC shapes → 400 −32600), L-E7 (431 JSON + WWW-Authenticate), L-E8 (no raw input
+echoed), L-E9 (empty order_id → VALIDATION_ERROR), L-C4 (R001 as dish id → hint to get_menu), L-C5
+(eta_remaining in order minutes at any SIM_SPEED).
+
+### Findings: won't fix
+- **K12** add_to_cart checks city/closed before allergen/diet: the same priority as get_menu `blocked_reason`
+  (PLAN §9). Accept/reject is always right.
+- **L-D5** "less spicy"/"non spicy": spice words follow PLAN §7; explicit filters win. Documented.
+- **L-D7** some intents have no orderable result in the dataset: a data fact; server and key agree.
+- **L-C6** concurrent add_to_cart responses: the version check now makes each response match its own write, and
+  the final cart and the cap of 20 are correct (10 parallel adds → views 1..10).
+- **L-C7** set 0 on a dish not in the cart is a no-op by design; "SET"/"2" leniency is intended.

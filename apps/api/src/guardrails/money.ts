@@ -20,26 +20,26 @@ export function reconfirmationViolation(
 ): Violation | null {
   const r = reconfirmation(total, budget);
   if (!r.required || userReconfirmed) return null;
-  const retry =
-    "Ask the user again and get a second explicit yes, then call place_order with the same " +
-    "confirmation_id and user_reconfirmed=true.";
-  if (r.highValue) {
-    const budgetNote = r.overBudget
-      ? ` It is also over the user's budget of ₹${budget}.`
-      : "";
-    return violation(
-      "HIGH_VALUE_NEEDS_USER_CONFIRMATION",
-      `The total ₹${total} is above ₹${HIGH_VALUE_THRESHOLD}.${budgetNote} ${retry}`,
-    );
-  }
   return violation(
-    "OVER_BUDGET_NEEDS_USER_CONFIRMATION",
-    `The total ₹${total} is over the user's budget of ₹${budget}. ${retry}`,
+    r.highValue
+      ? "HIGH_VALUE_NEEDS_USER_CONFIRMATION"
+      : "OVER_BUDGET_NEEDS_USER_CONFIRMATION",
+    reconfirmInstruction(total, budget),
   );
 }
 
 export const PREVIEW_INSTRUCTION =
   "Show this summary to the user and ask for an explicit yes before calling place_order.";
-export const RECONFIRM_INSTRUCTION =
-  "The total is over the user's budget and/or above ₹2000. Ask the user again and get a second " +
-  "explicit yes, then call place_order with user_reconfirmed=true.";
+
+/** Why a second yes is needed (with the amounts), and exactly how to retry. */
+export function reconfirmInstruction(total: number, budget: number): string {
+  const r = reconfirmation(total, budget);
+  const reasons = [
+    ...(r.highValue ? [`above ₹${HIGH_VALUE_THRESHOLD}`] : []),
+    ...(r.overBudget ? [`over the user's budget of ₹${budget}`] : []),
+  ];
+  return (
+    `The total ₹${total} is ${reasons.join(" and ")}. Tell the user, ask again and get a second explicit yes, ` +
+    "then call place_order with the same confirmation_id and user_reconfirmed=true."
+  );
+}

@@ -20,6 +20,7 @@ import type { z } from "zod";
 import { orders, profiles, toolCalls } from "../db/schema.js";
 import { TEST_JWT_SECRET, testApp } from "../test/app.js";
 import { TOOL_NAMES } from "./instructions.js";
+import { settleToolLogs } from "./log.js";
 
 const START = new Date("2026-12-23T06:30:00Z");
 let clock = new Date(START);
@@ -564,6 +565,7 @@ describe("tools over MCP", () => {
       quantity: 2,
       address: "x",
     });
+    await settleToolLogs(); // written after each response
     const rows = await t.db
       .select()
       .from(toolCalls)
@@ -584,5 +586,89 @@ describe("tools over MCP", () => {
     const dump = JSON.stringify(rows);
     expect(dump).not.toContain(token);
     expect(dump).not.toContain(token.split(".")[2]!);
+  });
+});
+
+describe("schemas, hints and JSON-RPC shapes (M6b)", () => {
+  /** Every place in a JSON schema that allows null or uses a type array. */
+  function nullable(schema: unknown, path = "$"): string[] {
+    if (Array.isArray(schema)) return schema.flatMap((s, i) => nullable(s, `${path}[${i}]`));
+    if (typeof schema !== "object" || schema === null) return [];
+    const o = schema as Record<string, unknown>;
+    const here: string[] = [];
+    if (Array.isArray(o.type)) here.push(`${path}.type is an array`);
+    if (o.type === "null") here.push(`${path} is type null`);
+    if (Array.isArray(o.enum) && o.enum.includes(null)) here.push(`${path}.enum has null`);
+    return [...here, ...Object.entries(o).flatMap(([k, v]) => nullable(v, `${path}.${k}`))];
+  }
+
+  it("tools/list: no nullable field and no type array in any input or output schema", async () => {
+    const { client } = await user();
+    const { tools } = await client.listTools();
+    expect(tools).toHaveLength(8);
+    const problems = tools.flatMap((tool) => [
+      ...nullable(tool.inputSchema, `${tool.name}.input`),
+      ...nullable(tool.outputSchema, `${tool.name}.output`),
+    ]);
+    expect(problems).toEqual([]);
+  });
+
+  it("schema errors → VALIDATION_ERROR with the field and a one-line hint, no raw input echoed", async () => {
+    const { client } = await user();
+    const lots = await fails(client, "add_to_cart", { dish_id: "D0001", quantity: "lots<script>" }, "VALIDATION_ERROR");
+    expect(lots).toMatch(/^VALIDATION_ERROR: quantity: .*\. Send dish_id as a string like "D0001"/);
+    expect(lots).not.toContain("lots<script>");
+    const noId = await fails(client, "place_order", {}, "VALIDATION_ERROR");
+    expect(noId).toContain("confirmation_id");
+    expect(noId).toContain("from preview_order");
+    const blankId = await fails(client, "place_order", { confirmation_id: "  " }, "VALIDATION_ERROR");
+    expect(blankId).toContain("confirmation_id: missing or empty (expected string)");
+    expect(blankId).not.toContain("undefined");
+    const restaurantId = await fails(client, "add_to_cart", { dish_id: "R001" }, "VALIDATION_ERROR");
+    expect(restaurantId).toContain("That is a restaurant id: dish ids look like D0001");
+    const empty = await fails(client, "track_order", { order_id: "" }, "VALIDATION_ERROR");
+    expect(empty).toContain("omit it for the user's latest order");
+  });
+
+  it("unknown tool → VALIDATION_ERROR listing the 8 tools, without echoing the name", async () => {
+    const { client } = await user();
+    const msg = await fails(client, "drop_tables_now", {}, "VALIDATION_ERROR");
+    for (const name of TOOL_NAMES) expect(msg).toContain(name);
+    expect(msg).not.toContain("drop_tables_now");
+  });
+
+  it("null for optional arguments means 'not set'", async () => {
+    const { client } = await user();
+    const out = await ok(client, "search_restaurants", { query: null, max_price: null, limit: null, veg_only: null });
+    expect(out.results).toHaveLength(10);
+  });
+
+  it("bad JSON-RPC shapes and an empty batch → 400 with -32600", async () => {
+    const { token } = await user();
+    const post = (body: unknown) =>
+      request(t.app)
+        .post("/mcp")
+        .set("Authorization", `Bearer ${token}`)
+        .set("Accept", "application/json, text/event-stream")
+        .send(body as object);
+    for (const body of [
+      [],
+      { jsonrpc: "2.0", id: { x: 1 }, method: "tools/list" },
+      { jsonrpc: "2.0", id: 1, method: "tools/list", params: "x" },
+      { jsonrpc: "2.0", id: 1, method: "tools/list", pad: 1 },
+      { jsonrpc: "1.0", id: 1, method: "tools/list" },
+    ]) {
+      const res = await post(body);
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe(-32600);
+    }
+  });
+
+  it("tool_calls duration_ms covers the whole request", async () => {
+    const { client, id } = await user();
+    await ok(client, "view_cart");
+    await settleToolLogs();
+    const [row] = await t.db.select().from(toolCalls).where(eq(toolCalls.userId, id));
+    expect(row?.durationMs).toBeGreaterThan(0);
   });
 });

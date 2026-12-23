@@ -21,7 +21,6 @@ import {
   trackOrderInputSchema,
 } from "@twiggy/shared";
 import { z } from "zod";
-import type { Db } from "../db/index.js";
 import { ApiError } from "../http/errors.js";
 import type { Commerce } from "../services/index.js";
 import type { AuthUser } from "../users/service.js";
@@ -30,12 +29,13 @@ import {
   TOOL_TEXT,
   type ToolName,
 } from "./instructions.js";
-import { logToolCall } from "./log.js";
+import type { PendingToolCall } from "./log.js";
 
 export interface McpDeps {
   user: AuthUser;
   commerce: Commerce;
-  getDb: () => Db;
+  /** Tool calls of this request. The route writes them to tool_calls after the response is sent. */
+  logs: PendingToolCall[];
 }
 
 const noInput = z.object({});
@@ -84,14 +84,13 @@ export function createMcpServer(deps: McpDeps): McpServer {
     { instructions: SERVER_INSTRUCTIONS },
   );
 
-  /** Runs a service call, turns ApiErrors into isError results and logs one tool_calls row. */
+  /** Runs a service call, turns ApiErrors into isError results and queues one tool_calls row. */
   async function run<T extends object>(
     tool: ToolName,
     args: unknown,
     call: () => Promise<T>,
     summarize: (out: T) => string,
   ): Promise<CallToolResult> {
-    const started = performance.now();
     let result: CallToolResult;
     let code = "OK";
     try {
@@ -112,13 +111,7 @@ export function createMcpServer(deps: McpDeps): McpServer {
         );
       }
     }
-    await logToolCall(deps.getDb(), {
-      userId: user.id,
-      tool,
-      args,
-      resultCode: code,
-      durationMs: performance.now() - started,
-    });
+    deps.logs.push({ userId: user.id, tool, args, resultCode: code });
     return result;
   }
 
@@ -141,9 +134,8 @@ export function createMcpServer(deps: McpDeps): McpServer {
         args,
         () => commerce.search(user, args),
         (out) =>
-          `Found ${plural(out.results.length, "restaurant")} in ${out.city}` +
-          `${args.query ? ` for "${args.query}"` : ""}; ${out.hidden_unsafe_count} unsafe dish(es) hidden.` +
-          (out.note ? ` ${out.note}` : ""),
+          `Found ${plural(out.results.length, "restaurant")} in ${out.city}.` +
+          (out.notices ? ` ${out.notices.join(" ")}` : ""),
       ),
   );
 

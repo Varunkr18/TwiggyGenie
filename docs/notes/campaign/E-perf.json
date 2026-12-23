@@ -1,60 +1,60 @@
 {
-  "ran_at": "2026-12-23T15:04:05.364Z",
-  "conditions": "unknown load (set PERF_NOTE to describe, e.g. 'alone')",
+  "ran_at": "2026-12-23T17:42:48.289Z",
+  "conditions": "alone, after M6b, n=10",
   "base": "http://localhost:4100",
-  "calls_per_tool": 5,
+  "calls_per_tool": 10,
   "concurrency": 1,
-  "eval_token_ms": 1406,
+  "eval_token_ms": 755,
   "errors": {},
   "tools": {
     "search_restaurants": {
-      "n": 5,
-      "p50": 665,
-      "p95": 738,
-      "max": 738
+      "n": 10,
+      "p50": 363,
+      "p95": 469,
+      "max": 469
     },
     "get_menu": {
-      "n": 5,
-      "p50": 523,
-      "p95": 590,
-      "max": 590
+      "n": 10,
+      "p50": 234,
+      "p95": 568,
+      "max": 568
     },
     "add_to_cart": {
-      "n": 5,
-      "p50": 1953,
-      "p95": 2242,
-      "max": 2242
+      "n": 10,
+      "p50": 352,
+      "p95": 546,
+      "max": 546
     },
     "view_cart": {
-      "n": 5,
-      "p50": 553,
-      "p95": 674,
-      "max": 674
+      "n": 10,
+      "p50": 210,
+      "p95": 263,
+      "max": 263
     },
     "preview_order": {
-      "n": 5,
-      "p50": 709,
-      "p95": 747,
-      "max": 747
+      "n": 10,
+      "p50": 350,
+      "p95": 506,
+      "max": 506
     },
     "place_order": {
-      "n": 5,
-      "p50": 1474,
-      "p95": 1819,
-      "max": 1819
+      "n": 10,
+      "p50": 618,
+      "p95": 860,
+      "max": 860
     },
     "track_order": {
-      "n": 5,
-      "p50": 535,
-      "p95": 1094,
-      "max": 1094
+      "n": 10,
+      "p50": 378,
+      "p95": 518,
+      "max": 518
     },
     "cancel_order": {
-      "n": 5,
-      "p50": 682,
-      "p95": 779,
-      "max": 779
+      "n": 10,
+      "p50": 409,
+      "p95": 910,
+      "max": 910
     }
   },
-  "total_seconds": 69
+  "total_seconds": 52
 }

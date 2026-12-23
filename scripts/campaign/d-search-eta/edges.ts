@@ -62,7 +62,7 @@ const rec = new Recorder();
 const table: Json[] = [];
 await pool(cases, async (c) => {
   const o = await mcp.call("search_restaurants", c.args);
-  const row: Json = { group: c.group, case: c.label, outcome: o.ok ? "OK" : o.code, n: o.ok ? o.out.results.length : null, note: o.ok ? (o.out.note ?? "").slice(0, 120) : o.message.slice(0, 160) };
+  const row: Json = { group: c.group, case: c.label, outcome: o.ok ? "OK" : o.code, n: o.ok ? o.out.results.length : null, note: o.ok ? (o.out.notices ?? []).join(" ").slice(0, 120) : o.message.slice(0, 160) };
   if (o.ok && c.keyArgs && c.keyArgs !== "any-nonerror") {
     const cmp = compare(prof, c.keyArgs, o.out);
     const bad = Object.entries(cmp.checks).filter(([, s]) => s === "fail").map(([k]) => k);

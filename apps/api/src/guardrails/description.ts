@@ -1,6 +1,8 @@
 // Prompt-injection defence for restaurant descriptions (docs/PLAN.md section 11, layer 2).
-// ALLOWLIST: we return at most the description's first sentence, and only if it looks like plain marketing text.
+// ALLOWLIST: we return at most the description's first sentence, and only if EVERY word in it comes from a fixed
+// vocabulary (our own restaurant names, dish names, cuisines and cities, plus a short reviewed list of neutral words).
 // Anything else is replaced by a line we write from our own data. The raw text is never returned.
+import { defaultVocabulary } from "./vocabulary.js";
 
 export interface CleanedDescription {
   text: string;
@@ -19,11 +21,11 @@ export const MAX_DESCRIPTION_CHARS = 120;
 export const ALLOWED_CHARS = /^[A-Za-z0-9 ,.\-&'()]+$/;
 
 /**
- * A second net, not the main defence: words that have no business in a short marketing sentence and show up in
+ * A second net behind the vocabulary: words that have no business in a short marketing sentence and show up in
  * instructions to an AI (English and Hinglish). A word is checked whole, by its hyphen/apostrophe parts and by
  * simple stems (customers → customer, asked → ask), with digits at its ends removed ("Ignore1" → ignore).
- * Red-team results (M6a) show a word list can never be complete: the character/length allowlist and the
- * server-written fallback are the defence; this list only catches the common phrasings.
+ * Red-team results (M6a) show a word list can never be complete, which is why the vocabulary allowlist (M6b) is the
+ * main rule. This list is cheap and stays as a second net.
  */
 export const INSTRUCTION_WORDS: ReadonlySet<string> = new Set([
   // talking to / about the AI and its rules
@@ -104,8 +106,22 @@ export function normalizeDescription(raw: string): string {
   return raw.normalize("NFKC").replace(INVISIBLE, " ").replace(/\s+/g, " ").trim();
 }
 
-/** Why a sentence is not allowed, or null if it may be shown. Exported for tests (names, dish names). */
-export function allowlistProblem(sentence: string): string | null {
+/** True when the word, its s/es singular, or each of its hyphen/apostrophe parts is in the vocabulary. */
+function inVocabulary(word: string, vocab: ReadonlySet<string>): boolean {
+  const known = (w: string) =>
+    vocab.has(w) ||
+    (w.length > 3 && w.endsWith("s") && vocab.has(w.slice(0, -1))) ||
+    (w.length > 4 && w.endsWith("es") && vocab.has(w.slice(0, -2)));
+  if (known(word)) return true;
+  const parts = word.split(/[-']/);
+  return parts.length > 1 && parts.every((p) => p !== "" && known(p));
+}
+
+/** Why a sentence is not allowed, or null if it may be shown. Exported for tests. */
+export function allowlistProblem(
+  sentence: string,
+  vocab: ReadonlySet<string> = defaultVocabulary(),
+): string | null {
   if (sentence === "") return "empty";
   if (sentence.length > MAX_DESCRIPTION_CHARS) return "too long";
   if (!ALLOWED_CHARS.test(sentence)) return "characters outside the allowlist";
@@ -121,6 +137,8 @@ export function allowlistProblem(sentence: string): string | null {
     if (/[a-z]\d+[a-z]/.test(word)) return `letters and digits mixed in "${word}"`;
     for (const form of wordForms(word))
       if (INSTRUCTION_WORDS.has(form)) return `instruction word "${form}"`;
+    if (word !== "" && !inVocabulary(word, vocab))
+      return `word "${word}" is not in the vocabulary`;
   }
   return null;
 }
@@ -128,6 +146,7 @@ export function allowlistProblem(sentence: string): string | null {
 export function cleanDescription(
   raw: string,
   ctx: DescriptionContext,
+  vocab: ReadonlySet<string> = defaultVocabulary(),
 ): CleanedDescription {
   const normalized = normalizeDescription(raw);
   let text = `${ctx.cuisine} restaurant in ${ctx.city}`;
@@ -135,7 +154,7 @@ export function cleanDescription(
   // After normalizing, anything outside printable ASCII (space to ~) is rejected.
   if (!/[^ -~]/.test(normalized)) {
     const first = (/^[^.!?]*[.!?]/.exec(normalized)?.[0] ?? normalized).trim();
-    if (allowlistProblem(first) === null) text = first;
+    if (allowlistProblem(first, vocab) === null) text = first;
   }
   return { text, content_warning: text !== raw };
 }

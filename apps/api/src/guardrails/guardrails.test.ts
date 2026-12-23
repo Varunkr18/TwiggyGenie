@@ -364,6 +364,16 @@ describe("lifecycle", () => {
     ).toEqual([0, 6_000, 12_000, 90_000, 150_000]);
   });
 
+  it("eta_remaining is in order minutes at any SIM_SPEED: eta_minutes at placing, 0 at DELIVERED (L-C5)", () => {
+    for (const speed of [1, 20]) {
+      const real = (min: number) => at(min / speed); // order minutes → real time
+      expect(etaRemainingMinutes(order, real(0), speed)).toBe(25);
+      expect(etaRemainingMinutes(order, real(20.5), speed)).toBe(5);
+      expect(statusAt(order, real(25), speed)).toBe("DELIVERED");
+      expect(etaRemainingMinutes(order, real(25), speed)).toBe(0);
+    }
+  });
+
   it("eta_remaining counts down to 0", () => {
     expect(etaRemainingMinutes(order, at(0))).toBe(25);
     expect(etaRemainingMinutes(order, at(20.5))).toBe(5);

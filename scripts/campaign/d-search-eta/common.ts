@@ -51,7 +51,11 @@ export function parseQ(q: string | undefined): { terms: string[]; minSpice?: num
   const out: { terms: string[]; minSpice?: number; maxSpice?: number } = { terms: [] };
   for (let i = 0; i < raw.length; i++) {
     const w = raw[i]!;
-    if (w === "not" && (raw[i + 1] === "spicy")) { out.maxSpice = 1; i++; }
+    // PLAN §7/§9: "not spicy" / "non spicy" → max_spice 1; "less spicy" is relative to a dish: both words dropped.
+    if ((w === "not" || w === "non" || w === "less") && (raw[i + 1] === "spicy" || raw[i + 1] === "spice")) {
+      if (w !== "less") out.maxSpice = 1;
+      i++;
+    }
     else if (w === "spicy") out.minSpice = 3;
     else if (w === "mild") out.maxSpice = 1;
     else out.terms.push(sing(w));
@@ -80,51 +84,56 @@ function cuisineOk(arg: string | undefined, c: string, mode: "exact" | "substr")
   return b.includes(a) || b.includes(a2);
 }
 
-export function keySearch(p: Prof, args: SArgs, v: Variant = { cuisine: "exact", score: "after", eta: "all" }): KOut {
-  const pq = parseQ(args.query);
+/**
+ * Search answer key, M6b spec (docs/PLAN.md section 9, tool 1): a non-empty query with no a-z/0-9 word → nothing.
+ * Match mode: if ANY dish name in the city matches every term (text only), only dish-name matches count;
+ * otherwise restaurant-name matches (with all that restaurant's dishes). Restaurant ETA = soonest SHOWN dish, and
+ * the sort uses it. hidden = unsafe dishes that match the query (in that mode) and every filter.
+ * The `score`/`eta` fields of Variant are kept for older callers and ignored.
+ */
+export function keySearch(p: Prof, args: SArgs, v: Variant = { cuisine: "exact", score: "after", eta: "shown" }): KOut {
+  const query = args.query !== undefined && args.query.trim() !== "" ? args.query : undefined;
+  if (query !== undefined && toks(query).length === 0) return { results: [], hidden: 0, totalRestaurants: 0 };
+  const pq = parseQ(query);
   const minSp = args.min_spice ?? pq.minSpice;
   const maxSp = args.max_spice ?? pq.maxSpice;
-  const limit = Math.min(25, Math.max(1, args.limit ?? 10));
-  const rows: { r: Restaurant; score: number; eta: number; res: KRes }[] = [];
-  let hidden = 0;
+  const limit = Math.min(25, Math.max(1, Math.trunc(args.limit ?? 10)));
   const cityRs = restaurants.filter((r) => r.city === p.city);
+  const mode = pq.terms.length === 0 ? "all"
+    : cityRs.some((r) => (dishesByRestaurant.get(r.id) ?? []).some((d) => allStart(pq.terms, d.name))) ? "dish" : "restaurant";
+  const rows: { r: Restaurant; eta: number; res: KRes }[] = [];
+  let hidden = 0;
   for (const r of cityRs) {
     if (!cuisineOk(args.cuisine, r.cuisine, v.cuisine)) continue;
     if (args.min_rating !== undefined && !(r.rating >= args.min_rating)) continue;
-    const nameMatch = pq.terms.length > 0 && allStart(pq.terms, r.name);
-    const kept: { d: Dish; eta: number; dm: boolean }[] = [];
-    let anyDishNameMatchPre = false;
+    if (mode === "restaurant" && !allStart(pq.terms, r.name)) continue;
+    const kept: { d: Dish; eta: number }[] = [];
     for (const d of dishesByRestaurant.get(r.id) ?? []) {
-      const dm = pq.terms.length > 0 && allStart(pq.terms, d.name);
-      if (pq.terms.length > 0 && !dm && !nameMatch) continue;
+      if (mode === "dish" && !allStart(pq.terms, d.name)) continue;
       const eta = dishEta(d, p.city);
       if (args.veg_only && d.veg_type !== "veg") continue;
       if (args.max_price !== undefined && !(d.price <= args.max_price)) continue;
       if (minSp !== undefined && d.spice_level < minSp) continue;
       if (maxSp !== undefined && d.spice_level > maxSp) continue;
       if (args.max_eta_minutes !== undefined && !(eta <= args.max_eta_minutes)) continue;
-      if (dm) anyDishNameMatchPre = true;
       if (!safeFor(d, p)) { hidden++; continue; }
-      kept.push({ d, eta, dm });
+      kept.push({ d, eta });
     }
     if (kept.length === 0) continue;
-    kept.sort((a, b) => Number(b.dm) - Number(a.dm) || b.d.rating - a.d.rating || a.d.price - b.d.price || a.d.id.localeCompare(b.d.id));
+    kept.sort((a, b) => b.d.rating - a.d.rating || a.d.price - b.d.price || a.d.id.localeCompare(b.d.id));
     const shown = kept.slice(0, 5);
-    const etaAll = Math.min(...kept.map((k) => k.eta));
     const etaShown = Math.min(...shown.map((k) => k.eta));
-    const post = kept.some((k) => k.dm);
-    const score = pq.terms.length === 0 ? 0 : (v.score === "after" ? post : anyDishNameMatchPre) ? 2 : 1;
     rows.push({
-      r, score, eta: v.eta === "all" ? etaAll : etaShown,
+      r, eta: etaShown,
       res: {
-        id: r.id, eta: etaAll, etaShown,
+        id: r.id, eta: etaShown, etaShown,
         dishIds: shown.map((k) => k.d.id), dishEtas: shown.map((k) => k.eta),
-        keys: shown.map((k) => `${Number(k.dm)}|${k.d.rating}|${k.d.price}`),
+        keys: shown.map((k) => `0|${k.d.rating}|${k.d.price}`),
       },
     });
   }
   rows.sort((a, b) =>
-    Number(b.r.is_open) - Number(a.r.is_open) || b.score - a.score || b.r.rating - a.r.rating || a.eta - b.eta || a.r.id.localeCompare(b.r.id));
+    Number(b.r.is_open) - Number(a.r.is_open) || b.r.rating - a.r.rating || a.eta - b.eta || a.r.id.localeCompare(b.r.id));
   return { results: rows.slice(0, limit).map((x) => x.res), hidden, totalRestaurants: rows.length };
 }
 
@@ -140,9 +149,7 @@ const eq = (a: unknown[], b: unknown[]) => a.length === b.length && a.every((x, 
 export function variantsFor(args: SArgs): Variant[] {
   const out: Variant[] = [];
   const cm: Variant["cuisine"][] = args.cuisine !== undefined ? ["exact", "substr"] : ["exact"];
-  const hasQ = parseQ(args.query).terms.length > 0;
-  const sm: Variant["score"][] = hasQ ? ["after", "before"] : ["after"];
-  for (const c of cm) for (const s of sm) for (const e of ["all", "shown"] as const) out.push({ cuisine: c, score: s, eta: e });
+  for (const c of cm) out.push({ cuisine: c, score: "after", eta: "shown" });
   return out;
 }
 
@@ -186,7 +193,7 @@ export function compare(p: Prof, args: SArgs, server: Json): Cmp {
       if (okTie) {
         const nm = parseQ(args.query).terms;
         const tn = nm.length > 0 && allStart(nm, restaurantById.get(r.restaurant_id)!.name);
-        const keys = sk.map((d) => `${Number(nm.length > 0 && allStart(nm, d!.name))}|${d!.rating}|${d!.price}`);
+        const keys = sk.map((d) => `0|${d!.rating}|${d!.price}`);
         void tn;
         if (eq(keys, k.keys)) dishTie = true; else dishFail = true;
       } else dishFail = true;
@@ -203,7 +210,7 @@ export function compare(p: Prof, args: SArgs, server: Json): Cmp {
   }
   checks["dish ids per restaurant"] = dishFail ? "fail" : dishTie ? "ambig" : "pass";
   checks["dish eta_minutes"] = dEtaFail ? "fail" : "pass";
-  checks["restaurant eta_minutes (soonest matching dish)"] = rEtaFail ? "fail" : rEtaShown ? "ambig" : "pass";
+  checks["restaurant eta_minutes (soonest returned dish)"] = rEtaFail ? "fail" : rEtaShown ? "ambig" : "pass";
   checks["result count / limit"] = sres.length === primary.results.length || (exactVariant && sres.length === key.results.length) ? "pass" : "fail";
   checks["hidden_unsafe_count"] = server.hidden_unsafe_count === key.hidden ? "pass" : "fail";
   return {

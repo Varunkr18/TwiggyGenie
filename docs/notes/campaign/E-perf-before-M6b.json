@@ -1,0 +1,60 @@
+{
+  "ran_at": "2026-12-23T16:25:52.276Z",
+  "conditions": "alone, before M6b query changes",
+  "base": "http://localhost:4100",
+  "calls_per_tool": 5,
+  "concurrency": 1,
+  "eval_token_ms": 2852,
+  "errors": {},
+  "tools": {
+    "search_restaurants": {
+      "n": 5,
+      "p50": 770,
+      "p95": 1125,
+      "max": 1125
+    },
+    "get_menu": {
+      "n": 5,
+      "p50": 603,
+      "p95": 726,
+      "max": 726
+    },
+    "add_to_cart": {
+      "n": 5,
+      "p50": 2829,
+      "p95": 3514,
+      "max": 3514
+    },
+    "view_cart": {
+      "n": 5,
+      "p50": 730,
+      "p95": 956,
+      "max": 956
+    },
+    "preview_order": {
+      "n": 5,
+      "p50": 1081,
+      "p95": 3203,
+      "max": 3203
+    },
+    "place_order": {
+      "n": 5,
+      "p50": 1890,
+      "p95": 4509,
+      "max": 4509
+    },
+    "track_order": {
+      "n": 5,
+      "p50": 813,
+      "p95": 1562,
+      "max": 1562
+    },
+    "cancel_order": {
+      "n": 5,
+      "p50": 921,
+      "p95": 1003,
+      "max": 1003
+    }
+  },
+  "total_seconds": 100
+}

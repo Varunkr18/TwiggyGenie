@@ -8,7 +8,7 @@ import type {
   PlaceOrderOutput,
   PreviewOutput,
 } from "@twiggy/shared";
-import { and, desc, eq, gt, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
   confirmations,
   orderItems,
@@ -18,7 +18,6 @@ import {
 import {
   CONFIRMATION_TTL_MS,
   PREVIEW_INSTRUCTION,
-  RECONFIRM_INSTRUCTION,
   cancelViolation,
   cartHash,
   cartViolation,
@@ -28,6 +27,7 @@ import {
   isUuid,
   reconfirmation,
   reconfirmationViolation,
+  reconfirmInstruction,
   statusAt,
   timeline,
   violation,
@@ -43,7 +43,6 @@ import {
   toGuardDish,
   toGuardProfile,
   toGuardRestaurant,
-  writeCart,
 } from "./data.js";
 
 function hashOf(cart: LoadedCart, userId: string): string {
@@ -107,14 +106,23 @@ export async function previewOrder(
     requires_reconfirmation: money.required,
     reconfirmation_reasons: money.reasons,
     instruction: money.required
-      ? `${PREVIEW_INSTRUCTION} ${RECONFIRM_INSTRUCTION}`
+      ? `${PREVIEW_INSTRUCTION} ${reconfirmInstruction(total, user.profile.budget)}`
       : PREVIEW_INSTRUCTION,
   };
 }
 
+const cartChanged = () =>
+  violation(
+    "CART_CHANGED",
+    "The cart changed after preview_order. Call preview_order again, show the new summary to the " +
+      "user and get their yes.",
+  );
+
 /**
  * Places the order in ONE transaction. Any error rolls back, so the confirmation id stays usable
  * (for example after a NEEDS_USER_CONFIRMATION error, retried with user_reconfirmed=true).
+ * Round trips: BEGIN, consume, one combined write, COMMIT. The cart is read in parallel, outside the transaction;
+ * the write only succeeds if carts.version is still the version that was read, so a stale read can't place an order.
  */
 export async function placeOrder(
   deps: CommerceDeps,
@@ -124,22 +132,25 @@ export async function placeOrder(
   const now = deps.now();
   const id = input.confirmation_id;
   if (!id || !isUuid(id)) fail(confirmationInvalid());
+  const db = deps.getDb();
+  const cartRead = loadCart(db, user.id);
+  cartRead.catch(() => undefined); // awaited inside the transaction
 
-  return deps.getDb().transaction(async (tx) => {
-    // Atomic consume: a second concurrent call waits on this row, then finds used_at set.
-    const [conf] = await tx
+  return db.transaction(async (tx) => {
+    // Atomic consume: the yes was for THIS order only, so every open confirmation of the user is retired in the
+    // same statement (a stale preview can't place a second order). A concurrent call waits on these rows, then
+    // finds used_at set. On any error below the transaction rolls back and nothing is retired.
+    const open = await tx
       .update(confirmations)
       .set({ usedAt: now })
-      .where(
-        and(
-          eq(confirmations.id, id),
-          eq(confirmations.userId, user.id),
-          isNull(confirmations.usedAt),
-          gt(confirmations.expiresAt, now),
-        ),
-      )
+      .where(and(eq(confirmations.userId, user.id), isNull(confirmations.usedAt)))
       .returning();
+    const target = open.find((c) => c.id === id);
+    if (target && target.expiresAt <= now)
+      fail(confirmationViolation({ usedAt: null, expiresAt: target.expiresAt }, now));
+    const conf = target;
     if (!conf) {
+      // Not open: used before, another user's, or unknown (all but "used" read as CONFIRMATION_INVALID).
       const [row] = await tx
         .select({
           usedAt: confirmations.usedAt,
@@ -151,20 +162,14 @@ export async function placeOrder(
       fail(confirmationViolation(row ?? null, now));
     }
 
-    const cart = await loadCart(tx, user.id, true);
+    const cart = await cartRead;
     // Bound to the exact cart: same contents (hash) AND no write since the preview (version).
     if (
       cart.lines.length === 0 ||
       cart.version !== conf.cartVersion ||
       hashOf(cart, user.id) !== conf.cartHash
     )
-      fail(
-        violation(
-          "CART_CHANGED",
-          "The cart changed after preview_order. Call preview_order again, show the new summary to the " +
-            "user and get their yes.",
-        ),
-      );
+      fail(cartChanged());
     checkCart(cart, user);
     const { items, total, eta } = cartSummary(cart, user);
     const money = reconfirmationViolation(
@@ -175,37 +180,37 @@ export async function placeOrder(
     if (money) fail(money);
 
     const prep = Math.max(...cart.lines.map((l) => l.dish.prepMinutes));
-    const [order] = await tx
-      .insert(orders)
-      .values({
-        userId: user.id,
-        restaurantId: cart.restaurant!.id,
-        subtotal: total,
-        total,
-        etaMinutes: eta!,
-        prepMinutes: prep,
-        placedAt: now,
-      })
-      .returning({ id: orders.id });
-    await tx.insert(orderItems).values(
+    const itemsJson = JSON.stringify(
       items.map((i) => ({
-        orderId: order!.id,
-        dishId: i.dish_id,
+        dish_id: i.dish_id,
         name: i.name,
-        unitPrice: i.unit_price,
+        unit_price: i.unit_price,
         qty: i.qty,
       })),
     );
-    await writeCart(tx, user.id, cart.cartId!, null, [], now);
-    // The user said yes to THIS order only: every other open confirmation of theirs is retired.
-    await tx
-      .update(confirmations)
-      .set({ usedAt: now })
-      .where(
-        and(eq(confirmations.userId, user.id), isNull(confirmations.usedAt)),
-      );
+    // One statement: empty the cart (only if it is still the version read) and create the order + its items.
+    const written = await tx.execute<{ id: string }>(sql`
+      WITH c AS (
+        UPDATE carts SET restaurant_id = NULL, version = version + 1, updated_at = ${now}
+        WHERE id = ${cart.cartId} AND user_id = ${user.id} AND version = ${cart.version}
+        RETURNING id
+      ), emptied AS (
+        DELETE FROM cart_items WHERE cart_id IN (SELECT id FROM c)
+      ), o AS (
+        INSERT INTO orders (user_id, restaurant_id, subtotal, total, eta_minutes, prep_minutes, placed_at)
+        SELECT ${user.id}, ${cart.restaurant!.id}, ${total}, ${total}, ${eta!}, ${prep}, ${now} FROM c
+        RETURNING id
+      ), lines AS (
+        INSERT INTO order_items (order_id, dish_id, name, unit_price, qty)
+        SELECT o.id, x.dish_id, x.name, x.unit_price, x.qty
+        FROM o CROSS JOIN jsonb_to_recordset(${itemsJson}::jsonb)
+          AS x(dish_id text, name text, unit_price integer, qty integer)
+      )
+      SELECT id FROM o`);
+    const orderId = written.rows[0]?.id;
+    if (!orderId) fail(cartChanged());
     return {
-      order_id: order!.id,
+      order_id: orderId,
       status: "PLACED" as const,
       total,
       eta_minutes: eta!,
@@ -216,11 +221,13 @@ export async function placeOrder(
 
 type OrderRow = typeof orders.$inferSelect;
 
+// The id is not echoed back (it may be attacker-chosen text).
 const orderNotFound = (orderId: string | undefined) =>
   violation(
     "ORDER_NOT_FOUND",
     orderId
-      ? `There is no order ${orderId} for this user. Call track_order without order_id for the latest order, or list the user's orders.`
+      ? "There is no order with this order_id for this user. Check the order_id from place_order, or call " +
+          "track_order without order_id for the user's latest order."
       : "This user has no orders yet. Place one with preview_order and place_order.",
   );
 
@@ -264,7 +271,7 @@ async function summaries(
     total: o.total,
     eta_minutes: o.etaMinutes,
     placed_at: o.placedAt.toISOString(),
-    cancelled_at: o.cancelledAt?.toISOString() ?? null,
+    ...(o.cancelledAt ? { cancelled_at: o.cancelledAt.toISOString() } : {}),
   }));
 }
 
@@ -273,7 +280,6 @@ async function findOrder(
   db: Conn,
   userId: string,
   orderId: string | undefined,
-  lock = false,
 ) {
   if (orderId !== undefined && !isUuid(orderId)) return null;
   const where = orderId
@@ -285,7 +291,7 @@ async function findOrder(
     .where(where)
     .orderBy(desc(orders.placedAt))
     .limit(1);
-  const [row] = lock ? await query.for("update") : await query;
+  const [row] = await query;
   return row ?? null;
 }
 
@@ -324,24 +330,33 @@ export async function listOrders(
   return { orders: await summaries(db, rows, deps) };
 }
 
-/** Cancels before OUT_FOR_DELIVERY. Cancelling a cancelled order returns CANCELLED again. */
+/**
+ * Cancels before OUT_FOR_DELIVERY. Cancelling a cancelled order returns CANCELLED again.
+ * One read and one conditional write (no transaction): the status is decided at the request time `now`, and the
+ * write only sets cancelled_at if it is still empty, so two concurrent cancels both end in CANCELLED.
+ */
 export async function cancelOrder(
   deps: CommerceDeps,
   user: AuthUser,
   orderId: string,
 ): Promise<CancelOrderOutput> {
   const now = deps.now();
-  return deps.getDb().transaction(async (tx) => {
-    const row = await findOrder(tx, user.id, orderId, true);
-    if (!row) fail(orderNotFound(orderId));
-    if (!row.cancelledAt) {
-      const v = cancelViolation(row.id, statusAt(row, now, deps.simSpeed));
-      if (v) fail(v);
-      await tx
-        .update(orders)
-        .set({ cancelledAt: now })
-        .where(and(eq(orders.id, row.id), eq(orders.userId, user.id)));
-    }
-    return { order_id: row.id, status: "CANCELLED" as const };
-  });
+  const db = deps.getDb();
+  const row = await findOrder(db, user.id, orderId);
+  if (!row) fail(orderNotFound(orderId));
+  if (!row.cancelledAt) {
+    const v = cancelViolation(row.id, statusAt(row, now, deps.simSpeed));
+    if (v) fail(v);
+    await db
+      .update(orders)
+      .set({ cancelledAt: now })
+      .where(
+        and(
+          eq(orders.id, row.id),
+          eq(orders.userId, user.id),
+          isNull(orders.cancelledAt),
+        ),
+      );
+  }
+  return { order_id: row.id, status: "CANCELLED" as const };
 }

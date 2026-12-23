@@ -73,6 +73,20 @@ export async function findDish(db: Conn, id: string): Promise<DishRow | null> {
   return row ?? null;
 }
 
+/** A dish and its restaurant in one query. */
+export async function findDishWithRestaurant(
+  db: Conn,
+  id: string,
+): Promise<{ dish: DishRow; restaurant: RestaurantRow } | null> {
+  const [row] = await db
+    .select({ dish: dishes, restaurant: restaurants })
+    .from(dishes)
+    .innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
+    .where(eq(dishes.id, id))
+    .limit(1);
+  return row ?? null;
+}
+
 export async function cityRestaurants(
   db: Conn,
   city: string,
@@ -82,6 +96,50 @@ export async function cityRestaurants(
     .from(restaurants)
     .where(eq(restaurants.city, city))
     .orderBy(restaurants.id);
+}
+
+/** Groups (restaurant, dish) join rows by restaurant, keeping the row order. */
+function groupMenus(
+  rows: { restaurant: RestaurantRow; dish: DishRow | null }[],
+): { restaurant: RestaurantRow; dishes: DishRow[] }[] {
+  const out = new Map<string, { restaurant: RestaurantRow; dishes: DishRow[] }>();
+  for (const { restaurant, dish } of rows) {
+    let entry = out.get(restaurant.id);
+    if (!entry) out.set(restaurant.id, (entry = { restaurant, dishes: [] }));
+    if (dish) entry.dishes.push(dish);
+  }
+  return [...out.values()];
+}
+
+/**
+ * Every restaurant of a city with its dishes: two queries run in parallel (one round trip). A single join would
+ * repeat every restaurant column for each of its 25 dishes.
+ */
+export async function cityMenus(db: Conn, city: string) {
+  const [rs, ds] = await Promise.all([
+    cityRestaurants(db, city),
+    db
+      .select({ dish: dishes })
+      .from(dishes)
+      .innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
+      .where(eq(restaurants.city, city))
+      .orderBy(dishes.id),
+  ]);
+  const byRestaurant = new Map<string, DishRow[]>();
+  for (const { dish } of ds)
+    byRestaurant.set(dish.restaurantId, [...(byRestaurant.get(dish.restaurantId) ?? []), dish]);
+  return rs.map((restaurant) => ({ restaurant, dishes: byRestaurant.get(restaurant.id) ?? [] }));
+}
+
+/** One restaurant with its dishes, in one query; null if the id is unknown. */
+export async function restaurantMenu(db: Conn, id: string) {
+  const rows = await db
+    .select({ restaurant: restaurants, dish: dishes })
+    .from(restaurants)
+    .leftJoin(dishes, eq(dishes.restaurantId, restaurants.id))
+    .where(eq(restaurants.id, id))
+    .orderBy(dishes.id);
+  return groupMenus(rows)[0] ?? null;
 }
 
 export async function dishesOf(
@@ -104,34 +162,68 @@ export interface LoadedCart {
   lines: { dish: DishRow; qty: number }[];
 }
 
-/** The user's cart with its dishes. `lock` takes a row lock on the cart (inside a transaction). */
-export async function loadCart(
-  db: Conn,
-  userId: string,
-  lock = false,
-): Promise<LoadedCart> {
-  const query = db
+/** The user's cart with its restaurant and dishes, in ONE query filtered by the user id. */
+export async function loadCart(db: Conn, userId: string): Promise<LoadedCart> {
+  const rows = await db
     .select({
-      id: carts.id,
-      restaurantId: carts.restaurantId,
+      cartId: carts.id,
       version: carts.version,
+      restaurant: restaurants,
+      dish: dishes,
+      qty: cartItems.qty,
     })
     .from(carts)
+    .leftJoin(restaurants, eq(restaurants.id, carts.restaurantId))
+    .leftJoin(cartItems, eq(cartItems.cartId, carts.id))
+    .leftJoin(dishes, eq(dishes.id, cartItems.dishId))
     .where(eq(carts.userId, userId))
-    .limit(1);
-  const [cart] = lock ? await query.for("update") : await query;
-  if (!cart) return { cartId: null, version: 0, restaurant: null, lines: [] };
-  const rows = await db
-    .select({ dish: dishes, qty: cartItems.qty })
-    .from(cartItems)
-    .innerJoin(carts, eq(carts.id, cartItems.cartId))
-    .innerJoin(dishes, eq(dishes.id, cartItems.dishId))
-    .where(and(eq(cartItems.cartId, cart.id), eq(carts.userId, userId)))
     .orderBy(dishes.id);
-  const restaurant = cart.restaurantId
-    ? await findRestaurant(db, cart.restaurantId)
-    : null;
-  return { cartId: cart.id, version: cart.version, restaurant, lines: rows };
+  const first = rows[0];
+  if (!first) return { cartId: null, version: 0, restaurant: null, lines: [] };
+  return {
+    cartId: first.cartId,
+    version: first.version,
+    restaurant: first.restaurant,
+    lines: rows.flatMap((r) =>
+      r.dish && r.qty !== null ? [{ dish: r.dish, qty: r.qty }] : [],
+    ),
+  };
+}
+
+/**
+ * Writes the whole cart in ONE statement, only if carts.version is still `expectedVersion` (optimistic
+ * concurrency: no row lock, no transaction). Creates the cart row when there is none (expected version 0).
+ * Returns false when another write got there first; the caller re-reads and retries.
+ */
+export async function writeCartIfVersion(
+  db: Conn,
+  userId: string,
+  expectedVersion: number,
+  restaurantId: string | null,
+  lines: { dishId: string; qty: number }[],
+  now: Date,
+): Promise<boolean> {
+  const json = JSON.stringify(lines.map((l) => ({ dish_id: l.dishId, qty: l.qty })));
+  const result = await db.execute(sql`
+    WITH lines AS (
+      SELECT x.dish_id, x.qty FROM jsonb_to_recordset(${json}::jsonb) AS x(dish_id text, qty integer)
+    ), c AS (
+      INSERT INTO carts (user_id, restaurant_id, version, updated_at)
+      VALUES (${userId}, ${restaurantId}, ${expectedVersion + 1}, ${now})
+      ON CONFLICT (user_id) DO UPDATE
+        SET restaurant_id = EXCLUDED.restaurant_id, version = carts.version + 1, updated_at = EXCLUDED.updated_at
+        WHERE carts.version = ${expectedVersion}
+      RETURNING id
+    ), removed AS (
+      DELETE FROM cart_items
+      WHERE cart_id IN (SELECT id FROM c) AND dish_id NOT IN (SELECT dish_id FROM lines)
+    ), upserted AS (
+      INSERT INTO cart_items (cart_id, dish_id, qty)
+      SELECT c.id, lines.dish_id, lines.qty FROM c CROSS JOIN lines
+      ON CONFLICT (cart_id, dish_id) DO UPDATE SET qty = EXCLUDED.qty
+    )
+    SELECT id FROM c`);
+  return result.rows.length === 1;
 }
 
 /** The user's cart id, creating the row if needed, locked for this transaction. */

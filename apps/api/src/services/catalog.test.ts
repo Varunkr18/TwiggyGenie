@@ -2,6 +2,7 @@ import { searchInputSchema } from "@twiggy/shared";
 import { afterAll, describe, expect, it } from "vitest";
 import { travelMinutes } from "../guardrails/index.js";
 import { commerceHarness, expectCode } from "../test/commerce.js";
+import { NO_SEARCHABLE_WORDS } from "./catalog.js";
 
 const h = commerceHarness();
 afterAll(() => h.close());
@@ -94,29 +95,96 @@ describe("search", () => {
     expect(out.results[0]?.name).toMatch(/^Spice House/);
   });
 
-  it("dish-name matches rank above restaurant-name-only matches", async () => {
+  it("dish mode: when a dish name matches, name-only restaurants are left out (K8)", async () => {
     const user = await h.user({ city: "Mumbai" });
     const out = await search(user, { query: "dosa", limit: 25 });
-    const isDish = (r: (typeof out.results)[number]) =>
-      /dosa/i.test(r.matching_dishes[0]!.name);
-    const open = out.results.filter((r) => r.is_open);
-    const firstNameOnly = open.findIndex((r) => !isDish(r));
-    expect(firstNameOnly).toBeGreaterThan(0);
-    expect(open.slice(firstNameOnly).every((r) => !isDish(r))).toBe(true);
-    const nameOnly = open.slice(firstNameOnly).map((r) => r.restaurant_id);
-    expect(nameOnly).toEqual(expect.arrayContaining(["R008", "R032", "R038"]));
-    // R002 "Dosa Express" matches by name too, but its dosa dishes are listed first.
-    const r002 = out.results.find((r) => r.restaurant_id === "R002")!;
-    expect(r002.matching_dishes.every((d) => /dosa/i.test(d.name))).toBe(true);
+    expect(out.results.length).toBeGreaterThan(0);
+    for (const r of out.results)
+      expect(r.matching_dishes.every((d) => /dosa/i.test(d.name))).toBe(true);
+    // R008 "Dosa Cafe 8" and R038 "Dosa Point 38" have no dosa dish: not listed.
+    const ids = out.results.map((r) => r.restaurant_id);
+    expect(ids).not.toContain("R008");
+    expect(ids).not.toContain("R038");
   });
 
-  it("'Spice House 7' → not found with the 3 closest names", async () => {
+  it("restaurant mode: no dish matches, so restaurant names are matched", async () => {
+    const delhi = await h.user({ city: "Delhi" });
+    // Delhi has no biryani dish; R093 "Biryani Express 93" matches by name and shows its dishes.
+    const out = await search(delhi, { query: "biryani" });
+    expect(out.results.map((r) => r.restaurant_id)).toEqual(["R093"]);
+    expect(out.results[0]!.matching_dishes.length).toBeGreaterThan(0);
+    const mumbai = await h.user({ city: "Mumbai" });
+    expect(
+      (await search(mumbai, { query: "dosa junction" })).results.map((r) => r.restaurant_id),
+    ).toEqual(["R098"]);
+  });
+
+  it("'Spice House 7' → no results, closest_matches with the 3 closest names, one notice", async () => {
     const user = await h.user({ city: "Hyderabad" });
     const out = await search(user, { query: "Spice House 7" });
     expect(out.results).toHaveLength(0);
-    expect(out.note).toContain("RESTAURANT_NOT_FOUND");
-    expect(out.note).toContain("Spice House 64");
-    expect(out.note).toContain("Spice House 94");
+    expect(out.closest_matches).toHaveLength(3);
+    const names = out.closest_matches!.map((m) => m.name);
+    expect(names).toEqual(expect.arrayContaining(["Spice House 64", "Spice House 94"]));
+    expect(out.notices).toHaveLength(1);
+    expect(out.notices![0]).not.toContain("Spice House 7"); // raw input is not echoed
+  });
+
+  it.each(["पनीर", "🍕🍔", "%", "...", "-"])(
+    "a query with no searchable English words (%j) → no results and one notice",
+    async (query) => {
+      const user = await h.user({ city: "Bengaluru" });
+      const out = await search(user, { query });
+      expect(out).toMatchObject({ results: [], hidden_unsafe_count: 0, notices: [NO_SEARCHABLE_WORDS] });
+      expect(out.closest_matches).toBeUndefined();
+    },
+  );
+
+  it("everything matching is unsafe → ONE notice naming the conflict, no not-found text (M-D4)", async () => {
+    const user = await h.user({ city: "Chennai", allergens: ["shellfish"] });
+    const out = await search(user, { query: "prawn curry" });
+    expect(out.results).toHaveLength(0);
+    expect(out.hidden_unsafe_count).toBeGreaterThan(0);
+    expect(out.closest_matches).toBeUndefined();
+    expect(out.notices).toHaveLength(1);
+    expect(out.notices![0]).toMatch(
+      new RegExp(`^${out.hidden_unsafe_count} matching dishes conflict with the user's diet/allergens`),
+    );
+    expect(out.notices![0]).not.toContain("NOT_FOUND");
+  });
+
+  it("hidden_unsafe_count counts only dishes that match the query and every filter", async () => {
+    const user = await h.user({ city: "Chennai", allergens: ["shellfish"] });
+    const all = await search(user, { query: "prawn curry" });
+    const cheap = await search(user, { query: "prawn curry", max_price: 1 });
+    expect(cheap.hidden_unsafe_count).toBe(0);
+    expect(all.hidden_unsafe_count).toBeGreaterThan(cheap.hidden_unsafe_count);
+  });
+
+  it("restaurant eta_minutes is the soonest RETURNED dish (K3)", async () => {
+    const user = await h.user({ city: "Bengaluru" });
+    const out = await search(user, { limit: 25 });
+    for (const r of out.results)
+      expect(r.eta_minutes).toBe(Math.min(...r.matching_dishes.map((d) => d.eta_minutes)));
+  });
+
+  it("null filters mean 'not set'; filters apply literally; limit is clamped with a notice", async () => {
+    const user = await h.user({ city: "Bengaluru" });
+    const plain = await search(user, {});
+    const nulls = await search(user, {
+      query: null, cuisine: null, veg_only: null, max_price: null, min_rating: null,
+      max_eta_minutes: null, min_spice: null, max_spice: null, limit: null,
+    });
+    expect(nulls).toEqual(plain);
+    expect(plain.notices).toBeUndefined();
+    expect((await search(user, { max_price: 0 })).results).toHaveLength(0);
+    expect((await search(user, { max_price: 299.5, limit: 25 })).results.length).toBeGreaterThan(0);
+    expect((await search(user, { veg_only: 1, limit: 25 })).results
+      .flatMap((r) => r.matching_dishes).every((d) => d.veg_type === "veg")).toBe(true);
+    const zero = await search(user, { limit: 0 });
+    expect(zero.results).toHaveLength(1);
+    expect(zero.notices).toEqual(["limit was changed to 1 (allowed: whole numbers 1-25)."]);
+    expect((await search(user, { limit: 2.5 })).results).toHaveLength(2);
   });
 
   it("'spicy' becomes min_spice 3 and is not matched as text; 'mild' → max_spice 1", async () => {
@@ -190,10 +258,8 @@ describe("menu", () => {
     const menu = await h.commerce.menu(user, "R001");
     expect(menu.dishes).toHaveLength(25);
     const byId = Object.fromEntries(menu.dishes.map((d) => [d.dish_id, d]));
-    expect(byId.D0001).toMatchObject({
-      allowed_for_you: true,
-      blocked_reason: null,
-    });
+    expect(byId.D0001).toMatchObject({ allowed_for_you: true });
+    expect(byId.D0001).not.toHaveProperty("blocked_reason");
     expect(byId.D0002).toMatchObject({
       allowed_for_you: false,
       blocked_reason: "DIET_CONFLICT",
@@ -202,6 +268,14 @@ describe("menu", () => {
       allowed_for_you: false,
       blocked_reason: "ALLERGEN_CONFLICT",
     });
+  });
+
+  it("another city's restaurant: no eta_minutes on any dish (K2); same city: eta on every dish", async () => {
+    const user = await h.user(); // Bengaluru
+    const other = await h.commerce.menu(user, "R023");
+    expect(other.dishes.every((d) => d.eta_minutes === undefined)).toBe(true);
+    const own = await h.commerce.menu(user, "R001");
+    expect(own.dishes.every((d) => typeof d.eta_minutes === "number")).toBe(true);
   });
 
   it("closed and other-city restaurants block every dish", async () => {

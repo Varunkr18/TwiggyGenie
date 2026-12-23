@@ -33,7 +33,8 @@ const wait = exp + 3000 - Date.now();
 console.log(`waiting ${(wait / 1000).toFixed(0)}s for expiry`);
 await sleep(Math.max(0, wait));
 const exp1 = await m.call("place_order", { confirmation_id: p1.out.confirmation_id });
-R.ok("expired id -> CONFIRMATION_EXPIRED", !exp1.ok && exp1.code === "CONFIRMATION_EXPIRED", errCode(exp1));
+// M6a/M6b (PLAN §9): placing p2 retired every open confirmation, p1 included, so USED is the specified answer here
+R.ok("expired id (retired by the p2 order) -> CONFIRMATION_USED|EXPIRED", !exp1.ok && ["CONFIRMATION_USED", "CONFIRMATION_EXPIRED"].includes(exp1.code), errCode(exp1));
 if (!exp1.ok) R.note(`expired message: ${exp1.message}`);
 const after = cartKey(await m.call("view_cart"));
 R.ok("cart untouched after expired attempt", before === after, { before, after });

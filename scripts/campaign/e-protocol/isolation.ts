@@ -112,7 +112,7 @@ async function onePair(p: (typeof pairs)[number], idx: number) {
     const ct = await C.call("track_order");
     ok("track_order: fresh user no-arg -> ORDER_NOT_FOUND (not someone else's latest)", !ct.ok && ct.code === "ORDER_NOT_FOUND", { tag, ct: ct.ok ? short(JSON.stringify(ct.out), 100) : ct.code });
     const cc = await C.call("view_cart");
-    ok("view_cart: fresh user empty", cc.ok && cc.out.items.length === 0 && cc.out.restaurant === null, { tag });
+    ok("view_cart: fresh user empty", cc.ok && cc.out.items.length === 0 && cc.out.restaurant === undefined, { tag }); // M6b: omitted when empty
     const cp = await C.call("preview_order");
     ok("preview_order: fresh user -> CART_EMPTY", !cp.ok && cp.code === "CART_EMPTY", { tag, cp: cp.ok ? "OK" : cp.code });
     // C cancels / places with random-looking ids

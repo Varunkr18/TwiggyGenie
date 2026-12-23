@@ -8,6 +8,11 @@ import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
 import { createPasswords, DEFAULT_BCRYPT_COST } from "./auth/password.js";
 import type { Db } from "./db/index.js";
+import {
+  queryStatsScope,
+  requestLog,
+  requestLogEnabled,
+} from "./db/query-stats.js";
 import { ApiError, sendError } from "./http/errors.js";
 import { authRouter } from "./routes/auth.js";
 import { evalRouter } from "./routes/eval.js";
@@ -16,6 +21,7 @@ import {
   ordersRouter,
   restaurantsRouter,
 } from "./routes/commerce.js";
+import { TOOL_NAMES } from "./mcp/instructions.js";
 import { mcpRouter } from "./mcp/route.js";
 import { meRouter } from "./routes/me.js";
 import { createCommerce } from "./services/index.js";
@@ -109,12 +115,25 @@ const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   );
 };
 
+/** "add_to_cart " for an MCP tool call, "initialize " for other MCP methods, "" otherwise. Never echoes input. */
+function describeRequest(req: { body?: unknown }): string {
+  const body = req.body as { method?: unknown; params?: { name?: unknown } } | undefined;
+  if (Array.isArray(req.body)) return "batch ";
+  if (!body || typeof body.method !== "string") return "";
+  if (body.method === "tools/call") {
+    const name = body.params?.name;
+    return `${TOOL_NAMES.includes(name as never) ? String(name) : "unknown-tool"} `;
+  }
+  return /^[a-z/]{1,40}$/.test(body.method) ? `${body.method} ` : "";
+}
+
 export function createApp(deps: AppDeps): Express {
   const app = express();
   const auth = { getDb: deps.getDb, jwtSecret: deps.jwtSecret };
   const limits = { ...DEFAULT_LIMITS, ...deps.rateLimits };
 
   app.use(helmet());
+  if (requestLogEnabled()) app.use(requestLog(describeRequest));
 
   app.get("/health", (_req, res) => {
     res.json({ status: "ok" });
@@ -123,7 +142,7 @@ export function createApp(deps: AppDeps): Express {
   const api = express.Router();
   api.use(cors({ origin: deps.webOrigin }));
   api.use("/eval", evalRouter(auth));
-  api.use(express.json({ limit: "100kb" }));
+  api.use(express.json({ limit: "100kb" }), queryStatsScope);
   api.use(
     "/auth",
     authRouter({

@@ -232,7 +232,7 @@ async function main(): Promise<void> {
   if (!instructions) odd.push("server sent no instructions");
 
   const searchSummary = (o: Json) =>
-    `${o.results.length} restaurants (city ${o.city}, hidden_unsafe ${o.hidden_unsafe_count}, note ${short(o.note, 60)}): ` +
+    `${o.results.length} restaurants (city ${o.city}, hidden_unsafe ${o.hidden_unsafe_count}, notices ${short((o.notices ?? []).join(" | "), 80)}): ` +
     o.results
       .slice(0, 4)
       .map(

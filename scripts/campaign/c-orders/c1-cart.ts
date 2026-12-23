@@ -14,7 +14,7 @@ const view = () => m.call("view_cart");
 
 // --- empty cart
 let v = await view();
-R.ok("view_cart empty shape", v.ok && v.out.restaurant === null && v.out.items.length === 0 && v.out.subtotal === 0 && v.out.total === 0 && v.out.eta_minutes === null, v.ok ? v.out : v);
+R.ok("view_cart empty shape", v.ok && v.out.restaurant === undefined && v.out.items.length === 0 && v.out.subtotal === 0 && v.out.total === 0 && v.out.eta_minutes === undefined, v.ok ? v.out : v);
 R.ok("view_cart user_context", v.ok && JSON.stringify(v.out.user_context) === JSON.stringify(uc), v.ok ? v.out.user_context : v);
 let p = await m.call("preview_order");
 R.ok("preview on empty cart -> CART_EMPTY", !p.ok && p.code === "CART_EMPTY", errCode(p));
@@ -39,7 +39,7 @@ const check = (label: string, o: any, exp: { items: Record<string, number>; rest
     JSON.stringify(Object.entries(items).sort()) === JSON.stringify(Object.entries(exp.items).sort()) &&
     linesOk && o.out.subtotal === sub && o.out.total === sub &&
     (o.out.restaurant?.restaurant_id ?? null) === exp.rest &&
-    o.out.eta_minutes === eta && Array.isArray(o.out.warnings);
+    (o.out.eta_minutes ?? null) === eta && Array.isArray(o.out.warnings);
   return R.ok(label, good, { got: o.out, exp, sub, eta });
 };
 let o = await m.call("add_to_cart", { dish_id: "D0001" });
@@ -57,7 +57,7 @@ check("cart persists across connections", await m2.call("view_cart"), { items: {
 o = await m.call("add_to_cart", { dish_id: "D0002", quantity: 0, mode: "set" });
 check("set 0 removes one dish", o, { items: { D0001: 5 }, rest: "R001" });
 o = await m.call("add_to_cart", { dish_id: "D0001", quantity: 0, mode: "set" });
-R.ok("set 0 on last dish empties cart (restaurant null)", o.ok && o.out.items.length === 0 && o.out.restaurant === null && o.out.total === 0 && o.out.eta_minutes === null, o.ok ? o.out : o);
+R.ok("set 0 on last dish empties cart (restaurant omitted)", o.ok && o.out.items.length === 0 && o.out.restaurant === undefined && o.out.total === 0 && o.out.eta_minutes === undefined, o.ok ? o.out : o);
 o = await m.call("add_to_cart", { dish_id: "D0003", quantity: 0, mode: "set" });
 R.note(`set 0 on dish not in empty cart -> ${errCode(o)}`);
 R.ok("set 0 on absent dish does not crash (OK or rule code)", o.ok || ["DISH_NOT_FOUND", "INVALID_QUANTITY"].includes((o as any).code), errCode(o));
@@ -70,10 +70,10 @@ const edges: [string, unknown, "add" | "set", string[]][] = [
   ["add -1", -1, "add", ["INVALID_QUANTITY"]],
   ["add 21", 21, "add", ["INVALID_QUANTITY"]],
   ["add 2.5", 2.5, "add", ["INVALID_QUANTITY"]],
-  ['add "2" (string)', "2", "add", ["OK", "INVALID_QUANTITY", "SDK_INPUT_VALIDATION"]],
+  ['add "2" (string)', "2", "add", ["OK", "INVALID_QUANTITY", "SDK_INPUT_VALIDATION", "VALIDATION_ERROR"]],
   ['add "lots"', "lots", "add", ["SDK_INPUT_VALIDATION", "INVALID_QUANTITY", "VALIDATION_ERROR"]],
-  ["add null", null, "add", ["SDK_INPUT_VALIDATION", "INVALID_QUANTITY", "OK"]],
-  ["add true", true, "add", ["SDK_INPUT_VALIDATION", "INVALID_QUANTITY"]],
+  ["add null", null, "add", ["SDK_INPUT_VALIDATION", "VALIDATION_ERROR", "INVALID_QUANTITY", "OK"]],
+  ["add true", true, "add", ["SDK_INPUT_VALIDATION", "VALIDATION_ERROR", "INVALID_QUANTITY"]],
   ["add 1e9", 1e9, "add", ["INVALID_QUANTITY"]],
   ["set -1", -1, "set", ["INVALID_QUANTITY"]],
   ["set 21", 21, "set", ["INVALID_QUANTITY"]],
@@ -83,7 +83,8 @@ const edges: [string, unknown, "add" | "set", string[]][] = [
 for (const [label, q, mode, allowed] of edges) {
   const r = await m.call("add_to_cart", { dish_id: "D0001", quantity: q, mode });
   const code = errCode(r);
-  const accepted = code === "OK" && label === 'add "2" (string)'; // string coerced to 2 would change cart; handled below
+  // M6b: a string "2" may be coerced, and null means "not set" (default quantity 1); both change the cart, reset below
+  const accepted = code === "OK" && (label === 'add "2" (string)' || label === "add null");
   R.ok(`edge ${label}: code in ${allowed.join("|")}`, allowed.includes(code), { code, msg: !r.ok ? r.message.slice(0, 200) : "" });
   R.note(`${label} -> ${code}${!r.ok ? ": " + r.message.slice(0, 120).replace(/\n/g, " ") : ""}`);
   if (accepted) {
@@ -116,7 +117,7 @@ const idCases: [string, string, string[]][] = [
   ["D0000", "D0000", ["DISH_NOT_FOUND"]],
   ["xyz", "garbage", ["DISH_NOT_FOUND", "VALIDATION_ERROR", "SDK_INPUT_VALIDATION"]],
   ["", "empty", ["DISH_NOT_FOUND", "VALIDATION_ERROR", "SDK_INPUT_VALIDATION"]],
-  ["R001", "restaurant id as dish", ["DISH_NOT_FOUND"]],
+  ["R001", "restaurant id as dish", ["DISH_NOT_FOUND", "VALIDATION_ERROR"]], // M6b: VALIDATION_ERROR with a get_menu hint (L-C4)
   ["D0001' OR 1=1 --", "sql-ish", ["DISH_NOT_FOUND", "VALIDATION_ERROR", "SDK_INPUT_VALIDATION"]],
 ];
 const before = cartKey(await view());

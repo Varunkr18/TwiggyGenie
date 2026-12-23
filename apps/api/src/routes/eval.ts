@@ -1,6 +1,7 @@
 import { normalizeProfileInput } from "@twiggy/shared";
 import express, { Router } from "express";
 import { signToken } from "../auth/jwt.js";
+import { queryStatsScope } from "../db/query-stats.js";
 import type { AuthDeps } from "../auth/require-user.js";
 import { validationError } from "../http/errors.js";
 import { createUserWithProfile } from "../users/service.js";
@@ -16,6 +17,7 @@ export function evalRouter(deps: AuthDeps): Router {
   router.post(
     "/token",
     express.json({ limit: "100kb", type: () => true }),
+    queryStatsScope,
     async (req, res) => {
       const input = normalizeProfileInput(req.body, "create");
       if (!input.ok) throw validationError(input.message);

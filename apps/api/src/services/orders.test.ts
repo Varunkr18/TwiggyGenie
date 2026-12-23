@@ -122,11 +122,11 @@ describe("cart rules on the dataset", () => {
       mode: "set",
       quantity: 0,
     });
+    expect(empty).not.toHaveProperty("restaurant");
+    expect(empty).not.toHaveProperty("eta_minutes");
     expect(empty).toMatchObject({
-      restaurant: null,
       items: [],
       total: 0,
-      eta_minutes: null,
     });
   });
 
@@ -237,10 +237,19 @@ describe("preview and place", () => {
       requires_reconfirmation: true,
       reconfirmation_reasons: ["OVER_BUDGET"],
     });
-    expect(preview.instruction).toContain("user_reconfirmed=true");
-    await expectCode(
+    // K9: the reason with the amounts, and exactly how to retry.
+    const retry =
+      "Tell the user, ask again and get a second explicit yes, then call place_order with the same " +
+      "confirmation_id and user_reconfirmed=true.";
+    expect(preview.instruction).toContain(
+      `The total ₹629 is over the user's budget of ₹500. ${retry}`,
+    );
+    const msg = await expectCode(
       place(user, preview.confirmation_id),
       "OVER_BUDGET_NEEDS_USER_CONFIRMATION",
+    );
+    expect(msg).toBe(
+      `OVER_BUDGET_NEEDS_USER_CONFIRMATION: The total ₹629 is over the user's budget of ₹500. ${retry}`,
     );
     expect((await place(user, preview.confirmation_id, true)).total).toBe(629);
   });
@@ -257,7 +266,13 @@ describe("preview and place", () => {
       place(user, preview.confirmation_id),
       "HIGH_VALUE_NEEDS_USER_CONFIRMATION",
     );
-    expect(msg).toContain("budget of ₹1000");
+    expect(msg).toContain(
+      "The total ₹2058 is above ₹2000 and over the user's budget of ₹1000.",
+    );
+    expect(msg).toContain("the same confirmation_id and user_reconfirmed=true");
+    expect(preview.instruction).toContain(
+      msg.replace("HIGH_VALUE_NEEDS_USER_CONFIRMATION: ", ""),
+    );
     expect((await place(user, preview.confirmation_id, true)).total).toBe(2058);
   });
 
@@ -355,6 +370,43 @@ describe("preview and place", () => {
     expect(
       await h.db.select().from(orders).where(eq(orders.userId, user.id)),
     ).toHaveLength(1);
+  });
+});
+
+describe("add_to_cart under concurrency (optimistic cart version)", () => {
+  it("10 parallel adds of 1 → quantity 10, every response matches its own write", async () => {
+    const user = await h.user();
+    const views = await Promise.all(
+      Array.from({ length: 10 }, () => add(user, { dish_id: "D0001" })),
+    );
+    expect((await h.commerce.viewCart(user)).items).toEqual([
+      expect.objectContaining({ dish_id: "D0001", qty: 10 }),
+    ]);
+    // Each write happened at a distinct version, so the 10 views show 10 distinct quantities 1..10.
+    expect(views.map((v) => v.items[0]!.qty).sort((a, b) => a - b)).toEqual(
+      Array.from({ length: 10 }, (_, i) => i + 1),
+    );
+  });
+
+  it("10 parallel adds of 3 → the cap of 20 holds; the rest fail with INVALID_QUANTITY", async () => {
+    const user = await h.user();
+    const results = await Promise.allSettled(
+      Array.from({ length: 10 }, () => add(user, { dish_id: "D0001", quantity: 3 })),
+    );
+    const ok = results.filter((r) => r.status === "fulfilled");
+    expect(ok).toHaveLength(6); // 6 × 3 = 18; a 7th would make 21
+    for (const r of results)
+      if (r.status === "rejected") expect(r.reason.code).toBe("INVALID_QUANTITY");
+    expect((await h.commerce.viewCart(user)).items[0]!.qty).toBe(18);
+  });
+
+  it("a rejected dish never touches the cart (cheap checks first)", async () => {
+    const user = await h.user({ diet: "veg" });
+    await add(user, { dish_id: "D0001" });
+    const before = await h.commerce.viewCart(user);
+    await expectCode(add(user, { dish_id: "D0002" }), "DIET_CONFLICT");
+    await expectCode(add(user, { dish_id: "D0301" }), "RESTAURANT_CLOSED");
+    expect(await h.commerce.viewCart(user)).toEqual(before);
   });
 });
 
