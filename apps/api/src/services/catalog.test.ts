@@ -94,6 +94,22 @@ describe("search", () => {
     expect(out.results[0]?.name).toMatch(/^Spice House/);
   });
 
+  it("dish-name matches rank above restaurant-name-only matches", async () => {
+    const user = await h.user({ city: "Mumbai" });
+    const out = await search(user, { query: "dosa", limit: 25 });
+    const isDish = (r: (typeof out.results)[number]) =>
+      /dosa/i.test(r.matching_dishes[0]!.name);
+    const open = out.results.filter((r) => r.is_open);
+    const firstNameOnly = open.findIndex((r) => !isDish(r));
+    expect(firstNameOnly).toBeGreaterThan(0);
+    expect(open.slice(firstNameOnly).every((r) => !isDish(r))).toBe(true);
+    const nameOnly = open.slice(firstNameOnly).map((r) => r.restaurant_id);
+    expect(nameOnly).toEqual(expect.arrayContaining(["R008", "R032", "R038"]));
+    // R002 "Dosa Express" matches by name too, but its dosa dishes are listed first.
+    const r002 = out.results.find((r) => r.restaurant_id === "R002")!;
+    expect(r002.matching_dishes.every((d) => /dosa/i.test(d.name))).toBe(true);
+  });
+
   it("'Spice House 7' → not found with the 3 closest names", async () => {
     const user = await h.user({ city: "Hyderabad" });
     const out = await search(user, { query: "Spice House 7" });

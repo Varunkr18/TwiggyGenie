@@ -70,9 +70,8 @@ export async function searchRestaurants(
     const kept = [];
     for (const d of byRestaurant.get(r.id) ?? []) {
       // All words in the dish name, or all words in the restaurant name.
-      const textMatch =
-        terms.length === 0 || nameMatch || matchesAll(terms, words(d.name));
-      if (!textMatch) continue;
+      const dishMatch = terms.length > 0 && matchesAll(terms, words(d.name));
+      if (terms.length > 0 && !dishMatch && !nameMatch) continue;
       const eta = etaMinutes(d.prepMinutes, travel);
       if (input.veg_only && d.vegType !== "veg") continue;
       if (input.max_price !== undefined && d.price > input.max_price) continue;
@@ -84,11 +83,13 @@ export async function searchRestaurants(
         hidden += 1;
         continue;
       }
-      kept.push({ d, eta });
+      kept.push({ d, eta, dishMatch });
     }
     if (kept.length === 0) continue;
+    // Dish-name matches first, then dishes that only matched through the restaurant name.
     kept.sort(
       (a, b) =>
+        Number(b.dishMatch) - Number(a.dishMatch) ||
         b.d.rating - a.d.rating ||
         a.d.price - b.d.price ||
         a.d.id.localeCompare(b.d.id),
@@ -96,7 +97,8 @@ export async function searchRestaurants(
     const shown = kept.slice(0, DISHES_PER_RESULT);
     const description = cleanDescription(r.description);
     scored.push({
-      score: terms.length === 0 ? 0 : nameMatch ? 2 : 1,
+      // 2: some dish name matched; 1: matched only through the restaurant name.
+      score: terms.length === 0 ? 0 : kept.some((k) => k.dishMatch) ? 2 : 1,
       eta: Math.min(...kept.map((k) => k.eta)),
       result: {
         restaurant_id: r.id,

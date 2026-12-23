@@ -309,6 +309,19 @@ describe("ETA", () => {
     ).toBeLessThan(860);
   });
 
+  it("R001 from the Bengaluru centre: 8.734 km → 34.06 min → travel 35; D0018 (prep 12) → 47", () => {
+    const centre = { lat: 12.968013499999998, lng: 77.587095 };
+    const r001 = { lat: 13.04221, lng: 77.61355 };
+    expect(haversineKm(centre, r001)).toBeCloseTo(8.734, 3);
+    expect(((haversineKm(centre, r001) * 1.3) / 20) * 60).toBeCloseTo(
+      34.062,
+      3,
+    );
+    expect(travelMinutes(centre, r001)).toBe(35);
+    expect(etaMinutes(12, travelMinutes(centre, r001))).toBe(47);
+    expect(etaMinutes(10, travelMinutes(centre, r001))).toBe(45);
+  });
+
   it("travel = ceil(km × 1.3 ÷ 20 km/h × 60), at least 1", () => {
     const a = { lat: 12.97, lng: 77.59 };
     expect(travelMinutes(a, a)).toBe(1);
