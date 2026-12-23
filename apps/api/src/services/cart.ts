@@ -19,6 +19,7 @@ import {
   toGuardDish,
   toGuardProfile,
   toGuardRestaurant,
+  userContext,
   writeCart,
 } from "./data.js";
 
@@ -67,6 +68,7 @@ export function toCartView(cart: LoadedCart, user: AuthUser): CartView {
       );
   }
   return {
+    user_context: userContext(user),
     restaurant:
       cart.restaurant && items.length > 0
         ? {

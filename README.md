@@ -42,3 +42,89 @@ npx @21st-dev/cli@latest init --client claude
 ```
 
 Get a new API key at 21st.dev/mcp; old Magic keys no longer work. Never commit the key.
+
+## Connect an MCP client
+
+The API serves MCP at `/mcp` (Streamable HTTP, stateless). Every request needs
+`Authorization: Bearer <token>`. Locally the API runs on port 4000:
+
+```sh
+pnpm --filter @twiggy/api dev        # or: pnpm --filter @twiggy/api build && pnpm --filter @twiggy/api start
+```
+
+### 1. Get a token
+
+The token creates a fresh test user with this profile; the city-centre address is used.
+
+PowerShell:
+
+```powershell
+$API = "http://localhost:4000"
+$TOKEN = (Invoke-RestMethod -Method Post -Uri "$API/api/eval/token" -ContentType "application/json" `
+  -Body '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}').token
+$env:AUTH_HEADER = "Bearer $TOKEN"
+```
+
+bash:
+
+```sh
+API=http://localhost:4000
+TOKEN=$(curl -s -X POST "$API/api/eval/token" -H "Content-Type: application/json" \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}' | sed -E 's/.*"token":"([^"]+)".*/\1/')
+export AUTH_HEADER="Bearer $TOKEN"
+```
+
+### 2. MCP Inspector
+
+Command line (lists the 8 tools):
+
+```sh
+npx @modelcontextprotocol/inspector@latest --cli --transport http --server-url "$API/mcp" \
+  --header "Authorization: $AUTH_HEADER" --method tools/list
+```
+
+In PowerShell, put the command on one line and use `"Authorization: $env:AUTH_HEADER"`.
+
+Web UI: run `npx @modelcontextprotocol/inspector@latest`, choose transport **Streamable HTTP**, URL
+`http://localhost:4000/mcp`, and add the header `Authorization` = `Bearer <token>`. Then Connect → Tools.
+
+### 3. Claude Desktop (through mcp-remote)
+
+Add to `claude_desktop_config.json` (Settings → Developer → Edit Config), then restart Claude Desktop:
+
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "command": "npx",
+      "args": [
+        "mcp-remote",
+        "http://localhost:4000/mcp",
+        "--header",
+        "Authorization:${AUTH_HEADER}"
+      ],
+      "env": { "AUTH_HEADER": "Bearer <token>" }
+    }
+  }
+}
+```
+
+There is no space after `Authorization:` on purpose: some clients split arguments on spaces. The space is
+inside `AUTH_HEADER` instead.
+
+### 4. Cursor
+
+`.cursor/mcp.json` (or Settings → MCP → Add):
+
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "url": "http://localhost:4000/mcp",
+      "headers": { "Authorization": "Bearer <token>" }
+    }
+  }
+}
+```
+
+Tokens expire after 7 days. Each eval token is a new user with an empty cart.

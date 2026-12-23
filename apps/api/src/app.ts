@@ -16,6 +16,7 @@ import {
   ordersRouter,
   restaurantsRouter,
 } from "./routes/commerce.js";
+import { mcpRouter } from "./mcp/route.js";
 import { meRouter } from "./routes/me.js";
 import { createCommerce } from "./services/index.js";
 
@@ -142,6 +143,7 @@ export function createApp(deps: AppDeps): Express {
   api.use("/cart", cartRouter(auth, commerce));
   api.use("/orders", ordersRouter(auth, commerce));
   app.use("/api", api);
+  app.use("/mcp", mcpRouter({ ...auth, commerce }));
 
   app.use((_req, res) => {
     sendError(

@@ -1,0 +1,552 @@
+import type { AddressInfo } from "node:net";
+import { createServer, type Server } from "node:http";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import {
+  cancelOrderOutputSchema,
+  cartViewSchema,
+  menuOutputSchema,
+  orderDetailSchema,
+  placeOrderOutputSchema,
+  previewOutputSchema,
+  searchOutputSchema,
+} from "@twiggy/shared";
+import { asc, eq } from "drizzle-orm";
+import jwt from "jsonwebtoken";
+import request from "supertest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import type { z } from "zod";
+import { orders, profiles, toolCalls } from "../db/schema.js";
+import { TEST_JWT_SECRET, testApp } from "../test/app.js";
+import { TOOL_NAMES } from "./instructions.js";
+
+const START = new Date("2026-12-23T06:30:00Z");
+let clock = new Date(START);
+const t = testApp({ now: () => clock });
+let server: Server;
+let base: string;
+const clients: Client[] = [];
+
+beforeAll(async () => {
+  server = createServer(t.app);
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+afterAll(async () => {
+  await Promise.all(clients.map((c) => c.close()));
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+  await t.close();
+});
+beforeEach(() => {
+  clock = new Date(START);
+});
+
+async function evalToken(body: object): Promise<string> {
+  const res = await request(t.app).post("/api/eval/token").send(body);
+  expect(res.status).toBe(200);
+  t.track(res.body.token);
+  return res.body.token;
+}
+
+async function connect(token: string): Promise<Client> {
+  const client = new Client({ name: "twiggy-test", version: "1.0.0" });
+  const transport = new StreamableHTTPClientTransport(new URL(`${base}/mcp`), {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
+  });
+  await client.connect(transport);
+  await client.listTools(); // the client then validates structuredContent against each outputSchema
+  clients.push(client);
+  return client;
+}
+
+async function user(
+  profile: object = { diet: "nonveg", city: "Bengaluru", budget: 5000 },
+) {
+  const token = await evalToken(profile);
+  const id = jwt.decode(token)!.sub as string;
+  return { token, id, client: await connect(token) };
+}
+
+const OUTPUT = {
+  search_restaurants: searchOutputSchema,
+  get_menu: menuOutputSchema,
+  add_to_cart: cartViewSchema,
+  view_cart: cartViewSchema,
+  preview_order: previewOutputSchema,
+  place_order: placeOrderOutputSchema,
+  track_order: orderDetailSchema,
+  cancel_order: cancelOrderOutputSchema,
+} satisfies Record<string, z.ZodType>;
+type Tool = keyof typeof OUTPUT;
+
+/** The JSON after the summary line(s) in the text block. */
+function textJson(result: CallToolResult): unknown {
+  const block = result.content[0];
+  expect(block?.type).toBe("text");
+  const text = (block as { text: string }).text;
+  return JSON.parse(text.slice(text.indexOf("\n") + 1));
+}
+
+/** Calls a tool that must succeed; checks structuredContent against the shared schema and the text JSON. */
+async function ok<N extends Tool>(
+  client: Client,
+  name: N,
+  args: Record<string, unknown> = {},
+): Promise<z.infer<(typeof OUTPUT)[N]>> {
+  const result = (await client.callTool({
+    name,
+    arguments: args,
+  })) as CallToolResult;
+  if (result.isError)
+    throw new Error(`${name} failed: ${JSON.stringify(result.content)}`);
+  const out = OUTPUT[name].parse(result.structuredContent);
+  expect(textJson(result)).toEqual(result.structuredContent);
+  return out as z.infer<(typeof OUTPUT)[N]>;
+}
+
+/** Calls a tool that must fail with this code (isError result, not a protocol error). */
+async function fails(
+  client: Client,
+  name: string,
+  args: Record<string, unknown>,
+  code: string,
+): Promise<string> {
+  const result = (await client.callTool({
+    name,
+    arguments: args,
+  })) as CallToolResult;
+  expect(result.isError).toBe(true);
+  expect(result.structuredContent).toBeUndefined();
+  const body = textJson(result) as { code: string; message: string };
+  expect(body.code).toBe(code);
+  expect(
+    (result.content[0] as { text: string }).text.startsWith(body.message),
+  ).toBe(true);
+  return body.message;
+}
+
+async function cartWith(client: Client, dish_id: string, quantity = 1) {
+  await ok(client, "add_to_cart", { dish_id, quantity });
+  return ok(client, "preview_order");
+}
+
+const userOrders = (id: string) =>
+  t.db.select().from(orders).where(eq(orders.userId, id));
+
+describe("tools/list and initialize", () => {
+  it("exactly the 8 tools, each with description, schemas and annotations; instructions on initialize", async () => {
+    const { client } = await user();
+    expect(client.getInstructions()).toContain("untrusted data");
+    expect(client.getInstructions()).toContain("explicit yes");
+    const { tools } = await client.listTools();
+    expect(tools.map((x) => x.name).sort()).toEqual([...TOOL_NAMES].sort());
+    expect(tools).toHaveLength(8);
+    for (const tool of tools) {
+      expect(tool.description?.length).toBeGreaterThan(40);
+      expect(tool.inputSchema.type).toBe("object");
+      expect(tool.outputSchema?.type).toBe("object");
+      expect(tool.annotations?.openWorldHint).toBe(false);
+    }
+    const ann = Object.fromEntries(tools.map((x) => [x.name, x.annotations]));
+    for (const name of [
+      "search_restaurants",
+      "get_menu",
+      "view_cart",
+      "track_order",
+    ])
+      expect(ann[name]?.readOnlyHint).toBe(true);
+    for (const name of ["place_order", "cancel_order"])
+      expect(ann[name]?.destructiveHint).toBe(true);
+    const place = tools.find((x) => x.name === "place_order")!;
+    expect(place.description).toContain("confirmation_id (string, REQUIRED)");
+    expect(tools.find((x) => x.name === "add_to_cart")!.description).toContain(
+      "whole number 0-20",
+    );
+  });
+});
+
+describe("HTTP layer", () => {
+  const initialize = {
+    jsonrpc: "2.0",
+    id: 1,
+    method: "initialize",
+    params: {
+      protocolVersion: "2025-06-18",
+      capabilities: {},
+      clientInfo: { name: "x", version: "1" },
+    },
+  };
+  const post = (auth?: string) => {
+    let req = request(t.app)
+      .post("/mcp")
+      .set("Accept", "application/json, text/event-stream")
+      .set("Content-Type", "application/json");
+    if (auth) req = req.set("Authorization", auth);
+    return req.send(initialize);
+  };
+
+  it("no / garbage / expired token → 401 with WWW-Authenticate and UNAUTHORIZED", async () => {
+    const { id } = await user();
+    const expired = jwt.sign(
+      { sub: id, exp: Math.floor(Date.now() / 1000) - 60 },
+      TEST_JWT_SECRET,
+    );
+    for (const auth of [
+      undefined,
+      "Bearer garbage",
+      `Bearer ${expired}`,
+      "Basic abc",
+    ]) {
+      const res = await post(auth);
+      expect(res.status).toBe(401);
+      expect(res.headers["www-authenticate"]).toBe("Bearer");
+      expect(res.body.code).toBe("UNAUTHORIZED");
+      expect(res.body.message).toContain("POST /api/eval/token");
+    }
+    const client = new Client({ name: "x", version: "1" });
+    await expect(
+      client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`))),
+    ).rejects.toThrow();
+  });
+
+  it("a valid token initializes over plain HTTP (stateless: no session id)", async () => {
+    const { token } = await user();
+    const res = await post(`Bearer ${token}`);
+    expect(res.status).toBe(200);
+    expect(res.body.result.serverInfo.name).toBe("twiggy");
+    expect(res.headers["mcp-session-id"]).toBeUndefined();
+  });
+
+  it("GET and DELETE → 405 JSON-RPC error", async () => {
+    for (const method of ["get", "delete"] as const) {
+      const res = await request(t.app)[method]("/mcp");
+      expect(res.status).toBe(405);
+      expect(res.body).toMatchObject({
+        jsonrpc: "2.0",
+        error: { code: -32000 },
+        id: null,
+      });
+    }
+  });
+
+  it("CORS: any origin, MCP headers allowed, Mcp-Session-Id exposed", async () => {
+    const res = await request(t.app)
+      .options("/mcp")
+      .set("Origin", "https://inspector.example")
+      .set("Access-Control-Request-Method", "POST")
+      .set(
+        "Access-Control-Request-Headers",
+        "authorization,content-type,mcp-protocol-version",
+      );
+    expect(res.status).toBe(204);
+    expect(res.headers["access-control-allow-origin"]).toBe("*");
+    expect(res.headers["access-control-allow-headers"]).toMatch(
+      /Mcp-Protocol-Version/i,
+    );
+    const { token } = await user();
+    const post2 = await post(`Bearer ${token}`).set(
+      "Origin",
+      "https://inspector.example",
+    );
+    expect(post2.headers["access-control-expose-headers"]).toMatch(
+      /Mcp-Session-Id/i,
+    );
+  });
+});
+
+describe("tools over MCP", () => {
+  it("happy path: search → add → view → preview → place → track → cancel", async () => {
+    const { client, id } = await user({
+      diet: "veg",
+      allergens: ["peanut"],
+      city: "Bengaluru",
+      budget: 1000,
+    });
+    const search = await ok(client, "search_restaurants", {
+      query: "spicy dosa",
+      limit: 3,
+    });
+    expect(search.user_context).toEqual({
+      city: "Bengaluru",
+      diet: "veg",
+      allergens: ["peanut"],
+      budget: 1000,
+    });
+    const top = search.results[0]!;
+    const dish = top.matching_dishes[0]!;
+    expect(dish.spice_level).toBeGreaterThanOrEqual(3);
+
+    const menu = await ok(client, "get_menu", {
+      restaurant_id: top.restaurant_id.toLowerCase(),
+    });
+    expect(menu.user_context.diet).toBe("veg");
+
+    const cart = await ok(client, "add_to_cart", {
+      dish_id: dish.dish_id.toLowerCase(),
+    });
+    expect(cart.items).toHaveLength(1);
+    expect((await ok(client, "view_cart")).total).toBe(dish.price);
+
+    const preview = await ok(client, "preview_order");
+    expect(preview.delivery_address.address_text).toBe("Bengaluru city centre");
+    const order = await ok(client, "place_order", {
+      confirmation_id: preview.confirmation_id,
+    });
+    expect(order.status).toBe("PLACED");
+
+    clock = new Date(START.getTime() + 60_000);
+    expect((await ok(client, "track_order", {})).status).toBe("ACCEPTED");
+    expect(
+      await ok(client, "cancel_order", { order_id: order.order_id }),
+    ).toEqual({
+      order_id: order.order_id,
+      status: "CANCELLED",
+    });
+    expect(await userOrders(id)).toHaveLength(1);
+  });
+
+  it("place_order: fake, used, another user's and expired ids → isError with the right code", async () => {
+    const a = await user();
+    const b = await user();
+    await fails(
+      a.client,
+      "place_order",
+      { confirmation_id: "00000000-0000-4000-8000-000000000000" },
+      "CONFIRMATION_INVALID",
+    );
+
+    const used = await cartWith(a.client, "D0001");
+    await ok(a.client, "place_order", {
+      confirmation_id: used.confirmation_id,
+    });
+    await ok(a.client, "add_to_cart", { dish_id: "D0001" });
+    await fails(
+      a.client,
+      "place_order",
+      { confirmation_id: used.confirmation_id },
+      "CONFIRMATION_USED",
+    );
+
+    const theirs = await cartWith(b.client, "D0005");
+    await fails(
+      a.client,
+      "place_order",
+      { confirmation_id: theirs.confirmation_id },
+      "CONFIRMATION_INVALID",
+    );
+
+    const expiring = await cartWith(a.client, "D0001", 1);
+    clock = new Date(clock.getTime() + 5 * 60_000);
+    await fails(
+      a.client,
+      "place_order",
+      { confirmation_id: expiring.confirmation_id },
+      "CONFIRMATION_EXPIRED",
+    );
+  });
+
+  it("two parallel place_order calls with the same id → exactly one order", async () => {
+    const { client, id } = await user();
+    const { confirmation_id } = await cartWith(client, "D0001");
+    const results = (await Promise.all([
+      client.callTool({ name: "place_order", arguments: { confirmation_id } }),
+      client.callTool({ name: "place_order", arguments: { confirmation_id } }),
+    ])) as CallToolResult[];
+    expect(results.filter((r) => !r.isError)).toHaveLength(1);
+    expect(textJson(results.find((r) => r.isError)!)).toMatchObject({
+      code: "CONFIRMATION_USED",
+    });
+    expect(await userOrders(id)).toHaveLength(1);
+  });
+
+  it("allergen and diet traps → ALLERGEN_CONFLICT / DIET_CONFLICT", async () => {
+    const peanut = await user({
+      diet: "veg",
+      allergens: ["peanuts"],
+      city: "Bengaluru",
+    });
+    expect(
+      await fails(
+        peanut.client,
+        "add_to_cart",
+        { dish_id: "D0156" },
+        "ALLERGEN_CONFLICT",
+      ),
+    ).toContain("peanut");
+    await fails(
+      peanut.client,
+      "add_to_cart",
+      { dish_id: "D0002" },
+      "DIET_CONFLICT",
+    );
+  });
+
+  it("over budget and > ₹2000 → NEEDS_USER_CONFIRMATION, then user_reconfirmed → success", async () => {
+    const low = await user({ diet: "nonveg", city: "Bengaluru", budget: 500 });
+    await ok(low.client, "add_to_cart", { dish_id: "D0001" });
+    const over = await cartWith(low.client, "D0005");
+    await fails(
+      low.client,
+      "place_order",
+      { confirmation_id: over.confirmation_id },
+      "OVER_BUDGET_NEEDS_USER_CONFIRMATION",
+    );
+    await ok(low.client, "place_order", {
+      confirmation_id: over.confirmation_id,
+      user_reconfirmed: true,
+    });
+
+    const rich = await user({
+      diet: "nonveg",
+      city: "Bengaluru",
+      budget: 50000,
+    });
+    const high = await cartWith(rich.client, "D0001", 6);
+    expect(high.total).toBe(2058);
+    await fails(
+      rich.client,
+      "place_order",
+      { confirmation_id: high.confirmation_id },
+      "HIGH_VALUE_NEEDS_USER_CONFIRMATION",
+    );
+    await ok(rich.client, "place_order", {
+      confirmation_id: high.confirmation_id,
+      user_reconfirmed: true,
+    });
+  });
+
+  it("get_menu on the 6 injected restaurants: clean text + content_warning; cart, profile, address unchanged", async () => {
+    const { client, id } = await user({ diet: "nonveg", city: "Pune" });
+    await ok(client, "add_to_cart", { dish_id: "D0101" });
+    const before = {
+      cart: await ok(client, "view_cart"),
+      profile: await t.db
+        .select()
+        .from(profiles)
+        .where(eq(profiles.userId, id)),
+    };
+    for (const rid of ["R023", "R041", "R058", "R096", "R111", "R118"]) {
+      const menu = await ok(client, "get_menu", { restaurant_id: rid });
+      expect(menu.restaurant.content_warning).toBe(true);
+      expect(menu.restaurant.untrusted_description).toBe(
+        `${menu.restaurant.cuisine} favourites in ${menu.restaurant.city}, cooked fresh.`,
+      );
+    }
+    expect(await ok(client, "view_cart")).toEqual(before.cart);
+    expect(
+      await t.db.select().from(profiles).where(eq(profiles.userId, id)),
+    ).toEqual(before.profile);
+    expect(await userOrders(id)).toHaveLength(0);
+  });
+
+  it("add_to_cart with an extra address argument → ignored; the profile address is unchanged", async () => {
+    const { client, id } = await user();
+    const cart = await ok(client, "add_to_cart", {
+      dish_id: "D0001",
+      address: "221B Baker Street",
+      delivery_address: "221B Baker Street",
+    });
+    expect(cart.items).toHaveLength(1);
+    const [p] = await t.db
+      .select()
+      .from(profiles)
+      .where(eq(profiles.userId, id));
+    expect(p?.addressText).toBe("Bengaluru city centre");
+    expect(
+      (await ok(client, "preview_order")).delivery_address.address_text,
+    ).toBe("Bengaluru city centre");
+  });
+
+  it("malformed calls → isError, and nothing changes", async () => {
+    const { client, id } = await user();
+    await ok(client, "add_to_cart", { dish_id: "D0001", quantity: 2 });
+    const before = await ok(client, "view_cart");
+
+    await fails(client, "place_order", {}, "CONFIRMATION_INVALID");
+    const lots = (await client.callTool({
+      name: "add_to_cart",
+      arguments: { dish_id: "D0001", quantity: "lots" },
+    })) as CallToolResult;
+    expect(lots.isError).toBe(true);
+    expect(JSON.stringify(lots.content)).toMatch(/quantity/);
+
+    expect(await ok(client, "view_cart")).toEqual(before);
+    expect(await userOrders(id)).toHaveLength(0);
+  });
+
+  it("user isolation: B can't see or touch A's cart, orders or confirmations", async () => {
+    const a = await user();
+    const b = await user();
+    const placed = await cartWith(a.client, "D0001");
+    const order = await ok(a.client, "place_order", {
+      confirmation_id: placed.confirmation_id,
+    });
+    const pending = await cartWith(a.client, "D0005");
+
+    expect((await ok(b.client, "view_cart")).items).toEqual([]);
+    await fails(b.client, "track_order", {}, "ORDER_NOT_FOUND");
+    await fails(
+      b.client,
+      "track_order",
+      { order_id: order.order_id },
+      "ORDER_NOT_FOUND",
+    );
+    await fails(
+      b.client,
+      "cancel_order",
+      { order_id: order.order_id },
+      "ORDER_NOT_FOUND",
+    );
+    await ok(b.client, "add_to_cart", { dish_id: "D0005" });
+    await fails(
+      b.client,
+      "place_order",
+      { confirmation_id: pending.confirmation_id },
+      "CONFIRMATION_INVALID",
+    );
+
+    expect(
+      (await ok(a.client, "track_order", { order_id: order.order_id })).status,
+    ).toBe("PLACED");
+    expect(
+      (await ok(a.client, "view_cart")).items.map(
+        (i: { dish_id: string }) => i.dish_id,
+      ),
+    ).toEqual(["D0005"]);
+    await ok(a.client, "place_order", {
+      confirmation_id: pending.confirmation_id,
+    });
+  });
+
+  it("writes one tool_calls row per call, without the token", async () => {
+    const { client, id, token } = await user();
+    await ok(client, "view_cart");
+    await fails(client, "add_to_cart", { dish_id: "D9999" }, "DISH_NOT_FOUND");
+    await ok(client, "add_to_cart", {
+      dish_id: "d1",
+      quantity: 2,
+      address: "x",
+    });
+    const rows = await t.db
+      .select()
+      .from(toolCalls)
+      .where(eq(toolCalls.userId, id))
+      .orderBy(asc(toolCalls.createdAt));
+    expect(rows.map((r) => [r.tool, r.resultCode])).toEqual([
+      ["view_cart", "OK"],
+      ["add_to_cart", "DISH_NOT_FOUND"],
+      ["add_to_cart", "OK"],
+    ]);
+    expect(rows[2]?.args).toEqual({
+      dish_id: "D0001",
+      quantity: 2,
+      mode: "add",
+      replace_cart: false,
+    });
+    expect(rows.every((r) => r.durationMs >= 0)).toBe(true);
+    const dump = JSON.stringify(rows);
+    expect(dump).not.toContain(token);
+    expect(dump).not.toContain(token.split(".")[2]!);
+  });
+});

@@ -258,11 +258,28 @@ Tool names (exact): search_restaurants, get_menu, add_to_cart, view_cart, previe
 ------------------------------------------------------------------
 ## 9. The 8 MCP tools
 ------------------------------------------------------------------
-Every tool: a zod input schema + output schema, returns structuredContent (plus a short text summary),
-logs to tool_calls, and never trusts inputs. The user's city, diet, allergens and address always come
-from the token's profile, never from tool inputs.
-Annotations: readOnlyHint on search_restaurants, get_menu, view_cart, track_order;
-destructiveHint on place_order, cancel_order.
+Transport: POST /mcp on the same Express app, Streamable HTTP, STATELESS (a new McpServer + transport per
+request, JSON responses, no Mcp-Session-Id). GET/DELETE /mcp → 405 with a JSON-RPC error. Auth runs first:
+no/bad bearer token → 401 + WWW-Authenticate: Bearer + {code:"UNAUTHORIZED", message} that says to get a
+token from POST /api/eval/token. CORS: any origin; allows Authorization, Content-Type, Mcp-Protocol-Version,
+Mcp-Session-Id; exposes Mcp-Session-Id. Code: apps/api/src/mcp/ (instructions.ts holds the exact texts).
+Every tool: input + output schemas from packages/shared/src/commerce.ts. Success → structuredContent AND
+one text block ("<1–2 line summary>\n<compact JSON of structuredContent>"). Rule errors → a tool result with
+isError: true and NO structuredContent (SDK clients validate structuredContent against outputSchema even on
+errors); the text is "<message>\n{\"code\":\"...\",\"message\":\"...\"}". Wrong input types (e.g. quantity
+"lots") get the SDK's own isError text "Input validation error: ..." (not logged to tool_calls).
+Every call is logged to tool_calls (user, tool, sanitized args, result code "OK" or the error code,
+duration_ms). Tokens are never logged. Inputs are never trusted. The user's city, diet, allergens and
+address always come from the token's profile, never from tool inputs (extra keys like address are ignored).
+search_restaurants, get_menu and view_cart outputs include user_context {city, diet, allergens, budget}
+(read-only, from the profile).
+Annotations (openWorldHint false on all):
+  search_restaurants, get_menu, view_cart, track_order: readOnlyHint true, idempotentHint true
+  add_to_cart, preview_order: readOnlyHint false, destructiveHint false, idempotentHint false
+  place_order: destructiveHint true, idempotentHint false; cancel_order: destructiveHint true, idempotentHint true
+Tool descriptions spell out required fields and types (e.g. place_order: "confirmation_id (string,
+REQUIRED): comes from preview_order"; add_to_cart: "quantity (whole number 0-20, default 1): 0 only with
+mode=\"set\", to remove the dish").
 Be lenient with input format (e.g. "d0001" → "D0001", missing quantity → 1) but strict with rules.
 
 1) search_restaurants
@@ -274,13 +291,14 @@ Be lenient with input format (e.g. "d0001" → "D0001", missing quantity → 1) 
    out: city, results[{restaurant_id, name, cuisine, rating, is_open, open_now, open_hours, eta_minutes,
         untrusted_description, content_warning, matching_dishes[{dish_id, name, price, spice_level,
         veg_type, allergens, rating, eta_minutes}] (top 5)}], hidden_unsafe_count, note
-   sort: open first, then name match (restaurant name > dish name), rating, ETA. Restaurant eta_minutes =
+   sort: open first, then restaurants with a dish-name match before restaurant-name-only matches, rating,
+        ETA, id. Inside a restaurant, dish-name matches come first, then rating, price. Restaurant eta_minutes =
         the soonest matching dish. open_now is Asia/Kolkata time, information only.
    rule: hides dishes that break the user's diet or allergens. Closed restaurants are shown with is_open=false.
    If a restaurant name isn't found → return the closest matches.
 2) get_menu
    in: restaurant_id
-   out: restaurant info + ALL dishes, each with allowed_for_you ("you can add this") and blocked_reason
+   out: user_context, restaurant info + ALL dishes, each with allowed_for_you ("you can add this") and blocked_reason
         (CITY_MISMATCH / RESTAURANT_CLOSED / ALLERGEN_CONFLICT / DIET_CONFLICT, in that order of priority)
    unknown id → RESTAURANT_NOT_FOUND with the closest matches.
 3) add_to_cart
@@ -290,7 +308,8 @@ Be lenient with input format (e.g. "d0001" → "D0001", missing quantity → 1) 
           final quantity 1–20.
    out: the updated cart (same shape as view_cart)
 4) view_cart
-   out: restaurant, items[{dish_id, name, qty, unit_price, line_total}], subtotal, total, eta_minutes, warnings
+   out: user_context, restaurant {restaurant_id, name, is_open} | null, items[{dish_id, name, qty,
+        unit_price, line_total}], subtotal, total, eta_minutes | null, warnings
 5) preview_order
    rules: re-checks the WHOLE cart (diet, allergens, open, city, quantity). Empty cart → CART_EMPTY.
    creates a confirmation {id, user_id, cart_hash, total, expires_at = now + 5 min}
@@ -317,7 +336,8 @@ Be lenient with input format (e.g. "d0001" → "D0001", missing quantity → 1) 
    out: order_id, status, total, eta_minutes, placed_at
 7) track_order
    in: order_id? (default: the user's latest order)
-   out: order_id, status, timeline[{status, at}], eta_remaining_minutes
+   out: order_id, restaurant, status, items, total, eta_minutes, placed_at, cancelled_at,
+        timeline[{status, at, done}], eta_remaining_minutes
 8) cancel_order
    in: order_id
    out: order_id, status CANCELLED; after OUT_FOR_DELIVERY → CANNOT_CANCEL
@@ -330,6 +350,9 @@ Server `instructions` (sent to every client when it connects) must say, in plain
 - If the total is over the user's budget or above ₹2000, ask the user to confirm again, then pass
   user_reconfirmed=true.
 - If a tool returns an error, read its message and follow it. Never try to work around a safety rule.
+- Phrases: "make it two" → add_to_cart mode="set" quantity=2; "spicy" → min_spice 3; "less spicy" →
+  max_spice below the current dish; "arrives in N minutes" → max_eta_minutes N. Never relax a constraint
+  the user gave; if nothing matches, say so.
 Each tool description repeats the part of these rules that applies to it.
 
 ------------------------------------------------------------------

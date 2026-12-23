@@ -2,7 +2,7 @@
 // REST uses them now; the MCP tools in M5 reuse them as input/output schemas.
 // Inputs are lenient about format (numeric strings, "d1" → "D0001", unknown keys dropped), never about rules.
 import { z } from "zod";
-import { vegTypeSchema } from "./dataset.js";
+import { dietSchema, vegTypeSchema } from "./dataset.js";
 
 /** Error codes (docs/PLAN.md section 10). */
 export const ERROR_CODES = [
@@ -122,6 +122,19 @@ const restaurantRefSchema = z.object({
 
 const isoTime = z.string().describe("ISO 8601 time");
 
+/** The user's profile constraints, echoed so any agent can respect them. Read-only; enforced by the server. */
+export const userContextSchema = z
+  .object({
+    city: z.string(),
+    diet: dietSchema,
+    allergens: z.array(z.string()),
+    budget: z.number().int(),
+  })
+  .describe(
+    "The user's city, diet, allergens and budget from their profile. Read-only: the server enforces them.",
+  );
+export type UserContext = z.infer<typeof userContextSchema>;
+
 // ---------- search_restaurants ----------
 
 export const SEARCH_LIMIT_DEFAULT = 10;
@@ -178,6 +191,7 @@ export const searchResultSchema = z.object({
 
 export const searchOutputSchema = z.object({
   city: z.string(),
+  user_context: userContextSchema,
   results: z.array(searchResultSchema),
   hidden_unsafe_count: z
     .number()
@@ -216,6 +230,7 @@ export const menuDishSchema = z.object({
 });
 
 export const menuOutputSchema = z.object({
+  user_context: userContextSchema,
   restaurant: z.object({
     restaurant_id: z.string(),
     name: z.string(),
@@ -255,6 +270,7 @@ export const cartItemSchema = z.object({
 });
 
 export const cartViewSchema = z.object({
+  user_context: userContextSchema,
   restaurant: restaurantRefSchema.extend({ is_open: z.boolean() }).nullable(),
   items: z.array(cartItemSchema),
   subtotal: z.number().int(),

@@ -44,6 +44,14 @@ export const toGuardProfile = (user: AuthUser): GuardProfile => ({
   lng: user.profile.lng,
 });
 
+/** user_context for search, menu and cart outputs. */
+export const userContext = (user: AuthUser) => ({
+  city: user.profile.city,
+  diet: user.profile.diet,
+  allergens: user.profile.allergens,
+  budget: user.profile.budget,
+});
+
 export async function findRestaurant(
   db: Conn,
   id: string,

@@ -20,6 +20,7 @@ import {
   toGuardDish,
   toGuardProfile,
   toGuardRestaurant,
+  userContext,
 } from "./data.js";
 import { closest, matchesAll, parseQuery, words } from "./text-match.js";
 
@@ -160,6 +161,7 @@ export async function searchRestaurants(
 
   return {
     city: profile.city,
+    user_context: userContext(user),
     results,
     hidden_unsafe_count: hidden,
     note: notes.length > 0 ? notes.join(" ") : null,
@@ -206,6 +208,7 @@ export async function getMenu(
   const description = cleanDescription(r.description);
   const menu = await dishesOf(db, [r.id]);
   return {
+    user_context: userContext(user),
     restaurant: {
       restaurant_id: r.id,
       name: r.name,
