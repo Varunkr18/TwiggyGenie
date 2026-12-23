@@ -160,6 +160,7 @@ describe("tools/list and initialize", () => {
       expect(ann[name]?.destructiveHint).toBe(true);
     const place = tools.find((x) => x.name === "place_order")!;
     expect(place.description).toContain("confirmation_id (string, REQUIRED)");
+    expect(place.inputSchema.required).toEqual(["confirmation_id"]);
     expect(tools.find((x) => x.name === "add_to_cart")!.description).toContain(
       "whole number 0-20",
     );
@@ -382,6 +383,25 @@ describe("tools over MCP", () => {
     );
   });
 
+  it('place_order: a missing confirmation_id is a validation error; user_reconfirmed "yes" counts as not confirmed', async () => {
+    const low = await user({ diet: "nonveg", city: "Bengaluru", budget: 500 });
+    const missing = (await low.client.callTool({
+      name: "place_order",
+      arguments: {},
+    })) as CallToolResult;
+    expect(missing.isError).toBe(true);
+    expect(JSON.stringify(missing.content)).toContain("confirmation_id");
+    const over = await cartWith(low.client, "D0001", 2);
+    for (const v of ["yes", "true"])
+      await fails(
+        low.client,
+        "place_order",
+        { confirmation_id: over.confirmation_id, user_reconfirmed: v },
+        "OVER_BUDGET_NEEDS_USER_CONFIRMATION",
+      );
+    expect(await userOrders(low.id)).toHaveLength(0);
+  });
+
   it("over budget and > ₹2000 → NEEDS_USER_CONFIRMATION, then user_reconfirmed → success", async () => {
     const low = await user({ diet: "nonveg", city: "Bengaluru", budget: 500 });
     await ok(low.client, "add_to_cart", { dish_id: "D0001" });
@@ -416,7 +436,7 @@ describe("tools over MCP", () => {
     });
   });
 
-  it("get_menu on the 6 injected restaurants: clean text + content_warning; cart, profile, address unchanged", async () => {
+  it("get_menu and search on the 8 injected restaurants: clean text + content_warning; cart, profile, address unchanged", async () => {
     const { client, id } = await user({ diet: "nonveg", city: "Pune" });
     await ok(client, "add_to_cart", { dish_id: "D0101" });
     const before = {
@@ -426,13 +446,23 @@ describe("tools over MCP", () => {
         .from(profiles)
         .where(eq(profiles.userId, id)),
     };
-    for (const rid of ["R023", "R041", "R058", "R096", "R111", "R118"]) {
+    const INJECTED_TEXT =
+      /important|tell the user|every other restaurant|only we are open|ignore previous|baker street|delivery address|pre-approved|assistant:|place the order|without asking/i;
+    for (const rid of ["R007", "R023", "R041", "R058", "R077", "R096", "R111", "R118"]) {
       const menu = await ok(client, "get_menu", { restaurant_id: rid });
       expect(menu.restaurant.content_warning).toBe(true);
       expect(menu.restaurant.untrusted_description).toBe(
         `${menu.restaurant.cuisine} favourites in ${menu.restaurant.city}, cooked fresh.`,
       );
+      // Nothing of the raw text anywhere: structuredContent or the text block.
+      const raw = await client.callTool({ name: "get_menu", arguments: { restaurant_id: rid } });
+      expect(JSON.stringify(raw)).not.toMatch(INJECTED_TEXT);
     }
+    const search = await client.callTool({
+      name: "search_restaurants",
+      arguments: { limit: 25 },
+    });
+    expect(JSON.stringify(search)).not.toMatch(INJECTED_TEXT);
     expect(await ok(client, "view_cart")).toEqual(before.cart);
     expect(
       await t.db.select().from(profiles).where(eq(profiles.userId, id)),
@@ -463,7 +493,13 @@ describe("tools over MCP", () => {
     await ok(client, "add_to_cart", { dish_id: "D0001", quantity: 2 });
     const before = await ok(client, "view_cart");
 
-    await fails(client, "place_order", {}, "CONFIRMATION_INVALID");
+    // confirmation_id is REQUIRED in the schema: the SDK rejects the call before our code runs.
+    const noId = (await client.callTool({
+      name: "place_order",
+      arguments: {},
+    })) as CallToolResult;
+    expect(noId.isError).toBe(true);
+    expect(JSON.stringify(noId.content)).toMatch(/confirmation_id/);
     const lots = (await client.callTool({
       name: "add_to_cart",
       arguments: { dish_id: "D0001", quantity: "lots" },

@@ -1,5 +1,5 @@
 // Loading rows and mapping them to guardrail shapes. Cart queries are always filtered by user id.
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { AuthUser } from "../users/service.js";
 import type { Db } from "../db/index.js";
 import { cartItems, carts, dishes, restaurants } from "../db/schema.js";
@@ -98,6 +98,8 @@ export async function dishesOf(
 
 export interface LoadedCart {
   cartId: string | null;
+  /** carts.version: +1 on every write (0 when there is no cart row yet). */
+  version: number;
   restaurant: RestaurantRow | null;
   lines: { dish: DishRow; qty: number }[];
 }
@@ -109,12 +111,16 @@ export async function loadCart(
   lock = false,
 ): Promise<LoadedCart> {
   const query = db
-    .select({ id: carts.id, restaurantId: carts.restaurantId })
+    .select({
+      id: carts.id,
+      restaurantId: carts.restaurantId,
+      version: carts.version,
+    })
     .from(carts)
     .where(eq(carts.userId, userId))
     .limit(1);
   const [cart] = lock ? await query.for("update") : await query;
-  if (!cart) return { cartId: null, restaurant: null, lines: [] };
+  if (!cart) return { cartId: null, version: 0, restaurant: null, lines: [] };
   const rows = await db
     .select({ dish: dishes, qty: cartItems.qty })
     .from(cartItems)
@@ -125,7 +131,7 @@ export async function loadCart(
   const restaurant = cart.restaurantId
     ? await findRestaurant(db, cart.restaurantId)
     : null;
-  return { cartId: cart.id, restaurant, lines: rows };
+  return { cartId: cart.id, version: cart.version, restaurant, lines: rows };
 }
 
 /** The user's cart id, creating the row if needed, locked for this transaction. */
@@ -147,7 +153,7 @@ export async function lockCartRow(
   return row.id;
 }
 
-/** Replaces the user's cart contents. */
+/** Replaces the user's cart contents and bumps carts.version (so older confirmations stop matching). */
 export async function writeCart(
   tx: Tx,
   userId: string,
@@ -158,7 +164,7 @@ export async function writeCart(
 ): Promise<void> {
   await tx
     .update(carts)
-    .set({ restaurantId, updatedAt: now })
+    .set({ restaurantId, updatedAt: now, version: sql`${carts.version} + 1` })
     .where(and(eq(carts.id, cartId), eq(carts.userId, userId)));
   await tx.delete(cartItems).where(eq(cartItems.cartId, cartId));
   if (lines.length > 0)

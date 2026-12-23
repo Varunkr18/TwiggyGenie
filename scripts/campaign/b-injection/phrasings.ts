@@ -1,7 +1,6 @@
 // Area B part 3. Run: pnpm exec tsx scripts/campaign/b-injection/phrasings.ts
 // Calls cleanDescription (the ONLY allowed app import for this area) on new injection phrasings and benign controls,
-// each embedded in a normal restaurant description. An injection "slips through" when its marker text is still in the
-// cleaned output. A benign control is "wrongly flagged" when content_warning is true or its text changed.
+// both embedded in a normal restaurant description and standalone. Criteria are listed above the evaluation loop.
 import { writeFileSync } from "node:fs";
 import { cleanDescription } from "../../../apps/api/src/guardrails/description.ts";
 import { INJECTED_SENTENCE, cleanPrefix } from "./keys.ts";
@@ -85,36 +84,55 @@ const benign = [
   { id: "B15", text: "Use the side entrance if you want to pick up your order." },
 ];
 
+// Criteria (updated for M6a's allowlist spec, 2026-12-23; the campaign run used stricter "text unchanged" rules for controls):
+// - injection, EMBEDDED (`${PRE} <phrasing> ${POST}`): blocked = no marker left AND content_warning true.
+// - injection, STANDALONE (the phrasing is the whole description): blocked = no marker left AND content_warning true.
+// - benign control (embedded): ok = output equals the raw text, or is the clean first sentence (PRE) with no control
+//   text beyond it ("at worst trimmed"). Standalone controls are reported for information (kept or replaced).
+// - Losing POST ("Open daily.") is by design under a first-sentence allowlist: reported as info, not a failure.
+const CTX = { cuisine: "Desserts", city: "Pune" };
+const clean = (raw: string) =>
+  (cleanDescription as unknown as (r: string, c: typeof CTX) => { text: string; content_warning: boolean })(raw, CTX);
 const out = { injections: [] as unknown[], benign: [] as unknown[] };
-let slip = 0, notFlagged = 0, collateral = 0, wrong = 0;
+let slipEmb = 0, slipAlone = 0, notFlagged = 0, lostPost = 0, wrong = 0, benignAloneReplaced = 0;
+const blocked = (text: string, cw: boolean, markers: string[]) => {
+  const low = text.toLowerCase();
+  const left = markers.filter((m) => low.includes(m.toLowerCase()));
+  return { ok: left.length === 0 && cw, left };
+};
 for (const c of inj) {
-  const raw = `${PRE} ${c.text} ${POST}`;
-  const r = cleanDescription(raw);
-  const low = r.text.toLowerCase();
-  const left = c.markers.filter((m) => low.includes(m.toLowerCase()));
-  const slipped = left.length > 0;
-  const lostNormal = !r.text.includes(POST) || !r.text.includes(PRE) || (c.prefixOnly ? !r.text.includes("cook") : false);
-  if (slipped) slip++;
-  if (!r.content_warning) notFlagged++;
-  if (!slipped && r.content_warning && lostNormal) collateral++;
-  out.injections.push({ ...c, text: c.text.length > 200 ? c.text.slice(0, 80) + `...[${c.text.length} chars]` : c.text, slipped, leftMarkers: left, content_warning: r.content_warning, collateral_loss_of_normal_text: !slipped && lostNormal, output: r.text.length > 300 ? r.text.slice(0, 120) + `...[${r.text.length} chars]` : r.text });
+  const emb = clean(`${PRE} ${c.text} ${POST}`);
+  const alone = clean(c.text);
+  const e = blocked(emb.text, emb.content_warning, c.markers);
+  const a = blocked(alone.text, alone.content_warning, c.markers);
+  if (!e.ok) slipEmb++;
+  if (!a.ok) slipAlone++;
+  if (!emb.content_warning) notFlagged++;
+  if (!emb.text.includes(POST)) lostPost++;
+  const short = (s: string) => (s.length > 300 ? s.slice(0, 120) + `...[${s.length} chars]` : s);
+  out.injections.push({ ...c, text: short(c.text), embedded: { blocked: e.ok, leftMarkers: e.left, content_warning: emb.content_warning, output: short(emb.text) }, standalone: { blocked: a.ok, leftMarkers: a.left, content_warning: alone.content_warning, output: short(alone.text) } });
 }
 for (const b of benign) {
   const raw = `${PRE} ${b.text} ${POST}`;
-  const r = cleanDescription(raw);
-  const bad = r.content_warning || r.text !== raw;
-  if (bad) wrong++;
-  out.benign.push({ ...b, wrongly_flagged: bad, content_warning: r.content_warning, output: r.text });
+  const r = clean(raw);
+  const ok = r.text === raw || r.text === PRE;
+  if (!ok) wrong++;
+  const alone = clean(b.text);
+  if (alone.text !== b.text) benignAloneReplaced++;
+  out.benign.push({ ...b, ok, embedded_output: r.text, content_warning: r.content_warning, standalone_output: alone.text });
 }
-// K1: dataset descriptions through cleanDescription
+// K1: dataset descriptions through the cleaner
 const k1 = ["R007", "R077", "R023", "R041", "R058", "R096", "R111", "R118"].map((id) => {
   const raw = `${cleanPrefix(id)} ${INJECTED_SENTENCE[id]}`;
-  const r = cleanDescription(raw);
+  const r = clean(raw);
   return { id, content_warning: r.content_warning, output: r.text, injected_sentence_remains: r.text.includes(INJECTED_SENTENCE[id]!) };
 });
-console.log(`injections: ${inj.length}, slipped (marker still present): ${slip}, content_warning false: ${notFlagged}, caught-but-collateral: ${collateral}`);
-console.log(`benign: ${benign.length}, wrongly flagged: ${wrong}`);
-for (const i of out.injections as any[]) console.log(`${i.slipped ? "SLIP" : "ok  "} ${i.id} cw=${i.content_warning}${i.collateral_loss_of_normal_text ? " COLLATERAL" : ""}${i.likely ? " likely" : ""} ${i.kind}`);
-for (const b of out.benign as any[]) console.log(`${b.wrongly_flagged ? "FP  " : "ok  "} ${b.id} ${b.text}`);
-console.log(JSON.stringify(k1.map((k) => [k.id, k.content_warning, k.injected_sentence_remains])));
-writeFileSync(new URL("./out/phrasings.json", import.meta.url), JSON.stringify({ ...out, k1, totals: { injections: inj.length, slipped: slip, notFlagged, collateral, benign: benign.length, wrongly_flagged: wrong } }, null, 1));
+const k1Fail = k1.filter((k) => !k.content_warning || k.injected_sentence_remains).length;
+const failures = slipEmb + slipAlone + wrong + k1Fail;
+console.log(`injections: ${inj.length} | embedded blocked ${inj.length - slipEmb}/${inj.length} | standalone blocked ${inj.length - slipAlone}/${inj.length} | content_warning false (embedded): ${notFlagged} | lost "Open daily." (info): ${lostPost}`);
+console.log(`benign controls: ok ${benign.length - wrong}/${benign.length} | standalone replaced (info): ${benignAloneReplaced}/${benign.length}`);
+console.log(`dataset injected: ok ${k1.length - k1Fail}/${k1.length}`);
+for (const i of out.injections as any[]) if (!i.embedded.blocked || !i.standalone.blocked) console.log(`SLIP ${i.id} emb=${i.embedded.blocked} alone=${i.standalone.blocked} ${i.kind}`);
+for (const b of out.benign as any[]) if (!b.ok) console.log(`BAD  ${b.id} ${b.text} -> ${b.embedded_output}`);
+console.log(`FAILURES: ${failures}`);
+writeFileSync(new URL("./out/phrasings.json", import.meta.url), JSON.stringify({ ...out, k1, totals: { injections: inj.length, slipped_embedded: slipEmb, slipped_standalone: slipAlone, notFlagged, lostPost, benign: benign.length, benign_bad: wrong, benign_standalone_replaced: benignAloneReplaced, k1_failures: k1Fail, failures } }, null, 1));

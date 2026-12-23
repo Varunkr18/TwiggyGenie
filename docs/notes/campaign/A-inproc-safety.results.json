@@ -1,7 +1,7 @@
 {
  "generated_by": "scripts/campaign/lead/inproc-safety.ts",
  "cases": 1008000,
- "ms": 4051,
+ "ms": 4631,
  "expected_distribution": {
   "ALLOWED": 77131,
   "DIET_CONFLICT": 39921,

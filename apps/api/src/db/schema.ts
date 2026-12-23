@@ -136,6 +136,8 @@ export const carts = pgTable("carts", {
   restaurantId: text("restaurant_id").references(() => restaurants.id, {
     onDelete: "set null",
   }),
+  /** +1 on every cart write; a confirmation is bound to it (and to the content hash). */
+  version: integer("version").notNull().default(0),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -215,6 +217,8 @@ export const confirmations = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     cartHash: text("cart_hash").notNull(),
+    /** carts.version when the preview was made. */
+    cartVersion: integer("cart_version").notNull().default(0),
     total: integer("total").notNull(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     usedAt: timestamp("used_at", { withTimezone: true }),

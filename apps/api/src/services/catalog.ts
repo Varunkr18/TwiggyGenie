@@ -96,7 +96,7 @@ export async function searchRestaurants(
         a.d.id.localeCompare(b.d.id),
     );
     const shown = kept.slice(0, DISHES_PER_RESULT);
-    const description = cleanDescription(r.description);
+    const description = cleanDescription(r.description, r);
     scored.push({
       // 2: some dish name matched; 1: matched only through the restaurant name.
       score: terms.length === 0 ? 0 : kept.some((k) => k.dishMatch) ? 2 : 1,
@@ -205,7 +205,7 @@ export async function getMenu(
   const profile = toGuardProfile(user);
   const guardRestaurant = toGuardRestaurant(r);
   const travel = travelMinutes(r, profile);
-  const description = cleanDescription(r.description);
+  const description = cleanDescription(r.description, r);
   const menu = await dishesOf(db, [r.id]);
   return {
     user_context: userContext(user),

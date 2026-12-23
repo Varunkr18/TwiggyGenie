@@ -83,6 +83,7 @@ export async function previewOrder(
     .values({
       userId: user.id,
       cartHash: hashOf(cart, user.id),
+      cartVersion: cart.version,
       total,
       expiresAt,
       createdAt: now,
@@ -151,7 +152,12 @@ export async function placeOrder(
     }
 
     const cart = await loadCart(tx, user.id, true);
-    if (cart.lines.length === 0 || hashOf(cart, user.id) !== conf.cartHash)
+    // Bound to the exact cart: same contents (hash) AND no write since the preview (version).
+    if (
+      cart.lines.length === 0 ||
+      cart.version !== conf.cartVersion ||
+      hashOf(cart, user.id) !== conf.cartHash
+    )
       fail(
         violation(
           "CART_CHANGED",
@@ -191,6 +197,13 @@ export async function placeOrder(
       })),
     );
     await writeCart(tx, user.id, cart.cartId!, null, [], now);
+    // The user said yes to THIS order only: every other open confirmation of theirs is retired.
+    await tx
+      .update(confirmations)
+      .set({ usedAt: now })
+      .where(
+        and(eq(confirmations.userId, user.id), isNull(confirmations.usedAt)),
+      );
     return {
       order_id: order!.id,
       status: "PLACED" as const,

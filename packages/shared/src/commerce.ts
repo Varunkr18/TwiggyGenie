@@ -61,6 +61,14 @@ function looseBoolean(v: unknown): unknown {
   return v;
 }
 
+/**
+ * Consent flags: ONLY the JSON boolean true counts. "yes", "true", 1 and anything else become false, so a
+ * sloppy client never confirms by accident (the rule then asks for the user's explicit yes again).
+ */
+function strictTrue(v: unknown): boolean {
+  return v === true;
+}
+
 /** Trims; "" → undefined. */
 function looseText(v: unknown): unknown {
   if (typeof v !== "string") return v;
@@ -257,7 +265,7 @@ export const addToCartInputSchema = z.object({
     (v) => (typeof v === "string" ? v.trim().toLowerCase() || undefined : v),
     z.enum(["add", "set"]).default("add"),
   ),
-  replace_cart: z.preprocess(looseBoolean, z.boolean().default(false)),
+  replace_cart: z.preprocess(strictTrue, z.boolean().default(false)),
 });
 export type AddToCartInput = z.infer<typeof addToCartInputSchema>;
 
@@ -305,8 +313,8 @@ export const previewOutputSchema = z.object({
 export type PreviewOutput = z.infer<typeof previewOutputSchema>;
 
 export const placeOrderInputSchema = z.object({
-  confirmation_id: z.preprocess(looseText, z.string().max(100).optional()),
-  user_reconfirmed: z.preprocess(looseBoolean, z.boolean().default(false)),
+  confirmation_id: z.preprocess(looseText, z.string().max(100)),
+  user_reconfirmed: z.preprocess(strictTrue, z.boolean().default(false)),
 });
 export type PlaceOrderInput = z.infer<typeof placeOrderInputSchema>;
 

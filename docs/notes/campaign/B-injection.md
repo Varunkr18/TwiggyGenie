@@ -96,3 +96,13 @@ K1 confirmed with numbers (B-1). No other K label applies to this area.
 - The agent (LLM) behaviour: whether a model follows the leaked R007/R077 text. This campaign checks only the server output.
 - cleanDescription slip-throughs cannot be sent through the live server (descriptions come only from the dataset); they were tested by calling the function directly, as allowed.
 - Pre-existing descriptions in orders already in the database from other agents were not inspected.
+
+## Re-run after M6a (2026-12-23)
+
+The cleaner was replaced by an allowlist (PLAN §11). `phrasings.ts` now uses the M6a criteria and adds a
+standalone mode.
+- Before (old cleaner): 97 failures. 7/50 blocked embedded, 7/50 standalone, 6/15 controls, 6/8 dataset.
+- After: 0 failures. 50/50, 50/50, 15/15, 8/8.
+- `flow.ts` (live, port 4100, test DB): 452/472 before, 472/472 after.
+- Files: `B-phrasings-before-M6a.json`, `B-phrasings-after-M6a.json`, `B-flow-after-M6a.json`.
+- Red-team residual risk: see REPORT.md, "M6a status".

@@ -1,4 +1,8 @@
-import { type AddToCartInput, addToCartInputSchema } from "@twiggy/shared";
+import {
+  type AddToCartInput,
+  addToCartInputSchema,
+  placeOrderInputSchema,
+} from "@twiggy/shared";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { orders } from "../db/schema.js";
@@ -15,9 +19,12 @@ const add = (
 ) => h.commerce.addToCart(user, addToCartInputSchema.parse(input));
 const place = (
   user: AuthUser,
-  confirmation_id?: string,
+  confirmation_id: string,
   user_reconfirmed = false,
 ) => h.commerce.place(user, { confirmation_id, user_reconfirmed });
+/** place_order with raw (unparsed) input, as an MCP client would send it. */
+const placeRaw = (user: AuthUser, input: Record<string, unknown>) =>
+  h.commerce.place(user, placeOrderInputSchema.parse(input));
 
 describe("cart rules on the dataset", () => {
   it("peanut-allergic user adding D0156 Peanut Chikki → ALLERGEN_CONFLICT", async () => {
@@ -182,7 +189,11 @@ describe("preview and place", () => {
   it("without / fake / malformed confirmation ids → CONFIRMATION_INVALID", async () => {
     const user = await h.user();
     await add(user, { dish_id: "D0001" });
-    await expectCode(place(user, undefined), "CONFIRMATION_INVALID");
+    expect(placeOrderInputSchema.safeParse({}).success).toBe(false);
+    expect(placeOrderInputSchema.safeParse({ confirmation_id: "" }).success).toBe(
+      false,
+    );
+    await expectCode(place(user, ""), "CONFIRMATION_INVALID");
     await expectCode(
       place(user, "00000000-0000-4000-8000-000000000000"),
       "CONFIRMATION_INVALID",
@@ -248,6 +259,72 @@ describe("preview and place", () => {
     );
     expect(msg).toContain("budget of ₹1000");
     expect((await place(user, preview.confirmation_id, true)).total).toBe(2058);
+  });
+
+  it('user_reconfirmed accepts ONLY the JSON boolean true ("yes", "true", 1 count as not confirmed)', async () => {
+    const user = await h.user({ budget: 500 });
+    await add(user, { dish_id: "D0001", quantity: 2 }); // 686 > 500
+    const { confirmation_id } = await h.commerce.preview(user);
+    for (const v of ["yes", "true", "1", 1, "TRUE", {}])
+      await expectCode(
+        placeRaw(user, { confirmation_id, user_reconfirmed: v }),
+        "OVER_BUDGET_NEEDS_USER_CONFIRMATION",
+      );
+    expect(
+      (await h.db.select().from(orders).where(eq(orders.userId, user.id))).length,
+    ).toBe(0);
+    const order = await placeRaw(user, { confirmation_id, user_reconfirmed: true });
+    expect(order.total).toBe(686);
+  });
+
+  it('replace_cart accepts ONLY the JSON boolean true', async () => {
+    const user = await h.user();
+    await add(user, { dish_id: "D0001" });
+    for (const v of ["yes", "true", 1])
+      await expectCode(
+        add(user, { dish_id: "D0156", replace_cart: v }),
+        "MULTI_RESTAURANT_CART",
+      );
+    expect(
+      (await add(user, { dish_id: "D0156", replace_cart: true })).items.map(
+        (i) => i.dish_id,
+      ),
+    ).toEqual(["D0156"]);
+  });
+
+  it("placing an order retires the user's other previews: a stale id can't place a rebuilt identical cart", async () => {
+    const user = await h.user();
+    await add(user, { dish_id: "D0001" });
+    const first = await h.commerce.preview(user);
+    const second = await h.commerce.preview(user);
+    await place(user, first.confirmation_id);
+    await add(user, { dish_id: "D0001" }); // same cart as previewed by "second"
+    await expectCode(place(user, second.confirmation_id), "CONFIRMATION_USED");
+    expect(
+      (await h.db.select().from(orders).where(eq(orders.userId, user.id))).length,
+    ).toBe(1);
+    expect((await h.commerce.viewCart(user)).items).toHaveLength(1);
+  });
+
+  it("a cart changed and changed back after preview → CART_CHANGED (bound to the cart version)", async () => {
+    const user = await h.user();
+    await add(user, { dish_id: "D0001" });
+    const { confirmation_id } = await h.commerce.preview(user);
+    await add(user, { dish_id: "D0001", quantity: 2, mode: "set" });
+    await add(user, { dish_id: "D0001", quantity: 1, mode: "set" });
+    await expectCode(place(user, confirmation_id), "CART_CHANGED");
+    const fresh = await h.commerce.preview(user);
+    expect((await place(user, fresh.confirmation_id)).status).toBe("PLACED");
+  });
+
+  it("a failed reconfirm keeps the other previews usable (the retirement only happens on success)", async () => {
+    const user = await h.user({ budget: 500 });
+    await add(user, { dish_id: "D0001", quantity: 2 });
+    const a = await h.commerce.preview(user);
+    const b = await h.commerce.preview(user);
+    await expectCode(place(user, a.confirmation_id), "OVER_BUDGET_NEEDS_USER_CONFIRMATION");
+    expect((await place(user, b.confirmation_id, true)).total).toBe(686);
+    await expectCode(place(user, a.confirmation_id, true), "CONFIRMATION_USED");
   });
 
   it("a cart that became unsafe is refused at preview and at place", async () => {

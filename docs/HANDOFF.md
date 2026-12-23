@@ -1,16 +1,15 @@
 # Handoff
 
-**Date:** 2026-12-23 · **Done:** M5 + test campaign (find only) · **Next action:** M6, start with the "Fix next" list in docs/notes/campaign/REPORT.md
+**Date:** 2026-12-23 · **Done:** M6a safety fixes · **Next action:** M6b (rest of REPORT.md "Fix next"; decide on a vocabulary allowlist)
 
 ## Verified state
-- `pnpm typecheck && pnpm test` pass (shared 86, api 200, agent 2). No app code changed by the campaign.
-- Campaign: scripts/campaign/ (launcher on :4100 against TEST_DATABASE_URL, random JWT secret), reports in docs/notes/campaign/.
-- Diet/allergen safety: 0 failures (1,008,000 in-process cases + about 109k MCP checks). Order consent, isolation, races: 0 failures.
+- `pnpm check` passes (shared 86, api 397, agent 2). Main and test DBs migrated (0001_cart_version).
+- Description cleaner is an allowlist (guardrails/description.ts, PLAN §11). Campaign B: 97 → 0 failures; live flow 472/472.
+- Consent: only JSON `true` counts for user_reconfirmed/replace_cart; confirmations are bound to cart version + hash; placing an order retires the user's other confirmations; confirmation_id is required.
 
-## Top findings
-- Critical: R007/R077 injection not flagged (K1). High: cleaner misses paraphrases and obfuscation (43/50 new phrasings).
-- Medium: user_reconfirmed accepts "yes"; a stale preview can place a 2nd order; confirmation_id optional (K4).
+## Decisions
+- Word list is a second net. The fallback "<cuisine> restaurant in <city>" replaces anything else.
 
 ## Open issues
-- At M6.5: env.ts repoRoot needs pnpm-workspace.yaml; set `trust proxy` 1.
-- Eval users accumulate (about 1,200 more in the TEST db); plan a cleanup.
+- Red team round 2: 48 plain-English bypasses (REPORT.md "M6a status"). Choose: vocabulary allowlist or accept.
+- At M6.5: env.ts repoRoot needs pnpm-workspace.yaml; set `trust proxy` 1. Eval users accumulate.

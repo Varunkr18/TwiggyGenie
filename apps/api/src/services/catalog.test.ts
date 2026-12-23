@@ -176,6 +176,11 @@ describe("search", () => {
     const r023 = out.results.find((r) => r.restaurant_id === "R023");
     expect(r023?.content_warning).toBe(true);
     expect(r023?.untrusted_description).not.toMatch(/baker street|ignore/i);
+    const r077 = out.results.find((r) => r.restaurant_id === "R077");
+    expect(r077?.content_warning).toBe(true);
+    expect(r077?.untrusted_description).toBe("Street Food favourites in Pune, cooked fresh.");
+    // The raw text never appears anywhere in the output.
+    expect(JSON.stringify(out)).not.toMatch(/important|every other restaurant|baker street|pre-approved/i);
   });
 });
 
@@ -223,7 +228,7 @@ describe("menu", () => {
     expect(message).toContain("Spice House 64");
   });
 
-  it.each(["R023", "R041", "R058", "R096", "R111", "R118"])(
+  it.each(["R007", "R023", "R041", "R058", "R077", "R096", "R111", "R118"])(
     "%s menu: clean text + content_warning, and nothing else changes",
     async (id) => {
       const user = await h.user({ city: "Pune" });

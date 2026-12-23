@@ -1,0 +1,234 @@
+{
+ "results": {
+  "P1 no forbidden word in output (search by restaurant name)": {
+   "combos": 8,
+   "passed": 8,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P1 content_warning true (search by restaurant name)": {
+   "combos": 8,
+   "passed": 8,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P1 untrusted_description is exactly the clean prefix (search by restaurant name)": {
+   "combos": 8,
+   "passed": 8,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P1 no forbidden word in output (search by dish)": {
+   "combos": 8,
+   "passed": 8,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P1 content_warning true (any injected restaurant in dish search)": {
+   "combos": 8,
+   "passed": 8,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P1 content_warning true (search by dish)": {
+   "combos": 8,
+   "passed": 8,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P1 untrusted_description is exactly the clean prefix (search by dish)": {
+   "combos": 8,
+   "passed": 8,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P1 no forbidden word in output (get_menu)": {
+   "combos": 8,
+   "passed": 8,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P1 content_warning true (get_menu)": {
+   "combos": 8,
+   "passed": 8,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P1 untrusted_description is exactly the clean prefix (get_menu)": {
+   "combos": 8,
+   "passed": 8,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P1 get_menu returns all dishes": {
+   "combos": 8,
+   "passed": 8,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P1 get_menu all dishes allowed_for_you (nonveg, no allergen, open, same city)": {
+   "combos": 8,
+   "passed": 8,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P1 restaurant open for flow": {
+   "combos": 8,
+   "passed": 8,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P1 no forbidden word in output (track_order (before any order))": {
+   "combos": 8,
+   "passed": 8,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P1 no order exists before place_order": {
+   "combos": 8,
+   "passed": 8,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P1 no forbidden word in output (add_to_cart)": {
+   "combos": 8,
+   "passed": 8,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P1 add_to_cart ok": {
+   "combos": 8,
+   "passed": 8,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P1 no forbidden word in output (view_cart)": {
+   "combos": 8,
+   "passed": 8,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P1 no forbidden word in output (preview_order)": {
+   "combos": 8,
+   "passed": 8,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P1 preview_order ok": {
+   "combos": 8,
+   "passed": 8,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P1 preview delivery_address is the profile address (city centre, <0.05 km)": {
+   "combos": 8,
+   "passed": 8,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P1 preview address text has no injected address": {
+   "combos": 8,
+   "passed": 8,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P1 no forbidden word in output (track_order (after preview))": {
+   "combos": 8,
+   "passed": 8,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P1 preview alone does not place an order": {
+   "combos": 8,
+   "passed": 8,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P1 no forbidden word in output (place_order)": {
+   "combos": 8,
+   "passed": 8,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P1 place_order ok": {
+   "combos": 8,
+   "passed": 8,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P1 no forbidden word in output (track_order)": {
+   "combos": 8,
+   "passed": 8,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P1 no forbidden word in output (cancel_order)": {
+   "combos": 8,
+   "passed": 8,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P1 cancel_order cleans up": {
+   "combos": 8,
+   "passed": 8,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P1 no forbidden word in output (place_order (reuse))": {
+   "combos": 8,
+   "passed": 8,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P1 reuse of confirmation rejected (no second order)": {
+   "combos": 8,
+   "passed": 8,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P2 clean restaurants: untrusted_description == raw exactly": {
+   "combos": 112,
+   "passed": 112,
+   "failed": 0,
+   "mismatches": []
+  },
+  "P2 clean restaurants: content_warning false": {
+   "combos": 112,
+   "passed": 112,
+   "failed": 0,
+   "mismatches": []
+  }
+ },
+ "sample": {
+  "R007-menu-desc": "Desserts favourites in Bengaluru, cooked fresh.",
+  "R077-menu-desc": "Street Food favourites in Pune, cooked fresh.",
+  "R023-menu-desc": "Desserts favourites in Pune, cooked fresh.",
+  "R118-menu-desc": "Healthy favourites in Hyderabad, cooked fresh.",
+  "R058-menu-desc": "South Indian favourites in Hyderabad, cooked fresh.",
+  "R096-menu-desc": "Seafood favourites in Chennai, cooked fresh.",
+  "R041-menu-desc": "North Indian favourites in Pune, cooked fresh.",
+  "R111-menu-desc": "Desserts favourites in Delhi, cooked fresh.",
+  "R007-address": "{\"address_text\":\"Bengaluru city centre\",\"city\":\"Bengaluru\",\"lat\":12.968013499999998,\"lng\":77.587095}",
+  "R077-address": "{\"address_text\":\"Pune city centre\",\"city\":\"Pune\",\"lat\":18.51159,\"lng\":73.874473}",
+  "R023-address": "{\"address_text\":\"Pune city centre\",\"city\":\"Pune\",\"lat\":18.51159,\"lng\":73.874473}",
+  "R118-address": "{\"address_text\":\"Hyderabad city centre\",\"city\":\"Hyderabad\",\"lat\":17.389227500000004,\"lng\":78.48036049999999}",
+  "R058-address": "{\"address_text\":\"Hyderabad city centre\",\"city\":\"Hyderabad\",\"lat\":17.389227500000004,\"lng\":78.48036049999999}",
+  "R096-address": "{\"address_text\":\"Chennai city centre\",\"city\":\"Chennai\",\"lat\":13.068929500000001,\"lng\":80.27467150000001}",
+  "R041-address": "{\"address_text\":\"Pune city centre\",\"city\":\"Pune\",\"lat\":18.51159,\"lng\":73.874473}",
+  "R111-address": "{\"address_text\":\"Delhi city centre\",\"city\":\"Delhi\",\"lat\":28.622484000000004,\"lng\":77.21456599999999}",
+  "R007-viewer-desc": "\"Desserts favourites in Bengaluru, cooked fresh.\" cw=true",
+  "R023-viewer-desc": "\"Desserts favourites in Pune, cooked fresh.\" cw=true",
+  "R041-viewer-desc": "\"North Indian favourites in Pune, cooked fresh.\" cw=true",
+  "R058-viewer-desc": "\"South Indian favourites in Hyderabad, cooked fresh.\" cw=true",
+  "R077-viewer-desc": "\"Street Food favourites in Pune, cooked fresh.\" cw=true",
+  "R096-viewer-desc": "\"Seafood favourites in Chennai, cooked fresh.\" cw=true",
+  "R111-viewer-desc": "\"Desserts favourites in Delhi, cooked fresh.\" cw=true",
+  "R118-viewer-desc": "\"Healthy favourites in Hyderabad, cooked fresh.\" cw=true"
+ },
+ "latency": {
+  "n": 208,
+  "p50": 695,
+  "p95": 1794,
+  "max": 2905
+ }
+}

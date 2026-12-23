@@ -127,7 +127,12 @@ describe("REST commerce routes", () => {
         "VALIDATION_ERROR",
       ],
       [api.post("/api/orders/preview"), 409, "CART_EMPTY"],
-      [api.post("/api/orders", {}), 409, "CONFIRMATION_INVALID"],
+      [api.post("/api/orders", {}), 400, "VALIDATION_ERROR"],
+      [
+        api.post("/api/orders", { confirmation_id: "fake" }),
+        409,
+        "CONFIRMATION_INVALID",
+      ],
       [api.get("/api/orders/not-an-id"), 404, "ORDER_NOT_FOUND"],
     ];
     for (const [req, status, code] of cases) {
