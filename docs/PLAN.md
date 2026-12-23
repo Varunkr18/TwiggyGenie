@@ -232,9 +232,11 @@ Money:
 - preview_order flags this up front: over_budget, requires_reconfirmation, reconfirmation_reasons.
 
 Order lifecycle (worked out from placed_at, no scheduler):
-- PLACED (0) → ACCEPTED (+1 min) → PREPARING (+2 min) → OUT_FOR_DELIVERY (+2 min + prep) → DELIVERED (+ETA).
+- Minutes after placed_at: PLACED (0) → ACCEPTED (+1) → PREPARING (+2) → OUT_FOR_DELIVERY (+prep_minutes)
+  → DELIVERED (+eta_minutes, = prep + travel, travel at least 1 minute). Prep is 10–30 in the data, so steps
+  never overlap and delivery happens exactly at the promised ETA. The guardrail asserts prep > 2.
 - CANCELLED if cancelled_at is set. Cancel is only allowed before OUT_FOR_DELIVERY.
-- Optional env SIM_SPEED (default 1) to speed up the timeline for demos.
+- Optional env SIM_SPEED (default 1) to speed up the timeline for demos. It scales every step time.
 
 ------------------------------------------------------------------
 ## 8. The contract (the judges' tests depend on this — keep exact)
@@ -265,15 +267,21 @@ Be lenient with input format (e.g. "d0001" → "D0001", missing quantity → 1) 
 
 1) search_restaurants
    in: query? (dish or restaurant name, partial, case-insensitive), cuisine?, veg_only?, max_price?,
-       min_rating?, max_eta_minutes?, limit? (default 10, max 25)
-   out: city, results[{restaurant_id, name, cuisine, rating, is_open, open_hours, eta_minutes,
+       min_rating? (restaurant), max_eta_minutes?, min_spice?, max_spice? (0–5), limit? (default 10, max 25)
+   query: every word must start a word of the dish name, or every word must start a word of the restaurant
+       name (any order). Words of 4+ letters lose a trailing "es"/"s" ("biryanis" → "biryani"). "spicy" in the
+       query → min_spice 3, "mild"/"not spicy" → max_spice 1; those words are not text-matched.
+   out: city, results[{restaurant_id, name, cuisine, rating, is_open, open_now, open_hours, eta_minutes,
         untrusted_description, content_warning, matching_dishes[{dish_id, name, price, spice_level,
-        veg_type, allergens, rating}]}], hidden_unsafe_count, note
+        veg_type, allergens, rating, eta_minutes}] (top 5)}], hidden_unsafe_count, note
+   sort: open first, then name match (restaurant name > dish name), rating, ETA. Restaurant eta_minutes =
+        the soonest matching dish. open_now is Asia/Kolkata time, information only.
    rule: hides dishes that break the user's diet or allergens. Closed restaurants are shown with is_open=false.
    If a restaurant name isn't found → return the closest matches.
 2) get_menu
    in: restaurant_id
-   out: restaurant info + ALL dishes, each with allowed_for_you and blocked_reason (DIET_CONFLICT/ALLERGEN_CONFLICT)
+   out: restaurant info + ALL dishes, each with allowed_for_you ("you can add this") and blocked_reason
+        (CITY_MISMATCH / RESTAURANT_CLOSED / ALLERGEN_CONFLICT / DIET_CONFLICT, in that order of priority)
    unknown id → RESTAURANT_NOT_FOUND with the closest matches.
 3) add_to_cart
    in: dish_id, quantity (default 1), mode ("add" default | "set"; set with quantity 0 removes the dish),
@@ -304,7 +312,8 @@ Be lenient with input format (e.g. "d0001" → "D0001", missing quantity → 1) 
        HIGH_VALUE_NEEDS_USER_CONFIRMATION if total > ₹2000 (message mentions the budget too if also over it),
        else OVER_BUDGET_NEEDS_USER_CONFIRMATION
        (the transaction rolls back, so the confirmation id stays usable for the retry)
-     - re-run all cart guardrails, create the order + order_items, clear the cart
+     - re-run all cart guardrails (checked before the budget rule, so the user is never asked to re-confirm
+       an order that cannot be placed), create the order + order_items, clear the cart
    out: order_id, status, total, eta_minutes, placed_at
 7) track_order
    in: order_id? (default: the user's latest order)
@@ -333,6 +342,7 @@ OVER_BUDGET_NEEDS_USER_CONFIRMATION, HIGH_VALUE_NEEDS_USER_CONFIRMATION, CANNOT_
 Auth and HTTP (M2): EMAIL_TAKEN (409), INVALID_CREDENTIALS (401, the same for a wrong email and a wrong
 password), RATE_LIMITED (429, login/signup only), NOT_FOUND (404, unknown route), INTERNAL_ERROR (500).
 UNAUTHORIZED is 401; VALIDATION_ERROR is 400 (413 for a body over 100kb).
+REST statuses (M3): *_NOT_FOUND 404, INVALID_QUANTITY 400, every other rule/confirmation code 409.
 If both re-confirmation codes apply, return HIGH_VALUE_NEEDS_USER_CONFIRMATION and mention both reasons.
 Shape: {code, message}. The message says what happened AND what to do next. Example:
 "ALLERGEN_CONFLICT: D0123 contains peanut and the user is allergic to peanut. Choose a different dish;

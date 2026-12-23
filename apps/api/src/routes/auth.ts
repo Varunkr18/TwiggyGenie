@@ -63,12 +63,10 @@ export function authRouter(
         "EMAIL_TAKEN",
         "An account with this email already exists. Log in with POST /api/auth/login instead.",
       );
-    res
-      .status(201)
-      .json({
-        token: signToken(user.id, deps.jwtSecret),
-        user: publicUser(user),
-      });
+    res.status(201).json({
+      token: signToken(user.id, deps.jwtSecret),
+      user: publicUser(user),
+    });
   });
 
   router.post("/login", deps.loginLimiter, async (req, res) => {

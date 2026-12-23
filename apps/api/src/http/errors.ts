@@ -1,14 +1,23 @@
+import type { ErrorCode } from "@twiggy/shared";
 import type { Response } from "express";
+import type { Violation } from "../guardrails/index.js";
 
-/** Error codes from docs/PLAN.md section 10. */
-export type ErrorCode =
-  | "UNAUTHORIZED"
-  | "VALIDATION_ERROR"
-  | "EMAIL_TAKEN"
-  | "INVALID_CREDENTIALS"
-  | "RATE_LIMITED"
-  | "NOT_FOUND"
-  | "INTERNAL_ERROR";
+export type { ErrorCode };
+
+/** HTTP status per error code (docs/PLAN.md section 10). Rule and confirmation codes are 409. */
+const STATUS: Partial<Record<ErrorCode, number>> = {
+  UNAUTHORIZED: 401,
+  INVALID_CREDENTIALS: 401,
+  VALIDATION_ERROR: 400,
+  INVALID_QUANTITY: 400,
+  RESTAURANT_NOT_FOUND: 404,
+  DISH_NOT_FOUND: 404,
+  ORDER_NOT_FOUND: 404,
+  NOT_FOUND: 404,
+  RATE_LIMITED: 429,
+  INTERNAL_ERROR: 500,
+};
+export const statusFor = (code: ErrorCode) => STATUS[code] ?? 409;
 
 /** An error with a safe {code, message} for the client. The message says what to do next. */
 export class ApiError extends Error {
@@ -20,6 +29,20 @@ export class ApiError extends Error {
     super(message);
     this.name = "ApiError";
   }
+
+  /** An error with the standard status for its code. */
+  static of(code: ErrorCode, message: string): ApiError {
+    return new ApiError(statusFor(code), code, message);
+  }
+
+  static fromViolation(v: Violation): ApiError {
+    return ApiError.of(v.code, v.message);
+  }
+}
+
+/** Throws a guardrail violation as an ApiError. */
+export function fail(v: Violation): never {
+  throw ApiError.fromViolation(v);
 }
 
 export function sendError(

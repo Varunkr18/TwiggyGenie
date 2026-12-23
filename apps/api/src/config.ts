@@ -8,6 +8,8 @@ export interface Config {
   /** The one browser origin allowed to call /api (CORS). */
   webOrigin: string;
   port: number;
+  /** Speeds up the order timeline for demos (SIM_SPEED, default 1). */
+  simSpeed: number;
 }
 
 /** Validates the env. Errors name the variable and the rule, never the value. */
@@ -32,7 +34,11 @@ export function parseConfig(env: Record<string, string | undefined>): Config {
   if (!Number.isInteger(port) || port < 1 || port > 65535)
     throw new Error("PORT must be a whole number between 1 and 65535.");
 
-  return { jwtSecret, webOrigin, port };
+  const simSpeed = Number(env.SIM_SPEED?.trim() || 1);
+  if (!Number.isFinite(simSpeed) || simSpeed <= 0 || simSpeed > 1000)
+    throw new Error("SIM_SPEED must be a number above 0 and at most 1000.");
+
+  return { jwtSecret, webOrigin, port, simSpeed };
 }
 
 /** Loads .env (values already set win) and validates it. */

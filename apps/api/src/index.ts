@@ -15,6 +15,7 @@ const server = createApp({
   getDb,
   jwtSecret: config.jwtSecret,
   webOrigin: config.webOrigin,
+  simSpeed: config.simSpeed,
 }).listen(config.port, () => {
   console.log(`api listening on http://localhost:${config.port}`);
 });

@@ -23,6 +23,7 @@ describe("parseConfig", () => {
       jwtSecret: "s".repeat(32),
       webOrigin: "http://localhost:3000",
       port: 4000,
+      simSpeed: 1,
     });
   });
 
@@ -40,5 +41,15 @@ describe("parseConfig", () => {
     expect(() =>
       parseConfig({ JWT_SECRET: "s".repeat(32), PORT: "abc" }),
     ).toThrow("PORT");
+  });
+
+  it("reads SIM_SPEED and refuses a bad one", () => {
+    expect(
+      parseConfig({ JWT_SECRET: "s".repeat(32), SIM_SPEED: "10" }).simSpeed,
+    ).toBe(10);
+    for (const bad of ["0", "-1", "abc", "5000"])
+      expect(() =>
+        parseConfig({ JWT_SECRET: "s".repeat(32), SIM_SPEED: bad }),
+      ).toThrow("SIM_SPEED");
   });
 });

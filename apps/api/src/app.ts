@@ -11,7 +11,13 @@ import type { Db } from "./db/index.js";
 import { ApiError, sendError } from "./http/errors.js";
 import { authRouter } from "./routes/auth.js";
 import { evalRouter } from "./routes/eval.js";
+import {
+  cartRouter,
+  ordersRouter,
+  restaurantsRouter,
+} from "./routes/commerce.js";
 import { meRouter } from "./routes/me.js";
+import { createCommerce } from "./services/index.js";
 
 export interface RateLimitSetting {
   windowMs: number;
@@ -24,6 +30,10 @@ export interface AppDeps {
   jwtSecret: string;
   webOrigin: string;
   bcryptCost?: number;
+  /** Clock for confirmations and order times (tests move it). Default: real time. */
+  now?: () => Date;
+  /** SIM_SPEED: > 1 speeds up the order timeline. Default 1. */
+  simSpeed?: number;
   rateLimits?: { signup?: RateLimitSetting; login?: RateLimitSetting };
 }
 
@@ -123,6 +133,14 @@ export function createApp(deps: AppDeps): Express {
     }),
   );
   api.use("/me", meRouter(auth));
+  const commerce = createCommerce({
+    getDb: deps.getDb,
+    now: deps.now ?? (() => new Date()),
+    simSpeed: deps.simSpeed ?? 1,
+  });
+  api.use("/restaurants", restaurantsRouter(auth, commerce));
+  api.use("/cart", cartRouter(auth, commerce));
+  api.use("/orders", ordersRouter(auth, commerce));
   app.use("/api", api);
 
   app.use((_req, res) => {
