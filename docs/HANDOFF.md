@@ -1,19 +1,19 @@
 # Handoff
 
-**Date:** 2026-12-23 · **Milestone done:** M3 services + guardrails + REST · **Next action:** M5 MCP server
+**Date:** 2026-12-23 · **Milestone done:** M5 MCP server · **Next action:** M6 attack tests (PLAN §15)
 
 ## Verified state
-- `pnpm check` passes (shared 86, api 183 tests); CI green incl. build + /health.
-- Rules: apps/api/src/guardrails (pure). Services: apps/api/src/services (`createCommerce`, injectable
-  clock). Schemas for M5: packages/shared/src/commerce.ts. REST: apps/api/src/routes/commerce.ts.
-- Local run verified: eval token → search → add → preview → place → track.
+- `pnpm check` passes (shared 86, api 200, agent 2); CI green incl. build + /health.
+- /mcp code: apps/api/src/mcp (route, server, instructions, log); tests in mcp.test.ts use the real SDK client.
+- Inspector CLI lists the 8 tools against the bundled server. User still to try all 8 in Inspector.
 
 ## Decisions
-- Lifecycle: OUT_FOR_DELIVERY at +prep, DELIVERED at +eta (PLAN §7).
-- Search: dish name OR restaurant name; plurals stripped; spicy/mild → filters.
-- place_order checks guardrails before the budget rule.
+- Stateless Streamable HTTP; GET/DELETE 405; auth before body parse.
+- Rule errors: isError text with {"code","message"}, no structuredContent (SDK client validates it).
+- Wrong input types get the SDK's "Input validation error" text, not logged.
+- user_context in search, menu and cart outputs. Search ranks dish-name matches first.
+- Inspector v2 needs `--server-url` (README).
 
 ## Open issues
-- Before M5: MCP SDK 1.32 + zod 4.
 - At M6.5: env.ts repoRoot needs pnpm-workspace.yaml; set `trust proxy` 1.
-- /api/eval/token is open, so eval users accumulate; plan a cleanup.
+- /api/eval/token is open, so eval users accumulate (Inspector checks added 2 to main); plan a cleanup.
