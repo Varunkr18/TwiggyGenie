@@ -1,17 +1,17 @@
 # Handoff
 
-**Date:** 2026-12-22 · **Milestone done:** M2 auth + profile + eval token · **Next action:** M3 services + guardrails
+**Date:** 2026-12-23 · **Milestone done:** M3 services + guardrails + REST · **Next action:** M5 MCP server
 
 ## Verified state
-- `pnpm check` passes (shared 86, api 71 tests); CI green incl. build + /health smoke step.
-- api bundles with esbuild (apps/api/build.mjs → dist/index.js); `start` = plain node.
-- Auth: apps/api/src/auth (`authenticate` is reused by /mcp in M5). Routes: apps/api/src/routes.
-- Profile normalizer: packages/shared/src/profile.ts.
+- `pnpm check` passes (shared 86, api 183 tests); CI green incl. build + /health.
+- Rules: apps/api/src/guardrails (pure). Services: apps/api/src/services (`createCommerce`, injectable
+  clock). Schemas for M5: packages/shared/src/commerce.ts. REST: apps/api/src/routes/commerce.ts.
+- Local run verified: eval token → search → add → preview → place → track.
 
 ## Decisions
-- New codes in PLAN §10: EMAIL_TAKEN, INVALID_CREDENTIALS, RATE_LIMITED, NOT_FOUND, INTERNAL_ERROR.
-- "nuts" → peanut + tree_nut. PUT profile is partial; location change without lat/lng → city centre.
-- Never log DrizzleQueryError messages (they contain params).
+- Lifecycle: OUT_FOR_DELIVERY at +prep, DELIVERED at +eta (PLAN §7).
+- Search: dish name OR restaurant name; plurals stripped; spicy/mild → filters.
+- place_order checks guardrails before the budget rule.
 
 ## Open issues
 - Before M5: MCP SDK 1.32 + zod 4.
