@@ -52,4 +52,15 @@ describe("parseConfig", () => {
         parseConfig({ JWT_SECRET: "s".repeat(32), SIM_SPEED: bad }),
       ).toThrow("SIM_SPEED");
   });
+
+  it("reads INTERNAL_API_KEY (optional) and refuses a short one", () => {
+    const base = { JWT_SECRET: "s".repeat(32) };
+    expect(parseConfig(base).internalApiKey).toBeUndefined();
+    expect(
+      parseConfig({ ...base, INTERNAL_API_KEY: "k".repeat(32) }).internalApiKey,
+    ).toBe("k".repeat(32));
+    expect(() => parseConfig({ ...base, INTERNAL_API_KEY: "short" })).toThrow(
+      "INTERNAL_API_KEY",
+    );
+  });
 });

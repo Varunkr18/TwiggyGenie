@@ -10,6 +10,8 @@ export interface Config {
   port: number;
   /** Speeds up the order timeline for demos (SIM_SPEED, default 1). */
   simSpeed: number;
+  /** INTERNAL_API_KEY (optional): the shared key the Genie web server sends with the visitor IP. */
+  internalApiKey?: string;
 }
 
 /** Validates the env. Errors name the variable and the rule, never the value. */
@@ -38,7 +40,13 @@ export function parseConfig(env: Record<string, string | undefined>): Config {
   if (!Number.isFinite(simSpeed) || simSpeed <= 0 || simSpeed > 1000)
     throw new Error("SIM_SPEED must be a number above 0 and at most 1000.");
 
-  return { jwtSecret, webOrigin, port, simSpeed };
+  const internalApiKey = env.INTERNAL_API_KEY?.trim() || undefined;
+  if (internalApiKey && internalApiKey.length < MIN_JWT_SECRET_LENGTH)
+    throw new Error(
+      `INTERNAL_API_KEY must be at least ${MIN_JWT_SECRET_LENGTH} characters.`,
+    );
+
+  return { jwtSecret, webOrigin, port, simSpeed, internalApiKey };
 }
 
 /** Loads .env (values already set win) and validates it. */

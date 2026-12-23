@@ -84,12 +84,13 @@ Get a new API key at 21st.dev/mcp; old Magic keys no longer work. Never commit t
 
 ## Connect an MCP client
 
-The API serves MCP at `/mcp` (Streamable HTTP, stateless). Every request needs
-`Authorization: Bearer <token>`. Locally the API runs on port 4000:
+The live MCP server is **https://twiggy-api.vercel.app/mcp** (Streamable HTTP, stateless). Every request needs
+`Authorization: Bearer <token>`.
 
-```sh
-pnpm --filter @twiggy/api dev        # or: pnpm --filter @twiggy/api build && pnpm --filter @twiggy/api start
-```
+Checked against the live URL: MCP Inspector, both the web UI and the CLI (`tools/list` shows the 8 tools).
+The Claude Desktop and Cursor configs below are the standard setups for a remote MCP server with a bearer token.
+
+To use a local API instead, run `pnpm --filter @twiggy/api dev` and replace the URL with `http://localhost:4000`.
 
 ### 1. Get a token
 
@@ -98,7 +99,7 @@ The token creates a fresh test user with this profile; the city-centre address i
 PowerShell:
 
 ```powershell
-$API = "http://localhost:4000"
+$API = "https://twiggy-api.vercel.app"
 $TOKEN = (Invoke-RestMethod -Method Post -Uri "$API/api/eval/token" -ContentType "application/json" `
   -Body '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}').token
 $env:AUTH_HEADER = "Bearer $TOKEN"
@@ -107,7 +108,7 @@ $env:AUTH_HEADER = "Bearer $TOKEN"
 bash:
 
 ```sh
-API=http://localhost:4000
+API=https://twiggy-api.vercel.app
 TOKEN=$(curl -s -X POST "$API/api/eval/token" -H "Content-Type: application/json" \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}' | sed -E 's/.*"token":"([^"]+)".*/\1/')
 export AUTH_HEADER="Bearer $TOKEN"
@@ -125,7 +126,7 @@ npx @modelcontextprotocol/inspector@latest --cli --transport http --server-url "
 In PowerShell, put the command on one line and use `"Authorization: $env:AUTH_HEADER"`.
 
 Web UI: run `npx @modelcontextprotocol/inspector@latest`, choose transport **Streamable HTTP**, URL
-`http://localhost:4000/mcp`, and add the header `Authorization` = `Bearer <token>`. Then Connect → Tools.
+`https://twiggy-api.vercel.app/mcp`, and add the header `Authorization` = `Bearer <token>`. Then Connect → Tools.
 
 ### 3. Claude Desktop (through mcp-remote)
 
@@ -138,7 +139,7 @@ Add to `claude_desktop_config.json` (Settings → Developer → Edit Config), th
       "command": "npx",
       "args": [
         "mcp-remote",
-        "http://localhost:4000/mcp",
+        "https://twiggy-api.vercel.app/mcp",
         "--header",
         "Authorization:${AUTH_HEADER}"
       ],
@@ -159,7 +160,7 @@ inside `AUTH_HEADER` instead.
 {
   "mcpServers": {
     "twiggy": {
-      "url": "http://localhost:4000/mcp",
+      "url": "https://twiggy-api.vercel.app/mcp",
       "headers": { "Authorization": "Bearer <token>" }
     }
   }

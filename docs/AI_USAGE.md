@@ -1,0 +1,71 @@
+# AI usage log
+
+How AI was used to build Twiggy Genie, what it generated, what the developer decided, and how each output was
+checked. Sources: `git log`, `docs/PLAN.md`, `docs/HANDOFF.md` and `docs/notes/campaign/REPORT.md`.
+
+## Tools
+
+| Tool                         | Used for                                                                                                                                                       |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude Code with Claude Opus | Writing the code, tests, scripts and docs, one milestone per session (PLAN §15)                                                                                |
+| `project-memory` skill       | Resuming each session from `docs/HANDOFF.md` and writing a handoff of 150 words or fewer at the end                                                            |
+| context7 MCP                 | Checking current docs before using a library (MCP SDK, Drizzle, Express, Next.js, AI SDK, Vercel), since our versions are newer than the model's training data |
+| Astryx MCP and CLI           | The only UI component library in `apps/web`: component props, page templates, theme setup                                                                      |
+| Hallmark skill               | The look of the landing and login pages, and its `sloplint` check                                                                                              |
+| unslop skill                 | Plain-English pass on README, ARCHITECTURE and EVALS only, when the developer asks for it                                                                      |
+| Parallel test agents         | The M6 test campaign: five agents (safety, injection, orders, search/ETA, protocol) ran against a local API on the test database at the same time              |
+| Playwright MCP               | Opening the web pages after UI changes to check layout on desktop and mobile                                                                                   |
+
+## What AI generated and what the developer decided
+
+AI generated almost all of the code, tests, scripts and first drafts of the docs. It worked from a plan the
+developer wrote and approved, and it stopped after every milestone for review.
+
+The developer set the direction and made these calls (each one is now a rule in `AGENTS.md` or `docs/PLAN.md`):
+
+- **Stack and hosting:** TypeScript monorepo, Express + the official MCP SDK, Postgres on Neon with Drizzle,
+  Next.js + Astryx. Everything on Vercel (no Railway). No LangChain, Redis, queues, microservices or Python.
+- **No deploy before tests:** the API went live only after the M6 attack tests passed (M6.5). Each production
+  deploy needs an explicit go.
+- **Safety lives in code:** all rules sit in one guardrail module used by REST and MCP, never only in a prompt.
+  Orders take no delivery address; the address comes only from the profile.
+- **Budget re-confirmation:** above the profile budget or above ₹2000, `place_order` refuses until the user says
+  yes a second time (`user_reconfirmed=true`).
+- **"nuts" means both** peanut and tree nuts.
+- **Partial profile updates:** `PUT /api/me/profile` changes only the fields sent.
+- **Vocabulary allowlist** for restaurant descriptions (M6b), after the campaign showed that a pattern blocklist
+  let new injection phrasings through.
+- **Night-only restaurants are allowed;** only `is_open=false` blocks an order.
+- **Exact contract:** dataset ids (R001, D0001), tool names, the eval-token endpoint and the error codes stay
+  exactly as in PLAN §8–§10.
+- **The developer runs long LLM loops:** AI never runs the full eval script; it gives the command.
+- **Web auth (M8):** the browser never holds the API token (BFF pattern with an httpOnly cookie). "Try the demo"
+  creates a fresh guest per click so visitors never share a cart, and the web server forwards the visitor's IP
+  with a shared key so rate limits count each visitor.
+
+## How AI output was verified
+
+- **Automated tests on every milestone.** `pnpm check` (typecheck, lint, tests) runs before every commit, and CI
+  runs it on every push against a throwaway Postgres. At M8 there are 649 API tests, 86 shared and 2 agent tests.
+- **The M6 test campaign (find, don't fix).** Answer keys were computed from `data/*.json` and PLAN §7 without
+  importing app code. About 5,040,000 in-process safety checks (4 diets × 14 allergen sets × 6 cities × 3000
+  dishes × 5 checks) plus about 109,000 checks over MCP found no unsafe dish allowed, added or returned. Order
+  consent held against forged, expired, used, other-user and changed-cart confirmation ids and 10-way races.
+- **Red-team rounds on prompt injection.** The campaign's injection agent tried 50 new phrasings and found the
+  first description cleaner too weak (one critical finding, R007/R077). M6a and M6b fixed it, and the rounds were
+  re-run before and after (`docs/notes/campaign/B-phrasings-*.json`).
+- **Manual checks against the live API.** MCP Inspector (web UI and CLI) listed the 8 tools on the live `/mcp`.
+  `scripts/mcp-smoke.ts` passed 15 of 15 checks live, and tool latency was measured (0.12–0.37 s).
+- **UI checks (M8).** A Playwright smoke test (landing → login → chat → profile → logout, plus two demo guests with
+  separate carts) and screenshots at 1280 px and 390 px through the Playwright MCP.
+
+## Milestone log
+
+One short entry per milestone, from M8 on.
+
+- **M8 (2026-12-24), Genie web foundation.** AI generated: Astryx setup, BFF session routes, the landing, login,
+  signup, profile and chat-layout pages, the demo-account seed, the rate-limit key behind the BFF, the Playwright
+  smoke test. Developer decided: fresh guest per demo click, forwarding the visitor IP with an internal key, demo
+  password only from env. Verified: `pnpm check`, Playwright smoke 3/3 on the local API (test DB), screenshots at
+  two widths. The smoke run caught a bug the AI had written: the demo-seed unit test deleted the real demo accounts
+  on the test database. It was fixed before the commit.

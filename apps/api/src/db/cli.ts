@@ -1,13 +1,17 @@
 // Database admin commands. Usage (from the repo root):
 //   pnpm --filter @twiggy/api db:migrate [-- --test]
 //   pnpm --filter @twiggy/api db:seed    [-- --test]
+//   pnpm --filter @twiggy/api db:seed-demo [-- --test]   (needs DEMO_PASSWORD)
 //   pnpm --filter @twiggy/api db:reset          (test database only)
 // main = DATABASE_URL_UNPOOLED (Neon direct). --test = TEST_DATABASE_URL (direct host), after safety checks.
 import { sql } from "drizzle-orm";
+import { createPasswords, DEFAULT_BCRYPT_COST } from "../auth/password.js";
+import { loadEnv } from "../env.js";
 import { safeErrorMessage } from "./connection.js";
 import { createDb, type Db } from "./index.js";
 import { runMigrations } from "./migrate.js";
 import { seedDatabase } from "./seed.js";
+import { demoPassword, seedDemoUsers } from "./seed-demo.js";
 import { adminUrl, type Target } from "./targets.js";
 
 async function seedAndReport(db: Db): Promise<void> {
@@ -35,6 +39,9 @@ async function main(): Promise<void> {
   const target: Target =
     command === "reset" || flags.includes("--test") ? "test" : "main";
 
+  loadEnv();
+  // Check the password before connecting, so a missing DEMO_PASSWORD fails fast.
+  const password = command === "seed-demo" ? demoPassword(process.env) : "";
   const handle = createDb(adminUrl(target), { max: 1 });
   try {
     console.log(`db ${command} → ${target} database`);
@@ -46,12 +53,23 @@ async function main(): Promise<void> {
       case "seed":
         await seedAndReport(handle.db);
         break;
+      case "seed-demo": {
+        const r = await seedDemoUsers(
+          handle.db,
+          password,
+          createPasswords(DEFAULT_BCRYPT_COST),
+        );
+        console.log(
+          `demo users: created=${r.created} password-reset=${r.updated}`,
+        );
+        break;
+      }
       case "reset":
         await reset(handle.db);
         break;
       default:
         throw new Error(
-          `unknown command "${command ?? ""}" (expected migrate, seed or reset)`,
+          `unknown command "${command ?? ""}" (expected migrate, seed, seed-demo or reset)`,
         );
     }
   } finally {

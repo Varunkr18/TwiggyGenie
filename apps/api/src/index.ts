@@ -24,6 +24,7 @@ const app: Express = createApp({
   jwtSecret: config.jwtSecret,
   webOrigin: config.webOrigin,
   simSpeed: config.simSpeed,
+  internalApiKey: config.internalApiKey,
 });
 
 export default app;

@@ -13,6 +13,7 @@ import {
   requestLog,
   requestLogEnabled,
 } from "./db/query-stats.js";
+import { rateLimitKey } from "./http/client-key.js";
 import { ApiError, sendError } from "./http/errors.js";
 import { authRouter } from "./routes/auth.js";
 import { evalRouter } from "./routes/eval.js";
@@ -42,6 +43,8 @@ export interface AppDeps {
   /** SIM_SPEED: > 1 speeds up the order timeline. Default 1. */
   simSpeed?: number;
   rateLimits?: { signup?: RateLimitSetting; login?: RateLimitSetting };
+  /** INTERNAL_API_KEY: lets the Genie web server forward the visitor's IP for rate limits. Unset = never trusted. */
+  internalApiKey?: string;
 }
 
 const DEFAULT_LIMITS = {
@@ -49,9 +52,13 @@ const DEFAULT_LIMITS = {
   login: { windowMs: 15 * 60_000, limit: 20 },
 } satisfies Record<string, RateLimitSetting>;
 
-function limiter(setting: RateLimitSetting): RequestHandler {
+function limiter(
+  setting: RateLimitSetting,
+  internalApiKey: string | undefined,
+): RequestHandler {
   return rateLimit({
     ...setting,
+    keyGenerator: (req) => rateLimitKey(req, internalApiKey),
     standardHeaders: "draft-8",
     legacyHeaders: false,
     handler: (_req, res) =>
@@ -167,8 +174,8 @@ export function createApp(deps: AppDeps): Express {
     authRouter({
       ...auth,
       passwords: createPasswords(deps.bcryptCost ?? DEFAULT_BCRYPT_COST),
-      signupLimiter: limiter(limits.signup),
-      loginLimiter: limiter(limits.login),
+      signupLimiter: limiter(limits.signup, deps.internalApiKey),
+      loginLimiter: limiter(limits.login, deps.internalApiKey),
     }),
   );
   api.use("/me", meRouter(auth));

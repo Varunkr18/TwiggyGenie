@@ -176,3 +176,68 @@ describe("rate limits", () => {
     }
   });
 });
+
+describe("rate limits behind the Genie web server (X-Twiggy-Client-IP)", () => {
+  const KEY = "test-only-internal-key-0123456789abcdef";
+  const limited = testApp({
+    internalApiKey: KEY,
+    rateLimits: { login: { windowMs: 60_000, limit: 1 } },
+  });
+  afterAll(() => limited.close());
+
+  const login = (headers: Record<string, string>) =>
+    request(limited.app)
+      .post("/api/auth/login")
+      .set(headers)
+      .send({ email: testEmail(), password: "password1" });
+
+  it("two visitor IPs sent with the internal key get separate limits", async () => {
+    const a = {
+      "X-Twiggy-Internal-Key": KEY,
+      "X-Twiggy-Client-IP": "203.0.113.10",
+    };
+    const b = {
+      "X-Twiggy-Internal-Key": KEY,
+      "X-Twiggy-Client-IP": "203.0.113.20",
+    };
+    expect((await login(a)).status).toBe(401);
+    expect((await login(a)).status).toBe(429);
+    // Same server IP, but a different visitor: still allowed.
+    expect((await login(b)).status).toBe(401);
+    expect((await login(b)).status).toBe(429);
+  });
+
+  it("ignores a forged X-Twiggy-Client-IP without the key (or with a wrong key)", async () => {
+    const forged = await login({ "X-Twiggy-Client-IP": "198.51.100.1" });
+    expect(forged.status).toBe(401);
+    // The first forged request used the caller's own IP; changing the forged IP does not reset the limit.
+    expect((await login({ "X-Twiggy-Client-IP": "198.51.100.2" })).status).toBe(
+      429,
+    );
+    expect(
+      (
+        await login({
+          "X-Twiggy-Internal-Key": "wrong-key-0123456789abcdef0123456789",
+          "X-Twiggy-Client-IP": "198.51.100.3",
+        })
+      ).status,
+    ).toBe(429);
+  });
+
+  it("ignores the header entirely when no internal key is configured", async () => {
+    const plain = testApp({
+      rateLimits: { login: { windowMs: 60_000, limit: 1 } },
+    });
+    try {
+      const send = (ip: string) =>
+        request(plain.app)
+          .post("/api/auth/login")
+          .set({ "X-Twiggy-Internal-Key": "", "X-Twiggy-Client-IP": ip })
+          .send({ email: testEmail(), password: "password1" });
+      expect((await send("192.0.2.1")).status).toBe(401);
+      expect((await send("192.0.2.2")).status).toBe(429);
+    } finally {
+      await plain.close();
+    }
+  });
+});
