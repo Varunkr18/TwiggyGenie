@@ -1,3 +1,6 @@
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import type { Db } from "./index.js";
@@ -7,7 +10,37 @@ export const migrationsFolder = fileURLToPath(
   new URL("../../drizzle", import.meta.url),
 );
 
-/** Applies pending migrations (drizzle's journal table: drizzle.__drizzle_migrations). */
-export async function runMigrations(db: Db): Promise<void> {
-  await migrate(db, { migrationsFolder });
+interface Journal {
+  entries: { tag: string }[];
+}
+
+/** The journal cut after `to` (a tag such as 0003_guest_kind). Throws if the tag is unknown. */
+export function journalUpTo<J extends Journal>(journal: J, to: string): J {
+  const i = journal.entries.findIndex((e) => e.tag === to);
+  if (i < 0)
+    throw new Error(`--to=${to} is not a migration tag. Known: ${journal.entries.map((e) => e.tag).join(", ")}.`);
+  return { ...journal, entries: journal.entries.slice(0, i + 1) };
+}
+
+/**
+ * Applies pending migrations (drizzle's journal table: drizzle.__drizzle_migrations). With `to`, stops after that
+ * migration (expand/contract: 0003 before the new API is live, 0004 after). Returns the last tag in scope.
+ */
+export async function runMigrations(db: Db, opts: { to?: string } = {}): Promise<string> {
+  const journalPath = join(migrationsFolder, "meta", "_journal.json");
+  const journal = JSON.parse(readFileSync(journalPath, "utf8")) as Journal;
+  if (!opts.to) {
+    await migrate(db, { migrationsFolder });
+    return journal.entries.at(-1)?.tag ?? "(none)";
+  }
+  const cut = journalUpTo(journal, opts.to);
+  const folder = mkdtempSync(join(tmpdir(), "twiggy-migrations-"));
+  try {
+    cpSync(migrationsFolder, folder, { recursive: true });
+    writeFileSync(join(folder, "meta", "_journal.json"), JSON.stringify(cut));
+    await migrate(db, { migrationsFolder: folder });
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+  return opts.to;
 }

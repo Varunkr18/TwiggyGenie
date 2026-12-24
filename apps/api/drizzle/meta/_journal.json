@@ -26,8 +26,15 @@
     {
       "idx": 3,
       "version": "7",
-      "when": 1798148347828,
+      "when": 1798149339220,
       "tag": "0003_guest_kind",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798149342377,
+      "tag": "0004_guest_kind_check",
       "breakpoints": true
     }
   ]

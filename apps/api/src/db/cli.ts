@@ -1,5 +1,5 @@
 // Database admin commands. Usage (from the repo root):
-//   pnpm --filter @twiggy/api db:migrate [-- --test]
+//   pnpm --filter @twiggy/api db:migrate [-- --test] [--to=0003_guest_kind]   (--to: stop after that migration)
 //   pnpm --filter @twiggy/api db:seed    [-- --test]
 //   pnpm --filter @twiggy/api db:seed-demo [-- --test]   (needs DEMO_PASSWORD)
 //   pnpm --filter @twiggy/api db:reset          (test database only)
@@ -33,7 +33,9 @@ async function reset(db: Db): Promise<void> {
 
 async function main(): Promise<void> {
   const [command, ...flags] = process.argv.slice(2).filter((a) => a !== "--");
-  const unknown = flags.filter((f) => f !== "--test");
+  const unknown = flags.filter(
+    (f) => f !== "--test" && !(command === "migrate" && /^--to=.+$/.test(f)),
+  );
   if (unknown.length > 0)
     throw new Error(`unknown option(s): ${unknown.join(" ")}`);
   const target: Target =
@@ -46,10 +48,12 @@ async function main(): Promise<void> {
   try {
     console.log(`db ${command} → ${target} database`);
     switch (command) {
-      case "migrate":
-        await runMigrations(handle.db);
-        console.log("migrations applied");
+      case "migrate": {
+        const to = flags.find((f) => f.startsWith("--to="))?.slice("--to=".length);
+        const last = await runMigrations(handle.db, { to });
+        console.log(`migrations applied up to ${last}`);
         break;
+      }
       case "seed":
         await seedAndReport(handle.db);
         break;

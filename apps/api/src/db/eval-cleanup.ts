@@ -82,3 +82,9 @@ export async function cleanupGuests(
     return { deleted: doomed.length, keptForReport: keep.size };
   });
 }
+
+/** Why deleting one guest must wait (an eval guest with genie_turns, no --force), or null if it may go. */
+export function evalTurnsRefusal(guestKind: string | null, turns: number, force: boolean): string | null {
+  if (guestKind !== "eval" || turns === 0 || force) return null;
+  return `refused: an eval guest with ${turns} genie turn(s), its cost records. Write evals/results-vN.json first, or add --force.`;
+}

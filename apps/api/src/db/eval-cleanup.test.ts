@@ -2,7 +2,8 @@ import { eq, inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { testApp } from "../test/app.js";
 import { createUserWithProfile } from "../users/service.js";
-import { cleanupGuests, parseEvalReport } from "./eval-cleanup.js";
+import { cleanupGuests, evalTurnsRefusal, parseEvalReport } from "./eval-cleanup.js";
+import { journalUpTo } from "./migrate.js";
 import { type GuestKind, genieTurns, users } from "./schema.js";
 
 const t = testApp();
@@ -96,5 +97,28 @@ describe("cleanupGuests", () => {
     const id = await guest("demo", false);
     await expect(t.db.update(users).set({ guestKind: null }).where(eq(users.id, id))).rejects.toThrow();
     await expect(t.db.update(users).set({ isEvalUser: false }).where(eq(users.id, id))).rejects.toThrow();
+  });
+});
+
+describe("evalTurnsRefusal (delete-test-account)", () => {
+  it("refuses only an eval guest with turns, unless forced", () => {
+    expect(evalTurnsRefusal("eval", 3, false)).toMatch(/3 genie turn\(s\).*--force/);
+    expect(evalTurnsRefusal("eval", 3, true)).toBeNull();
+    expect(evalTurnsRefusal("eval", 0, false)).toBeNull();
+    expect(evalTurnsRefusal("demo", 3, false)).toBeNull();
+    expect(evalTurnsRefusal(null, 3, false)).toBeNull();
+  });
+});
+
+describe("journalUpTo (db:migrate --to)", () => {
+  const journal = { version: "7", entries: [{ tag: "0002_genie_turns" }, { tag: "0003_guest_kind" }, { tag: "0004_guest_kind_check" }] };
+
+  it("keeps the migrations up to and including the tag", () => {
+    expect(journalUpTo(journal, "0003_guest_kind").entries.map((e) => e.tag)).toEqual(["0002_genie_turns", "0003_guest_kind"]);
+    expect(journalUpTo(journal, "0003_guest_kind").version).toBe("7");
+  });
+
+  it("refuses an unknown tag", () => {
+    expect(() => journalUpTo(journal, "0003")).toThrow(/not a migration tag/);
   });
 });

@@ -1,5 +1,5 @@
 {
-  "id": "bf4a9dd7-7345-4e64-b4f0-cf8c3d823b37",
+  "id": "6031d31d-4042-4499-b8fd-4123a5adf017",
   "prevId": "c056434c-b6bc-4ad8-b1da-91d54a4203d3",
   "version": "7",
   "dialect": "postgresql",
@@ -1112,12 +1112,7 @@
         }
       },
       "policies": {},
-      "checkConstraints": {
-        "users_guest_kind_matches": {
-          "name": "users_guest_kind_matches",
-          "value": "(\"users\".\"is_eval_user\" AND \"users\".\"guest_kind\" IS NOT NULL AND \"users\".\"guest_kind\" IN ('eval', 'demo')) OR (NOT \"users\".\"is_eval_user\" AND \"users\".\"guest_kind\" IS NULL)"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     }
   },
