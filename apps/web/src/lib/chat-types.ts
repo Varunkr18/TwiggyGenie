@@ -26,7 +26,8 @@ export interface TurnInfo {
 }
 
 export type GenieUIMessage = UIMessage<
-  never,
+  /** When the user sent it (browser clock, ms): the time under their bubble. */
+  { at?: number },
   {
     notice: ChatNotice;
     "tool-end": ToolEnd;

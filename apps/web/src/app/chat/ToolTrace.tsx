@@ -59,8 +59,9 @@ function Step({ part, end, isDebug }: { part: ToolPart; end?: ToolEnd; isDebug: 
 }
 
 /**
- * The visible tool-call trace of one reply (the brief asks for one), grouped under "How Genie did this": one short
- * line per step, open by default. Each step's details open on their own.
+ * The readable trace of one reply (the brief asks for one): a footer line naming the MCP tools Genie called,
+ * "MCP tools: search_restaurants · add_to_cart". It opens into one short line per step; each step opens into its
+ * inputs, result code and time. Open from the start with ?debug=1.
  */
 export function ToolTrace({
   parts,
@@ -71,8 +72,8 @@ export function ToolTrace({
   ends: Map<string, ToolEnd>;
   isDebug: boolean;
 }) {
-  const [isOpen, setIsOpen] = useState(true);
-  const steps = parts.length === 1 ? "1 step" : `${parts.length} steps`;
+  const [isOpen, setIsOpen] = useState(isDebug);
+  const names = [...new Set(parts.map(toolName))];
   return (
     <Collapsible
       isOpen={isOpen}
@@ -82,7 +83,7 @@ export function ToolTrace({
         <HStack gap={2} vAlign="center">
           <Icon icon="wrench" size="sm" color="secondary" />
           <Text type="supporting" color="secondary">
-            How Genie did this ({steps})
+            MCP tools: {names.join(" · ")}
           </Text>
         </HStack>
       }

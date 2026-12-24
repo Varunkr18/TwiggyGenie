@@ -6,7 +6,7 @@ async function startDemo(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: "Try the demo" }).click();
   await expect(page).toHaveURL(/\/chat$/);
-  await expect(page.getByLabel("Your profile").getByText("Bengaluru")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" }).getByText("Bengaluru")).toBeVisible();
 }
 
 async function say(page: Page, text: string) {

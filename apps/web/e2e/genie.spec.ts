@@ -6,7 +6,7 @@ async function startDemo(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: "Try the demo" }).click();
   await expect(page).toHaveURL(/\/chat$/);
-  await expect(page.getByLabel("Your profile").getByText("Bengaluru")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" }).getByText("Bengaluru")).toBeVisible();
 }
 
 async function say(page: Page, text: string) {
@@ -31,18 +31,21 @@ test("chip → dish cards → Add (no preview) → 'place the order' → preview
   await page.screenshot({ path: `${shots}/chat-empty-1280.png` });
   await chips.getByText("Spicy under ₹300").click();
 
-  // The step trace shows friendly labels; dish cards (at most 5) with an Add button each.
+  // Photo dish cards (at most 6 at first) with an Add button each, and quick replies that send messages.
+  const dishes = page.getByLabel("Dishes Genie found");
+  const addButtons = dishes.getByRole("button", { name: /^Add (?!all$)/ });
+  await expect(addButtons.first()).toBeVisible();
+  expect(await addButtons.count()).toBeLessThanOrEqual(6);
+  await expect(dishes.getByLabel("Suggested replies").getByText(/^Just the /)).toBeVisible();
+  await expect(dishes.getByText("Show more options")).toBeVisible();
+  // The readable trace: a footer naming the MCP tools; it opens into friendly step labels.
+  await page.getByText("MCP tools: search_restaurants").click();
   const steps = page.getByLabel("Genie's steps").first();
   await expect(steps.getByText(/^Found \d+ dish/)).toBeVisible();
-  const dishes = page.getByLabel("Dishes Genie found");
-  const addButtons = dishes.getByRole("button", { name: /^Add / });
-  await expect(addButtons.first()).toBeVisible();
-  expect(await addButtons.count()).toBeLessThanOrEqual(5);
   await expect(dishes.getByRole("img", { name: "Vegetarian" }).first()).toBeVisible();
   await expect(dishes.getByRole("img", { name: /^(Spice \d of 5|Not spicy)$/ }).first()).toBeVisible();
-  // No developer numbers without ?debug=1: no timings, no result codes, no raw tool names on screen.
+  // No developer numbers without ?debug=1: no timings; result codes only inside an opened step.
   await expect(page.getByText(/first word|done in/)).toHaveCount(0);
-  await expect(page.getByText("search_restaurants")).toBeHidden();
   await expect(page.getByText(/^Result: OK/)).toBeHidden();
   await page.screenshot({ path: `${shots}/chat-dishes-1280.png` });
 
@@ -73,6 +76,7 @@ test("chip → dish cards → Add (no preview) → 'place the order' → preview
   await page.screenshot({ path: `${shots}/chat-placed-1280.png` });
 
   // A step's details (tool, inputs, result code, full order id) only when it is opened.
+  await page.getByText("MCP tools: place_order").click();
   await page.getByLabel("Genie's steps").last().getByRole("button", { name: /placed/ }).click();
   await expect(page.getByText(/^Result: OK/).last()).toBeVisible();
   await expect(page.getByText(/^Order id: /)).toBeVisible();

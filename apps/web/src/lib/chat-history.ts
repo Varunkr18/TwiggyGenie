@@ -33,8 +33,12 @@ let isCleared = false;
 
 export function saveHistory(key: string, messages: GenieUIMessage[]): void {
   if (isCleared) return;
+  const kept = messages.slice(-MAX_STORED);
+  // A remount in the same page load (the app shell switches its phone/desktop layout) starts from this, not from
+  // what was stored when the page loaded.
+  loaded.set(key, kept);
   try {
-    window.sessionStorage.setItem(key, JSON.stringify(messages.slice(-MAX_STORED)));
+    window.sessionStorage.setItem(key, JSON.stringify(kept));
   } catch {
     // Storage full or blocked: the chat still works, it just won't survive a reload.
   }

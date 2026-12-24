@@ -5,6 +5,7 @@ node_modules
 dist
 .next
 .next-e2e
+.next-*
 coverage
 playwright-report
 test-results
@@ -22,3 +23,7 @@ next-env.d.ts
 
 # Playwright MCP screenshots and snapshots
 /.playwright-mcp/
+
+# raw owner-supplied images (only the optimized WebP files in apps/web/public are committed)
+/data/images/*
+!/data/images/CREDITS.md

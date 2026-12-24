@@ -33,7 +33,7 @@ test("landing → demo account login → chat → profile → logout", async ({
 
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Order dinner by just saying it.",
+    "Order food anywhere, with AI.",
   );
   await expect(
     page.getByText("https://twiggy-api.vercel.app/mcp"),
@@ -52,13 +52,13 @@ test("landing → demo account login → chat → profile → logout", async ({
   await expect(
     page.getByRole("complementary", { name: "Your cart" }),
   ).toBeVisible();
-  await expect(page.getByLabel("Your profile").getByText("Bengaluru")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" }).getByText("Bengaluru")).toBeVisible();
   // The token never reaches client JS.
   expect(await page.evaluate(() => document.cookie)).not.toContain(
     "twiggy_session",
   );
 
-  await page.getByRole("link", { name: "Profile" }).click();
+  await page.getByRole("link", { name: "Profile", exact: true }).click();
   await expect(page).toHaveURL(/\/profile$/);
   await expect(
     page.getByRole("radio", { name: "Vegetarian", exact: true }),
@@ -84,7 +84,7 @@ test("two 'Try the demo' sessions get different users and separate carts", async
     await page.goto("/");
     await page.getByRole("button", { name: "Try the demo" }).click();
     await expect(page).toHaveURL(/\/chat$/);
-    await expect(page.getByLabel("Your profile").getByText("Bengaluru")).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Main" }).getByText("Bengaluru")).toBeVisible();
     ids.push(await sessionUserId(page));
     tokens.push(
       (await page.context().cookies()).find((c) => c.name === "twiggy_session")!

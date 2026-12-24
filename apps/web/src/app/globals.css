@@ -1,9 +1,8 @@
-/* Hallmark · v2.0.0 · nav: edge-aligned wordmark + two actions · footer: none (app pages) · hero: words-led, left · posture: restrained · direction: custom within the Astryx neutral theme (by project rule: Astryx tokens only) · genre: modern-minimal · shape: words-led hero + rules + connect · signature: the live MCP URL a judge can paste · material: real (8 tools, 6 cities, live /mcp, demo) · absent (photos, metrics, quotes, logos) */
-/* critique: one action per screen; type and spacing come from the theme; no decoration the product cannot back up */
-/* Hallmark · waive 26b · every control is an Astryx Button, TextInput, RadioList or CheckboxList · Astryx ships the active and disabled states of each control in astryx.css, so this page file adds none */
-/* Hallmark · dropped onClick={() => onAnswer(NO_THANKS)} · the same button now sends NOT_NOW ("Not now"), the wording the owner asked for */
+/* Hallmark · v2.0.0 · nav: app shell (top bar: logo, city, avatar; side nav; phone bottom nav) · footer: none (app pages) · hero: mascot + words, left · posture: warm, friendly · direction: twiggy-warm Astryx theme (cream, orange accent, white rounded cards) · genre: consumer food ordering · signature: Genie the chef-genie mascot + "MCP tools" footer under each reply · material: real (owner-supplied dish photos, real ratings and ETAs from the API) · absent (fees, review counts, invented restaurants) */
+/* critique: photos carry the warmth; every number on screen comes from the API; one primary action per card */
+/* Hallmark · waive 26b · every control is an Astryx component (Button, IconButton, Token, TextInput, SegmentedControl) · Astryx ships the active and disabled states of each control in astryx.css, so this file adds none */
 
-/* Every colour and font below is an Astryx theme token; this file adds only page-level floor rules. */
+/* Every colour, radius and space below is an Astryx theme token; this file adds only page-level layout rules. */
 html,
 body {
   overflow-x: clip;
@@ -38,14 +37,87 @@ body {
   }
 }
 
-/* Chat (/chat). The frame holds the message list and the docked composer; its height is the only page-level size. */
+/* ---------- App frame ---------- */
+
+/* Phones: the main destinations in a bar at the bottom (the side nav moves into the shell's menu drawer). */
+.twiggy-bottom-nav {
+  display: none;
+}
+@media (max-width: 767px) {
+  .twiggy-bottom-nav {
+    display: flex;
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 20;
+    gap: var(--spacing-1);
+    padding: var(--spacing-2) var(--spacing-3) calc(var(--spacing-2) + env(safe-area-inset-bottom));
+    background-color: var(--color-background-surface);
+    border-top: 1px solid var(--color-border);
+    box-shadow: var(--shadow-low);
+  }
+}
+
+/* Content pages fill the width; padding shrinks on phones and leaves room for the bottom nav. */
+.twiggy-page {
+  width: 100%;
+  min-height: 100%;
+  padding: var(--spacing-6);
+}
+@media (max-width: 767px) {
+  .twiggy-page {
+    padding: var(--spacing-3) var(--spacing-3) calc(var(--spacing-12) + var(--spacing-8) + env(safe-area-inset-bottom));
+  }
+}
+
+/* ---------- Chat (/chat): chat column | cart rail ---------- */
+
+.genie-page {
+  height: 100%;
+  min-height: 0;
+}
+.genie-chat-col {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--spacing-5) var(--spacing-4) var(--spacing-5) var(--spacing-6);
+}
 .genie-chat-frame {
-  height: 72dvh;
-  min-height: 28rem;
+  flex: 1 1 auto;
+  min-height: 24rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-container);
   background-color: var(--color-background-surface);
+  box-shadow: var(--shadow-low);
   overflow: clip;
+}
+.genie-rail {
+  flex: 0 0 23rem;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--spacing-5) var(--spacing-6) var(--spacing-5) var(--spacing-2);
+}
+@media (max-width: 1279px) {
+  .genie-rail {
+    flex-basis: 20rem;
+  }
+}
+/* Below 1024 px the cart opens from the side nav (a drawer) or the phone bottom nav (a sheet). */
+@media (max-width: 1023px) {
+  .genie-rail {
+    display: none;
+  }
+  .genie-chat-col {
+    padding-inline-end: var(--spacing-6);
+  }
+}
+@media (max-width: 767px) {
+  .genie-chat-col {
+    padding: var(--spacing-3) var(--spacing-3) calc(var(--spacing-12) + var(--spacing-7) + env(safe-area-inset-bottom));
+  }
+  .genie-chat-frame {
+    min-height: 0;
+  }
 }
 
 /* "Genie is thinking": three dots that pulse in opacity only. */
@@ -78,30 +150,6 @@ body {
   }
 }
 
-/* The cart: a side panel on wide screens; on phones a bar under the chat that opens a bottom sheet. */
-.genie-cart-bar {
-  display: none;
-}
-@media (max-width: 60rem) {
-  .genie-page {
-    padding: var(--spacing-3);
-    gap: var(--spacing-3);
-  }
-  .genie-chat-frame {
-    height: calc(100dvh - 14rem);
-    min-height: 22rem;
-  }
-  .genie-cart-aside {
-    display: none;
-  }
-  .genie-cart-bar {
-    display: flex;
-    position: sticky;
-    bottom: 0;
-    background-color: var(--color-background-body);
-  }
-}
-
 /* The composer shows focus on its whole shell (it has a stable astryx class), not as a box around the bare input. */
 .astryx-chat-composer-input [role="textbox"]:focus-visible {
   outline: none;
@@ -110,4 +158,35 @@ body {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
   border-radius: var(--radius-chat);
+}
+
+/* ---------- Food photos and the landing hero ---------- */
+
+/* A blocked dish on a menu: greyed, its reason stays readable beside it. */
+.twiggy-blocked .food-photo {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.twiggy-hero {
+  border-radius: var(--radius-page);
+  background: linear-gradient(120deg, var(--color-background-orange), var(--color-background-body) 70%);
+  overflow: clip;
+}
+
+/* A page column that scrolls by itself beside the cart rail (menu page). */
+.twiggy-scroll-col {
+  overflow-y: auto;
+}
+
+/* Phone/desktop parts switch in CSS, so the server HTML is already right and nothing shifts on hydration. */
+@media (max-width: 767px) {
+  .twiggy-desktop-only {
+    display: none !important;
+  }
+}
+@media (min-width: 768px) {
+  .twiggy-phone-only {
+    display: none !important;
+  }
 }

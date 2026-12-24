@@ -26,6 +26,7 @@ import { TOOL_NAMES } from "./mcp/instructions.js";
 import { mcpRouter } from "./mcp/route.js";
 import { demoRouter } from "./routes/demo.js";
 import { meRouter } from "./routes/me.js";
+import { publicRouter } from "./routes/public.js";
 import { DEFAULT_GENIE_LIMITS, type GenieLimits, genieRouter } from "./routes/genie.js";
 import { createCommerce } from "./services/index.js";
 
@@ -44,7 +45,7 @@ export interface AppDeps {
   now?: () => Date;
   /** SIM_SPEED: > 1 speeds up the order timeline. Default 1. */
   simSpeed?: number;
-  rateLimits?: { signup?: RateLimitSetting; login?: RateLimitSetting };
+  rateLimits?: { signup?: RateLimitSetting; login?: RateLimitSetting; public?: RateLimitSetting };
   /** INTERNAL_API_KEY: lets the Genie web server forward the visitor's IP for rate limits. Unset = never trusted. */
   internalApiKey?: string;
   /** Genie chat limits: per user per window, and per day across all users. */
@@ -54,6 +55,7 @@ export interface AppDeps {
 const DEFAULT_LIMITS = {
   signup: { windowMs: 60 * 60_000, limit: 10 },
   login: { windowMs: 15 * 60_000, limit: 20 },
+  public: { windowMs: 60_000, limit: 60 },
 } satisfies Record<string, RateLimitSetting>;
 
 function limiter(
@@ -185,6 +187,14 @@ export function createApp(deps: AppDeps): Express {
       passwords: createPasswords(deps.bcryptCost ?? DEFAULT_BCRYPT_COST),
       signupLimiter: limiter(limits.signup, deps.internalApiKey),
       loginLimiter: limiter(limits.login, deps.internalApiKey),
+    }),
+  );
+  api.use(
+    "/public",
+    publicRouter({
+      getDb: deps.getDb,
+      now: deps.now ?? (() => new Date()),
+      limiter: limiter(limits.public, deps.internalApiKey),
     }),
   );
   api.use("/me", meRouter(auth, commerce));
