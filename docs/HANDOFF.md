@@ -1,20 +1,19 @@
 # Handoff
 
-**Date:** 2026-12-24 · **Done:** M10c redesign, live. · **Next:** M10b/M11 (see follow-ups).
+**Date:** 2026-12-25 · **Done:** M10b fixes, committed (68c2987), NOT deployed. · **Next:** deploy API + web (ask first), live check, then M11.
 
-## Live
-- Web dpl_GPYcziCGG9dLg6ZqKQxtHyfXi6oV (twiggy-genie-chat.vercel.app); API dpl_563864euq24DbafiNKbYLKhzfoGg.
-- Live checks passed at 1440/390: demo, sign up, log in/out, order #58CAE8, allergy refusal, restaurants, menu, orders. mcp-smoke 15/15.
-
-## Follow-ups
-- Menu "Open now" badge reads is_open; show open_now (Desi Cafe 55 said "Open now" at 23:46).
-- Genie repeats its last paragraph once; Genie refuses after-hours restaurants that the server allows.
-
-## Deploy
-docs/notes/vercel-deploy.md → "M10". After a rollback, `vercel promote` the new deployment.
+## M10b
+- Hours: only is_open=false blocks; search notice + prompt; menu badge uses open_now.
+- Repeated paragraph: model rewrote it in the next step; stream dedupe (packages/agent/src/dedupe.ts).
+- Cards sorted by dishes named in text; Hinglish lines; "order kar do" is a yes.
+- Prod test account livecheck-m10c-… deleted (scripts/delete-test-account.ts).
 
 ## Checks
-`pnpm check` green (api 695); Playwright 32/32 on a production build (E2E_MODE=dev for next dev).
+`pnpm check` green (api 696, agent 143, shared 101); Playwright 32/32 (production build).
+Sanity 15/15 (chat 10 needs API with LOCAL_FAKE_NOW=2026-12-24T18:15:00Z).
+
+## Live (old)
+Web dpl_GPYcziCGG9dLg6ZqKQxtHyfXi6oV; API dpl_563864euq24DbafiNKbYLKhzfoGg. Deploy notes: docs/notes/vercel-deploy.md.
 
 ## OpenAI spend
-$0.0322 of $5 (M10c live $0.0049).
+$0.0623 of $5 (M10b sanity $0.0301).
