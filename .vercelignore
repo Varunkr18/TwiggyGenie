@@ -20,3 +20,7 @@ docs
 evals
 scripts
 .hallmark
+# Raw food photos (gitignored; the app uses the WebP copies in apps/web/public) and local build/test output.
+data/images
+.next-*
+.playwright-mcp
