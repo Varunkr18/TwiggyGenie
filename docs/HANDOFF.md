@@ -1,19 +1,21 @@
 # Handoff
 
-**Date:** 2026-12-25 · **Done:** M10b fixes, committed (68c2987), NOT deployed. · **Next:** deploy API + web (ask first), live check, then M11.
+**Date:** 2026-12-25 · **Done:** M10b, live. · **Next:** M11 evals.
+
+## Live
+- API dpl_G1TgjgSYzxQwqTiipXxzS2gy1hRq; web dpl_9YeYCCCrXrBZosuNmcFY49m7Cfk4 (twiggy-genie-chat.vercel.app).
+- Live checks: health, mcp-smoke 15/15, hours notice at 02:42 IST, gray "Outside listed hours" badge, demo + Hinglish chat → "haan" → order #2A9CE9. Its demo guest deleted.
 
 ## M10b
-- Hours: only is_open=false blocks; search notice + prompt; menu badge uses open_now.
-- Repeated paragraph: model rewrote it in the next step; stream dedupe (packages/agent/src/dedupe.ts).
-- Cards sorted by dishes named in text; Hinglish lines; "order kar do" is a yes.
-- Prod test account livecheck-m10c-… deleted (scripts/delete-test-account.ts).
+- Only is_open=false blocks orders (search notice, prompt, badge). Stream drops repeated paragraphs. Cards follow text. Hinglish yes/no gate tests.
+- LOCAL_FAKE_NOW: local only (apps/api/src/clock.ts, tested).
+- scripts/delete-test-account.ts: --email (livecheck-…) or --order-id (demo guest).
 
 ## Checks
-`pnpm check` green (api 696, agent 143, shared 101); Playwright 32/32 (production build).
-Sanity 15/15 (chat 10 needs API with LOCAL_FAKE_NOW=2026-12-24T18:15:00Z).
+`pnpm check` green (api 704, agent 163, shared 101); Playwright 32/32; sanity 15/15.
 
-## Live (old)
-Web dpl_GPYcziCGG9dLg6ZqKQxtHyfXi6oV; API dpl_563864euq24DbafiNKbYLKhzfoGg. Deploy notes: docs/notes/vercel-deploy.md.
+## Open
+Eval users from mcp-smoke: `cleanup-eval-users.ts --confirm-prod` after 24 h.
 
 ## OpenAI spend
-$0.0623 of $5 (M10b sanity $0.0301).
+~$0.064 of $5.
