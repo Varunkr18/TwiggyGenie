@@ -1,6 +1,6 @@
 // Lenient profile input (docs/PLAN.md sections 7-8): one normalize function for /api/eval/token,
 // signup and PUT /api/me/profile. Strict about the output, lenient about harmless input variations.
-import { CITIES, type City, DIETS, type Diet } from "./dataset.js";
+import { CITIES, type City, DIETS, type Diet } from "./dataset.ts";
 
 export const DEFAULT_BUDGET = 500;
 export const MAX_BUDGET = 1_000_000;

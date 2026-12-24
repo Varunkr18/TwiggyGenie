@@ -1,5 +1,5 @@
 // Profile options for the forms. Values come from @twiggy/shared so the web and the API never disagree.
-import { ALLERGENS, CITIES, DIETS, type Diet } from "@twiggy/shared/dataset";
+import { ALLERGENS, CITIES, DIETS, type Diet } from "@twiggy/shared";
 
 export interface Profile {
   address_text: string;

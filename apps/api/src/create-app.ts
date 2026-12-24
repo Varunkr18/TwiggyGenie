@@ -25,6 +25,7 @@ import {
 import { TOOL_NAMES } from "./mcp/instructions.js";
 import { mcpRouter } from "./mcp/route.js";
 import { meRouter } from "./routes/me.js";
+import { DEFAULT_GENIE_LIMITS, type GenieLimits, genieRouter } from "./routes/genie.js";
 import { createCommerce } from "./services/index.js";
 
 export interface RateLimitSetting {
@@ -45,6 +46,8 @@ export interface AppDeps {
   rateLimits?: { signup?: RateLimitSetting; login?: RateLimitSetting };
   /** INTERNAL_API_KEY: lets the Genie web server forward the visitor's IP for rate limits. Unset = never trusted. */
   internalApiKey?: string;
+  /** Genie chat limits: per user per window, and per day across all users. */
+  genie?: Partial<GenieLimits>;
 }
 
 const DEFAULT_LIMITS = {
@@ -179,6 +182,14 @@ export function createApp(deps: AppDeps): Express {
     }),
   );
   api.use("/me", meRouter(auth));
+  api.use(
+    "/genie",
+    genieRouter(auth, {
+      ...DEFAULT_GENIE_LIMITS,
+      ...deps.genie,
+      now: deps.now ?? (() => new Date()),
+    }),
+  );
   const commerce = createCommerce({
     getDb: deps.getDb,
     now: deps.now ?? (() => new Date()),

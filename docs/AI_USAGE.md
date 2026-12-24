@@ -39,6 +39,9 @@ The developer set the direction and made these calls (each one is now a rule in 
 - **Exact contract:** dataset ids (R001, D0001), tool names, the eval-token endpoint and the error codes stay
   exactly as in PLAN §8–§10.
 - **The developer runs long LLM loops:** AI never runs the full eval script; it gives the command.
+- **Genie model and budget (M9):** OpenAI directly with gpt-6-luna (the cheapest), swappable by env. A $5 credit
+  must last to 31 January, so: 60 Genie turns per day in total, 20 messages per 10 minutes per user, mock model
+  only in CI and Playwright, and every real-model run prints its estimated cost first.
 - **Web auth (M8):** the browser never holds the API token (BFF pattern with an httpOnly cookie). "Try the demo"
   creates a fresh guest per click so visitors never share a cart, and the web server forwards the visitor's IP
   with a shared key so rate limits count each visitor.
@@ -69,3 +72,12 @@ One short entry per milestone, from M8 on.
   password only from env. Verified: `pnpm check`, Playwright smoke 3/3 on the local API (test DB), screenshots at
   two widths. The smoke run caught a bug the AI had written: the demo-seed unit test deleted the real demo accounts
   on the test database. It was fixed before the commit.
+- **M9 part 1 (2026-12-24), Genie agent, confirmation gate and latency pass.** AI generated: the agent package
+  (MCP client, clarify tool, confirmation gate as a pure state machine, scripted mock model, per-turn cost and
+  timings), the API chat limits (`/api/genie/turns`), read-only demo profiles (FORBIDDEN), the `.ts` import fix for
+  Turbopack, and `scripts/genie-sanity.ts`. Developer decided: gpt-6-luna and the budget limits, demo accounts may
+  chat, the latency targets and fixes (cached tool list, pooled clients, short tool descriptions, parallel tools,
+  lowest reasoning effort). Verified: `pnpm check` (agent 106, API 661, shared 86); 6 scripted chats with the real
+  model against the local API on the test database, 6/6 after one prompt and one gate fix. The real-model runs
+  caught two AI mistakes: the gate refused a valid second yes when Genie asked the re-confirmation in words, and a
+  sanity check missed "couldn’t" with a curly apostrophe. OpenAI spend so far: $0.0194.

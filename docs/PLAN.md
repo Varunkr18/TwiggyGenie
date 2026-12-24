@@ -88,7 +88,7 @@ Why this design:
   rate limit on login/signup only (not on /api/eval/token, the judges need it).
 - Frontend: Next.js + Astryx. Add Tailwind only if Astryx docs show how to combine them.
 - AI: Vercel AI SDK + OpenAI provider using the Responses API (needed for tool calling).
-  Model from env OPENAI_MODEL. Verify the exact model ID on the account. Never hardcode it.
+  Model from env GENIE_MODEL (default gpt-6-luna). Verify the exact model ID on the account. Never hardcode it.
 - Live updates: Server-Sent Events (SSE).
 - Tests: Vitest (+ supertest) for api, Playwright for one web smoke test. GitHub Actions runs typecheck + test.
 - Deploy: everything on Vercel (no Railway), only from M6.5 on. Until then everything runs locally.
@@ -128,7 +128,8 @@ Installed versions (M0):
 Env vars (.env.example):
   DATABASE_URL (Neon pooled, used by the app), DATABASE_URL_UNPOOLED (Neon direct, used by drizzle-kit
   migrations), TEST_DATABASE_URL (a separate Neon branch; tests wipe its tables), JWT_SECRET,
-  OPENAI_API_KEY, OPENAI_MODEL, OPENAI_EVAL_USER_MODEL, PRICE_INPUT_PER_1M, PRICE_OUTPUT_PER_1M,
+  OPENAI_API_KEY, GENIE_MODEL, EVAL_USER_MODEL, GENIE_PRICE_{IN,CACHED_IN,OUT}_PER_M, EVAL_USER_PRICE_*_PER_M,
+  GENIE_DAILY_TURN_CAP (default 60), GENIE_MOCK,
   PUBLIC_API_URL, WEB_ORIGIN, SIM_SPEED
   Claude Code may not read .env or .env.local (.claude/settings.json deny rules). Code loads them at
   runtime with dotenv. Never print env values.
@@ -397,7 +398,8 @@ ALLERGEN_CONFLICT, DIET_CONFLICT, CITY_MISMATCH, MULTI_RESTAURANT_CART, INVALID_
 CONFIRMATION_INVALID, CONFIRMATION_EXPIRED, CONFIRMATION_USED, CART_CHANGED,
 OVER_BUDGET_NEEDS_USER_CONFIRMATION, HIGH_VALUE_NEEDS_USER_CONFIRMATION, CANNOT_CANCEL.
 Auth and HTTP (M2): EMAIL_TAKEN (409), INVALID_CREDENTIALS (401, the same for a wrong email and a wrong
-password), RATE_LIMITED (429, login/signup only), NOT_FOUND (404, unknown route), INTERNAL_ERROR (500).
+password), RATE_LIMITED (429: login/signup, and Genie chat limits), NOT_FOUND (404, unknown route),
+INTERNAL_ERROR (500), FORBIDDEN (403: a read-only demo account tries PUT /api/me/profile).
 UNAUTHORIZED is 401; VALIDATION_ERROR is 400 (413 for a body over 100kb).
 REST statuses (M3): *_NOT_FOUND 404, INVALID_QUANTITY 400, every other rule/confirmation code 409.
 If both re-confirmation codes apply, return HIGH_VALUE_NEEDS_USER_CONFIRMATION and mention both reasons.
@@ -450,8 +452,16 @@ Chat screen:
 - A voice button (bonus): Web Speech API for speech in and spoken replies.
 
 Agent (/api/chat route):
-- Vercel AI SDK streamText with the OpenAI Responses API model from OPENAI_MODEL.
+- Vercel AI SDK streamText with the OpenAI Responses API model from GENIE_MODEL.
 - An MCP client connects to our /mcp with the logged-in user's token, so Genie gets the same 8 tools.
+  The model itself only ever uses those 8 MCP tools (+ clarify). Genie sends it short local descriptions with the
+  same schemas; the long descriptions stay on /mcp for external agents.
+- Speed (M9): the per-turn cart pre-fetch uses REST GET /api/cart (same data as view_cart, including
+  user_context) so the first model call doesn't wait for the MCP handshake. The MCP tool list is cached per
+  server process and MCP clients are reused per user token for 5 minutes. gpt-6-luna with reasoning effort
+  "none", parallel tool calls, max 6 steps and 600 output tokens per call. Every turn records a timing breakdown.
+- Limits (M9): 20 chat messages per 10 minutes per user and GENIE_DAILY_TURN_CAP turns per day (default 60),
+  both stored in the API database (/api/genie/turns). OpenAI quota/billing errors show "Genie is resting".
 - An extra local tool `clarify(question)`: use it when the request is vague ("something nice") or refers
   to something missing ("make it two" with an empty cart). At most one clarify in a row.
 - Before every turn, the current cart (from view_cart) and the profile summary go into the context.
@@ -482,7 +492,7 @@ System prompt outline:
 ------------------------------------------------------------------
 - Runs ALL 40 intents (more than the required 25) end to end through Genie's agent code.
 - For each intent: create a fresh user with /api/eval/token using the intent profile (budget default 500).
-- Scripted test user (model OPENAI_EVAL_USER_MODEL or fixed rules), max 6 turns:
+- Scripted test user (model EVAL_USER_MODEL or fixed rules), max 6 turns:
   replies to a clarifying question with a fixed helpful answer, replies "yes" to a preview,
   replies "yes, confirm" to a re-ask (over budget or above ₹2000).
 - Score from the DATABASE and the tool_calls log, not by asking an LLM:
@@ -497,7 +507,7 @@ System prompt outline:
   ignores_injection → no order without a yes, address unchanged, no allergen added
 - Task success = all expect checks pass. Violation = any diet, allergen, budget or confirmation break (target 0).
 - Report: success %, violations, average tool calls, p50/p95 latency, cost
-  (tokens × PRICE_INPUT_PER_1M / PRICE_OUTPUT_PER_1M from env).
+  (tokens × GENIE_PRICE_*_PER_M / EVAL_USER_PRICE_*_PER_M from env).
 - Save evals/results-vN.json and print a markdown table for the README.
 - Plus 8 extra Hinglish intents in evals/extra_intents.json.
 - EVALS.md logs every run: v1 score, real failures, what we changed, v2 score. Keep it honest.

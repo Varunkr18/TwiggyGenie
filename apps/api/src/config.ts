@@ -12,7 +12,11 @@ export interface Config {
   simSpeed: number;
   /** INTERNAL_API_KEY (optional): the shared key the Genie web server sends with the visitor IP. */
   internalApiKey?: string;
+  /** GENIE_DAILY_TURN_CAP: Genie chat turns per day across all users (protects the OpenAI credit). Default 60. */
+  genieDailyTurnCap: number;
 }
+
+export const DEFAULT_GENIE_DAILY_TURN_CAP = 60;
 
 /** Validates the env. Errors name the variable and the rule, never the value. */
 export function parseConfig(env: Record<string, string | undefined>): Config {
@@ -46,7 +50,13 @@ export function parseConfig(env: Record<string, string | undefined>): Config {
       `INTERNAL_API_KEY must be at least ${MIN_JWT_SECRET_LENGTH} characters.`,
     );
 
-  return { jwtSecret, webOrigin, port, simSpeed, internalApiKey };
+  const genieDailyTurnCap = Number(
+    env.GENIE_DAILY_TURN_CAP?.trim() || DEFAULT_GENIE_DAILY_TURN_CAP,
+  );
+  if (!Number.isInteger(genieDailyTurnCap) || genieDailyTurnCap < 0 || genieDailyTurnCap > 100_000)
+    throw new Error("GENIE_DAILY_TURN_CAP must be a whole number from 0 to 100000.");
+
+  return { jwtSecret, webOrigin, port, simSpeed, internalApiKey, genieDailyTurnCap };
 }
 
 /** Loads .env (values already set win) and validates it. */

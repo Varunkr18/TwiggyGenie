@@ -16,6 +16,7 @@
   "dependencies": {
     "@ai-sdk/mcp": "^2.0.120",
     "@ai-sdk/openai": "^4.0.142",
+    "@ai-sdk/provider": "4.0.43",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@twiggy/shared": "workspace:*",
     "ai": "^7.1.16",

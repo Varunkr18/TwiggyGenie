@@ -15,6 +15,13 @@
       "when": 1798039496437,
       "tag": "0001_cart_version",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798098840294,
+      "tag": "0002_genie_turns",
+      "breakpoints": true
     }
   ]
 }

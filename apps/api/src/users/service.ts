@@ -24,6 +24,10 @@ export interface AuthUser {
   profile: Profile;
 }
 
+/** The shared demo accounts (demo-*@twiggy.app) are read-only: their profile cannot change. */
+export const isDemoAccount = (user: Pick<AuthUser, "email">): boolean =>
+  /^demo-[^@]+@twiggy\.app$/i.test(user.email ?? "");
+
 /** The public user object in signup/login responses. */
 export function publicUser(user: AuthUser) {
   return {

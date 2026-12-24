@@ -7,6 +7,7 @@ export type { ErrorCode };
 /** HTTP status per error code (docs/PLAN.md section 10). Rule and confirmation codes are 409. */
 const STATUS: Partial<Record<ErrorCode, number>> = {
   UNAUTHORIZED: 401,
+  FORBIDDEN: 403,
   INVALID_CREDENTIALS: 401,
   VALIDATION_ERROR: 400,
   INVALID_QUANTITY: 400,

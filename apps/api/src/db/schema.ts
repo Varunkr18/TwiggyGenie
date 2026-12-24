@@ -242,3 +242,30 @@ export const toolCalls = pgTable(
   },
   (t) => [index("tool_calls_user_id_created_at_idx").on(t.userId, t.createdAt)],
 );
+
+/**
+ * One row per Genie chat turn (the web reserves it before calling the model). Counts drive the per-user limit
+ * and the daily cap; the usage columns are filled in after the turn (tokens and estimated cost, for M11).
+ */
+export const genieTurns = pgTable(
+  "genie_turns",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+    model: text("model"),
+    inputTokens: integer("input_tokens"),
+    cachedInputTokens: integer("cached_input_tokens"),
+    outputTokens: integer("output_tokens"),
+    costUsd: doublePrecision("cost_usd"),
+    toolCalls: integer("tool_calls"),
+    latencyMs: integer("latency_ms"),
+    errorCode: text("error_code"),
+  },
+  (t) => [
+    index("genie_turns_user_id_created_at_idx").on(t.userId, t.createdAt),
+    index("genie_turns_created_at_idx").on(t.createdAt),
+  ],
+);

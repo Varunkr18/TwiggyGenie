@@ -188,3 +188,26 @@ describe("PUT /api/me/profile", () => {
     expect(res.status).toBe(401);
   });
 });
+
+describe("read-only demo accounts", () => {
+  it("PUT /api/me/profile → 403 FORBIDDEN with a next step; the profile is unchanged and GET still works", async () => {
+    const email = `demo-t${Date.now()}${Math.floor(Math.random() * 1e6)}@twiggy.app`;
+    const { token } = await newUser({ email });
+    const before = await get(token);
+    const res = await put(token, { budget: 999, city: "Delhi" });
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe("FORBIDDEN");
+    expect(res.body.message).toMatch(/read-only/);
+    expect(res.body.message).toMatch(/Sign up/);
+    const after = await get(token);
+    expect(after.status).toBe(200);
+    expect(after.body).toEqual(before.body);
+  });
+
+  it("an ordinary account whose email only looks similar can still edit its profile", async () => {
+    const { token } = await newUser({ email: `notdemo-${Date.now()}@twiggy.app` });
+    const res = await put(token, { budget: 650 });
+    expect(res.status).toBe(200);
+    expect(res.body.budget).toBe(650);
+  });
+});

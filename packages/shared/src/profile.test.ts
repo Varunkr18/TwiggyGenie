@@ -5,7 +5,7 @@ import {
   normalizeCity,
   normalizeDiet,
   normalizeProfileInput,
-} from "./profile.js";
+} from "./profile.ts";
 
 const value = <T>(f: { value: T } | { error: string } | undefined) =>
   f && "value" in f ? f.value : f;

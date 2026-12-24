@@ -308,47 +308,43 @@ describe("tools over MCP", () => {
     expect(await userOrders(id)).toHaveLength(1);
   });
 
-  it("place_order: fake, used, another user's and expired ids → isError with the right code", async () => {
+  // place_order id checks: one scenario per test, each with its own users and a generous timeout (Neon can be
+  // slow to wake). Time comes only from the injected clock, never from the wall clock.
+  const NEON_TIMEOUT = 90_000;
+
+  it("place_order: a fake id → CONFIRMATION_INVALID", { timeout: NEON_TIMEOUT }, async () => {
     const a = await user();
-    const b = await user();
     await fails(
       a.client,
       "place_order",
       { confirmation_id: "00000000-0000-4000-8000-000000000000" },
       "CONFIRMATION_INVALID",
     );
-
-    const used = await cartWith(a.client, "D0001");
-    await ok(a.client, "place_order", {
-      confirmation_id: used.confirmation_id,
-    });
-    await ok(a.client, "add_to_cart", { dish_id: "D0001" });
-    await fails(
-      a.client,
-      "place_order",
-      { confirmation_id: used.confirmation_id },
-      "CONFIRMATION_USED",
-    );
-
-    const theirs = await cartWith(b.client, "D0005");
-    await fails(
-      a.client,
-      "place_order",
-      { confirmation_id: theirs.confirmation_id },
-      "CONFIRMATION_INVALID",
-    );
-
-    const expiring = await cartWith(a.client, "D0001", 1);
-    clock = new Date(clock.getTime() + 5 * 60_000);
-    await fails(
-      a.client,
-      "place_order",
-      { confirmation_id: expiring.confirmation_id },
-      "CONFIRMATION_EXPIRED",
-    );
   });
 
-  it("two parallel place_order calls with the same id → exactly one order", async () => {
+  it("place_order: a used id → CONFIRMATION_USED", { timeout: NEON_TIMEOUT }, async () => {
+    const a = await user();
+    const used = await cartWith(a.client, "D0001");
+    await ok(a.client, "place_order", { confirmation_id: used.confirmation_id });
+    await ok(a.client, "add_to_cart", { dish_id: "D0001" });
+    await fails(a.client, "place_order", { confirmation_id: used.confirmation_id }, "CONFIRMATION_USED");
+  });
+
+  it("place_order: another user's id → CONFIRMATION_INVALID", { timeout: NEON_TIMEOUT }, async () => {
+    const [a, b] = await Promise.all([user(), user()]);
+    const theirs = await cartWith(b.client, "D0005");
+    await fails(a.client, "place_order", { confirmation_id: theirs.confirmation_id }, "CONFIRMATION_INVALID");
+  });
+
+  it("place_order: an expired id → CONFIRMATION_EXPIRED", { timeout: NEON_TIMEOUT }, async () => {
+    const a = await user();
+    const expiring = await cartWith(a.client, "D0001", 1);
+    // Well past the 5-minute TTL, not on its boundary.
+    clock = new Date(START.getTime() + 30 * 60_000);
+    await fails(a.client, "place_order", { confirmation_id: expiring.confirmation_id }, "CONFIRMATION_EXPIRED");
+  });
+
+  it("two parallel place_order calls with the same id → exactly one order", { timeout: NEON_TIMEOUT }, async () => {
     const { client, id } = await user();
     const { confirmation_id } = await cartWith(client, "D0001");
     const results = (await Promise.all([

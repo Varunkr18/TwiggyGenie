@@ -1,3 +1,3 @@
-export * from "./dataset.js";
-export * from "./profile.js";
-export * from "./commerce.js";
+export * from "./dataset.ts";
+export * from "./profile.ts";
+export * from "./commerce.ts";

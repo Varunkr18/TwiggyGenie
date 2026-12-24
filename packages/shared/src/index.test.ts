@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dietSchema } from "./index.js";
+import { dietSchema } from "./index.ts";
 
 describe("dietSchema", () => {
   it("accepts every diet in the contract", () => {

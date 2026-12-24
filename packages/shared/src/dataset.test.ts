@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dishRowSchema, restaurantRowSchema } from "./dataset.js";
+import { dishRowSchema, restaurantRowSchema } from "./dataset.ts";
 
 const goodDish = {
   id: "D0001",

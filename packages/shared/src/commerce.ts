@@ -2,7 +2,7 @@
 // REST uses them now; the MCP tools in M5 reuse them as input/output schemas.
 // Inputs are lenient about format (numeric strings, "d1" → "D0001", unknown keys dropped), never about rules.
 import { z } from "zod";
-import { dietSchema, vegTypeSchema } from "./dataset.js";
+import { dietSchema, vegTypeSchema } from "./dataset.ts";
 
 /** Error codes (docs/PLAN.md section 10). */
 export const ERROR_CODES = [
@@ -30,6 +30,7 @@ export const ERROR_CODES = [
   "RATE_LIMITED",
   "NOT_FOUND",
   "INTERNAL_ERROR",
+  "FORBIDDEN",
 ] as const;
 export const errorCodeSchema = z.enum(ERROR_CODES);
 export type ErrorCode = z.infer<typeof errorCodeSchema>;

@@ -6,7 +6,7 @@ import {
   requireUser,
 } from "../auth/require-user.js";
 import { ApiError, validationError } from "../http/errors.js";
-import { updateProfile } from "../users/service.js";
+import { isDemoAccount, updateProfile } from "../users/service.js";
 
 /** /api/me: only ever the token's own user. */
 export function meRouter(deps: AuthDeps): Router {
@@ -18,6 +18,11 @@ export function meRouter(deps: AuthDeps): Router {
   });
 
   router.put("/profile", async (req, res) => {
+    if (isDemoAccount(currentUser(res)))
+      throw ApiError.of(
+        "FORBIDDEN",
+        "Demo accounts are read-only, so their profile cannot be changed. Sign up for your own account to edit a profile; you can still search, chat and order with this one.",
+      );
     const patch = normalizeProfileInput(req.body, "update");
     if (!patch.ok) throw validationError(patch.message);
     const profile = await updateProfile(

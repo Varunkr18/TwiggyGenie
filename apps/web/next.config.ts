@@ -8,8 +8,9 @@ const rootEnv = resolve(process.cwd(), "../../.env");
 if (!process.env.VERCEL && existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
 const nextConfig: NextConfig = {
-  // @twiggy/shared ships TypeScript source.
-  transpilePackages: ["@twiggy/shared"],
+  // Workspace packages ship TypeScript source; their relative imports use explicit .ts paths so Turbopack,
+  // esbuild (API bundle), tsx and vitest all resolve them the same way.
+  transpilePackages: ["@twiggy/shared", "@twiggy/agent"],
   poweredByHeader: false,
 };
 
