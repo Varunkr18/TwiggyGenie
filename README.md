@@ -2,7 +2,31 @@
 
 Order food from Twiggy by chatting with any AI assistant, through an MCP server and Twiggy's own assistant, Genie.
 
-Work in progress.
+## Try it live
+
+| | URL |
+|---|---|
+| **Genie (web chat)** | **https://twiggy-genie-chat.vercel.app** |
+| **API + MCP server** | **https://twiggy-api.vercel.app** (MCP at `/mcp`) |
+
+- **Try the demo**: open the web link and press **Try the demo**. You get a fresh guest (vegetarian, peanut
+  allergy, Bengaluru, ₹500 budget) with three past orders, so the "Your usual" chip shows at once. Order by chatting,
+  say yes to the preview, then watch the live tracker.
+- **Test logins** (Log in on the web link). The profiles are read-only.
+
+  | Email | Name | Profile |
+  |---|---|---|
+  | `demo-veg@twiggy.app` | Asha | vegetarian, peanut allergy, Bengaluru, ₹500 |
+  | `demo-jain@twiggy.app` | Rohan | jain, gluten allergy, Mumbai, ₹400 |
+  | `demo-nonveg@twiggy.app` | Imran | non-vegetarian, shellfish allergy, Hyderabad, ₹800 |
+
+  Password for all three: `<DEMO_PASSWORD: to be filled in by the developer>`
+- **Connect an MCP client** (Claude Desktop, Cursor, MCP Inspector):
+  1. Get a token: `POST https://twiggy-api.vercel.app/api/eval/token` with
+     `{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}` → `{"token":"..."}`.
+  2. Connect to `https://twiggy-api.vercel.app/mcp` (Streamable HTTP) with the header
+     `Authorization: Bearer <token>`.
+  3. Step-by-step configs: [Connect an MCP client](#connect-an-mcp-client).
 
 ## Live API
 

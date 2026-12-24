@@ -102,3 +102,16 @@ One short entry per milestone, from M8 on.
   Hallmark sloplint 0 FAIL; `astryx doctor` 0 failures. The browser check caught a dish grid squeezed to one column
   and a square focus box on the composer; both were fixed. The egg mark uses the theme's orange because its yellow
   is under 3:1 contrast on white. OpenAI spend so far: $0.0258.
+- **M10 (2026-12-24), live tracking, "your usual", time chips, history, deploy.** AI generated: the order SSE
+  stream (`GET /api/orders/:id/stream`, status from timestamps, closes at 240 s), `/api/me`, `/api/me/usual`,
+  `POST /api/demo/guest` (web server only) with seeded past orders that pass the guardrails, the web stream proxy,
+  the Astryx Stepper tracker with an ETA countdown in the chat and cart panel, the usual chip, India-time meal chips,
+  the greeting by name, per-tab chat history, the tests, and the Vercel setup for `twiggy-web`. Developer decided:
+  the scope, a separate guest endpoint so `/api/eval/token` stays unchanged, real names for the demo accounts,
+  moving the Hinglish check and Hallmark landing to M10b, and every production step ("env set"). Verified:
+  `pnpm check` (shared 98, agent 128, API 677), Playwright 21/21 on the mock model, `astryx doctor` 0 failures,
+  live mcp-smoke 15/15, and live checks in a fresh browser (demo, usual chip, one real order with the tracker moving
+  to Accepted, allergy refusal, 390 px). The tests caught two AI mistakes: history was saved only after a turn
+  settled (a reload mid-reply lost it), and logout's page-exit save wrote the history back; both were fixed. The live
+  check found `twiggy-web.vercel.app` already taken, so production uses twiggy-genie-chat.vercel.app. OpenAI spend
+  so far: $0.0273.

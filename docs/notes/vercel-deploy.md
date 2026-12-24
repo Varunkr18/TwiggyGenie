@@ -36,3 +36,20 @@ Date: 2026-12-24. Source: Vercel docs (context7), @vercel/backends 39.0.0 dist/i
 ## Checks (2026-12-24, live)
 GET / and /health 200. Eval token via curl and PowerShell. Inspector CLI tools/list: 8 tools.
 mcp-smoke 15/15 PASS. Warm tool latency 119–369 ms (place_order 142–220 ms).
+
+## M10 (2026-12-24): Genie web + redeploy steps
+- Project `twiggy-web` (id prj_h7C6hFD18JvlIOrAukArEk3jCGlm): root apps/web, Next.js, sin1 (apps/web/vercel.json),
+  Fluid on, Node 22.x, source outside root included, standard protection (previews protected, production public).
+  `twiggy-web.vercel.app` belongs to someone else, so production is the added alias
+  **https://twiggy-genie-chat.vercel.app** (Vercel also gives twiggy-web-kappa.vercel.app).
+- Env (production): TWIGGY_API_URL, INTERNAL_API_KEY (secret), OPENAI_API_KEY (secret), GENIE_MODEL,
+  GENIE_PRICE_IN_PER_M, GENIE_PRICE_OUT_PER_M. API added INTERNAL_API_KEY, GENIE_DAILY_TURN_CAP, WEB_ORIGIN.
+- Deploy only committed code, from the repo root with a clean tree (`git status`):
+  - API: `vercel deploy --prod` (the root `.vercel` link is twiggy-api). Then
+    `pnpm exec tsx scripts/mcp-smoke.ts https://twiggy-api.vercel.app/mcp` → 15/15.
+  - Web: `VERCEL_ORG_ID=team_Zm4gAHo0kYvrYyvWjUNqepqb VERCEL_PROJECT_ID=prj_h7C6hFD18JvlIOrAukArEk3jCGlm vercel deploy --prod`
+    (does not touch the root link). Then open the site in a fresh context: Try the demo → usual chip.
+- SSE: Fluid compute allows 300 s per function by default; the API stream closes at 240 s, the web proxy route has
+  maxDuration 300, EventSource reconnects.
+- Main DB: migrations 0000–0002 applied; db:seed-demo created the 3 demo accounts (Asha, Rohan, Imran) with 9 past
+  delivered orders.
