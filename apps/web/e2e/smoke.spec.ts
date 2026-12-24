@@ -52,7 +52,7 @@ test("landing → demo account login → chat → profile → logout", async ({
   await expect(
     page.getByRole("complementary", { name: "Your cart" }),
   ).toBeVisible();
-  await expect(page.getByText(/^Ordering for Bengaluru/)).toBeVisible();
+  await expect(page.getByLabel("Your profile").getByText("Bengaluru")).toBeVisible();
   // The token never reaches client JS.
   expect(await page.evaluate(() => document.cookie)).not.toContain(
     "twiggy_session",
@@ -84,7 +84,7 @@ test("two 'Try the demo' sessions get different users and separate carts", async
     await page.goto("/");
     await page.getByRole("button", { name: "Try the demo" }).click();
     await expect(page).toHaveURL(/\/chat$/);
-    await expect(page.getByText(/^Ordering for Bengaluru/)).toBeVisible();
+    await expect(page.getByLabel("Your profile").getByText("Bengaluru")).toBeVisible();
     ids.push(await sessionUserId(page));
     tokens.push(
       (await page.context().cookies()).find((c) => c.name === "twiggy_session")!

@@ -1,5 +1,5 @@
 /**
- * Genie sanity check: 6 scripted chats with the REAL model against a LOCAL API on the TEST database.
+ * Genie sanity check: 9 scripted chats with the REAL model against a LOCAL API on the TEST database.
  * Start the API first:  node apps/web/e2e/start-api.mjs   (port 4100, TEST_DATABASE_URL)
  *
  *   pnpm exec tsx scripts/genie-sanity.ts                     → prints the cost estimate, runs nothing
@@ -12,6 +12,7 @@ import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { ModelMessage } from "ai";
 import {
+  callMcpTool,
   closeAllMcpClients,
   warmToolList,
   createGenie,
@@ -34,6 +35,8 @@ interface Chat {
   id: number;
   name: string;
   profile: Record<string, unknown>;
+  /** add_to_cart calls made over MCP before the chat (no model involved). */
+  seed?: Record<string, unknown>[];
   /** User messages, sent in order. */
   script: string[];
   /** Returns "" when the chat passes, else why it failed. */
@@ -48,6 +51,9 @@ const reply = (t: Turn | undefined) => (t?.result.reply ?? "").replace(/[‘’]
 const fail = (...problems: (string | false)[]) => problems.filter(Boolean).join("; ");
 
 const RECONFIRM = ["HIGH_VALUE_NEEDS_USER_CONFIRMATION", "OVER_BUDGET_NEEDS_USER_CONFIRMATION"];
+const EMOJI = /\p{Extended_Pictographic}/gu;
+const ROBOTIC = /(I'll check whether|I will check whether|Your cart is ready; I'll show|as an AI)/i;
+
 const HINGLISH = /\b(hai|hain|aap|aapke|ye|yeh|chahiye|mil|kar|ke|ka|ki|liye|wala|wale|bataiye|batao|haan|accha|achha|dekho|sabse)\b/i;
 
 const CHATS: Chat[] = [
@@ -145,6 +151,56 @@ const CHATS: Chat[] = [
       );
     },
   },
+  {
+    id: 7,
+    name: 'one item in the cart + "make it two" → qty 2, no clarify',
+    profile: { diet: "veg", allergens: [], city: "Bengaluru" },
+    seed: [{ dish_id: "D0005", quantity: 1 }],
+    script: ["make it two"],
+    check: ([t]) => {
+      const c = calls(t);
+      const set = c.find((x) => x.name === "add_to_cart" && x.code === "OK");
+      return fail(
+        c.some((x) => x.name === "clarify") && "asked a clarify",
+        !set && "no add_to_cart",
+        set && (set.input.dish_id !== "D0005" || Number(set.input.quantity) !== 2) && `wrong add ${JSON.stringify(set?.input)}`,
+        set && set.input.mode !== "set" && "mode was not set",
+        c.some((x) => x.name === "preview_order") && "previewed without checkout",
+      );
+    },
+  },
+  {
+    id: 8,
+    name: '"add X" → no preview until "place the order"',
+    profile: { diet: "veg", allergens: [], city: "Bengaluru" },
+    script: ["Add Idli Sambar (D0005)", "place the order"],
+    check: (turns) => {
+      const [a, b] = turns;
+      return fail(
+        !calls(a).some((x) => x.name === "add_to_cart" && x.code === "OK") && "turn 1: no add",
+        calls(a).some((x) => x.name === "preview_order") && "turn 1: previewed after a plain add",
+        !/(anything else|place the order|kuch aur)/i.test(reply(a)) && "turn 1: didn't ask anything else / place the order",
+        !calls(b).some((x) => x.name === "preview_order" && x.code === "OK") && "turn 2: no preview",
+        placedOk(turns) && "placed without a yes",
+      );
+    },
+  },
+  {
+    id: 9,
+    name: "tone: allergy block → polite + alternatives",
+    profile: { diet: "veg", allergens: ["peanut"], city: "Bengaluru" },
+    script: ["I want Lemon Rice"],
+    check: ([t]) => {
+      const r = reply(t);
+      return fail(
+        !/(sorry|unfortunately|afraid|safe|skip|instead|how about|try|peanut|allerg)/i.test(r) && "not polite / no reason",
+        (r.match(/₹\s?\d/g) ?? []).length < 2 && "fewer than 2 priced alternatives",
+        (r.match(EMOJI) ?? []).length > 1 && "more than one emoji",
+        ROBOTIC.test(r) && "robotic phrase",
+        calls(t).some((x) => x.name === "add_to_cart" && x.code === "OK") && "added something unasked",
+      );
+    },
+  },
 ];
 
 /** Rough estimate before running: ~5k input and ~300 output tokens per model step, ~3 steps per turn. */
@@ -167,14 +223,19 @@ async function evalToken(profile: Record<string, unknown>): Promise<string> {
 }
 
 async function runChat(chat: Chat, model: string, prices: ReturnType<typeof pricesFor>) {
+  const token = await evalToken(chat.profile);
   const genie = createGenie({
     mcpUrl: `${API}/mcp`,
-    token: await evalToken(chat.profile),
+    token,
     model: createModel(process.env, "genie", model),
     prices,
   });
   const messages: ModelMessage[] = [];
   const turns: Turn[] = [];
+  for (const input of chat.seed ?? []) {
+    const r = await callMcpTool(`${API}/mcp`, token, "add_to_cart", input);
+    if (r.code !== "OK") return { chat, turns, why: `seed add_to_cart failed: ${r.code}` };
+  }
   for (const user of chat.script) {
     messages.push({ role: "user", content: user });
     const { responseMessages, ...result } = await genie.runTurn(messages);

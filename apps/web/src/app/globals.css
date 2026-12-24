@@ -1,6 +1,7 @@
 /* Hallmark · v2.0.0 · nav: edge-aligned wordmark + two actions · footer: none (app pages) · hero: words-led, left · posture: restrained · direction: custom within the Astryx neutral theme (by project rule: Astryx tokens only) · genre: modern-minimal · shape: words-led hero + rules + connect · signature: the live MCP URL a judge can paste · material: real (8 tools, 6 cities, live /mcp, demo) · absent (photos, metrics, quotes, logos) */
 /* critique: one action per screen; type and spacing come from the theme; no decoration the product cannot back up */
 /* Hallmark · waive 26b · every control is an Astryx Button, TextInput, RadioList or CheckboxList · Astryx ships the active and disabled states of each control in astryx.css, so this page file adds none */
+/* Hallmark · dropped onClick={() => onAnswer(NO_THANKS)} · the same button now sends NOT_NOW ("Not now"), the wording the owner asked for */
 
 /* Every colour and font below is an Astryx theme token; this file adds only page-level floor rules. */
 html,
@@ -35,4 +36,78 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Chat (/chat). The frame holds the message list and the docked composer; its height is the only page-level size. */
+.genie-chat-frame {
+  height: 72dvh;
+  min-height: 28rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-container);
+  background-color: var(--color-background-surface);
+  overflow: clip;
+}
+
+/* "Genie is thinking": three dots that pulse in opacity only. */
+.genie-dot {
+  width: var(--spacing-1-5);
+  height: var(--spacing-1-5);
+  border-radius: var(--radius-full);
+  background-color: var(--color-text-secondary);
+  animation: genie-pulse 1.2s var(--ease-standard) infinite;
+}
+.genie-dot:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.genie-dot:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes genie-pulse {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .genie-dot {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+/* The cart: a side panel on wide screens; on phones a bar under the chat that opens a bottom sheet. */
+.genie-cart-bar {
+  display: none;
+}
+@media (max-width: 60rem) {
+  .genie-page {
+    padding: var(--spacing-3);
+    gap: var(--spacing-3);
+  }
+  .genie-chat-frame {
+    height: calc(100dvh - 14rem);
+    min-height: 22rem;
+  }
+  .genie-cart-aside {
+    display: none;
+  }
+  .genie-cart-bar {
+    display: flex;
+    position: sticky;
+    bottom: 0;
+    background-color: var(--color-background-body);
+  }
+}
+
+/* The composer shows focus on its whole shell (it has a stable astryx class), not as a box around the bare input. */
+.astryx-chat-composer-input [role="textbox"]:focus-visible {
+  outline: none;
+}
+.astryx-chat-composer:has(.astryx-chat-composer-input [role="textbox"]:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-chat);
 }

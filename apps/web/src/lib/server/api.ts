@@ -13,7 +13,7 @@ export interface ApiError {
   message: string;
 }
 
-function apiBaseUrl(): string {
+export function apiBaseUrl(): string {
   const url = process.env.TWIGGY_API_URL?.trim();
   if (!url)
     throw new Error(
@@ -29,7 +29,7 @@ function apiBaseUrl(): string {
 export async function callApi<T = unknown>(
   path: string,
   init: {
-    method?: "GET" | "POST" | "PUT";
+    method?: "GET" | "POST" | "PUT" | "PATCH";
     body?: unknown;
     token?: string;
     clientIp?: string | null;

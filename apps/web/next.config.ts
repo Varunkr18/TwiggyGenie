@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
   // esbuild (API bundle), tsx and vitest all resolve them the same way.
   transpilePackages: ["@twiggy/shared", "@twiggy/agent"],
   poweredByHeader: false,
+  // Playwright uses its own build folder, so it can run beside a developer's `next dev` (one per folder).
+  distDir: process.env.NEXT_DIST_DIR || ".next",
 };
 
 export default nextConfig;

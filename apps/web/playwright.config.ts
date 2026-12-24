@@ -27,14 +27,16 @@ export default defineConfig({
       url: `http://localhost:${API_PORT}/health`,
       timeout: 120_000,
       reuseExistingServer: false,
-      env: { E2E_API_PORT: API_PORT, E2E_WEB_PORT: WEB_PORT },
+      // The mock model costs nothing, so the shared daily turn cap (60 a day on the test database) is lifted here.
+      env: { E2E_API_PORT: API_PORT, E2E_WEB_PORT: WEB_PORT, GENIE_DAILY_TURN_CAP: "100000" },
     },
     {
       command: `pnpm exec next dev --port ${WEB_PORT}`,
       url: `http://localhost:${WEB_PORT}`,
       timeout: 180_000,
       reuseExistingServer: false,
-      env: { TWIGGY_API_URL: `http://localhost:${API_PORT}` },
+      // GENIE_MOCK=1: the scripted mock model. Playwright and CI never call OpenAI.
+      env: { TWIGGY_API_URL: `http://localhost:${API_PORT}`, GENIE_MOCK: "1", OPENAI_API_KEY: "", NEXT_DIST_DIR: ".next-e2e" },
     },
   ],
 });

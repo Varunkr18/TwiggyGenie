@@ -44,8 +44,16 @@ function contentOf(step: MockStep): LanguageModelV4Content[] {
   return content;
 }
 
-/** A model that follows a script. `next` may be a list of steps (used in order) or a function. */
-export function scriptedModel(next: MockStep[] | ((call: MockCall) => MockStep)): LanguageModelV4 & {
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * A model that follows a script. `next` may be a list of steps (used in order) or a function. With delayMs, each
+ * call waits that long before its first part and streams text word by word with small gaps (UI tests).
+ */
+export function scriptedModel(
+  next: MockStep[] | ((call: MockCall) => MockStep),
+  delayMs = 0,
+): LanguageModelV4 & {
   calls: MockCall[];
 } {
   const queue = Array.isArray(next) ? [...next] : undefined;
@@ -69,6 +77,7 @@ export function scriptedModel(next: MockStep[] | ((call: MockCall) => MockStep))
     calls,
     async doGenerate(options) {
       const step = decide(options);
+      if (delayMs) await sleep(delayMs);
       return { content: contentOf(step), finishReason: finish(step), usage: USAGE, warnings: [] };
     },
     async doStream(options) {
@@ -84,11 +93,15 @@ export function scriptedModel(next: MockStep[] | ((call: MockCall) => MockStep))
         } else parts.push(c as LanguageModelV4StreamPart);
       }
       parts.push({ type: "finish", usage: USAGE, finishReason: finish(step) });
+      let i = 0;
       return {
         stream: new ReadableStream<LanguageModelV4StreamPart>({
-          start(controller) {
-            for (const p of parts) controller.enqueue(p);
-            controller.close();
+          async pull(controller) {
+            if (delayMs) await sleep(i === 0 ? delayMs : Math.max(1, Math.round(delayMs / 10)));
+            const p = parts[i];
+            i += 1;
+            if (p) controller.enqueue(p);
+            else controller.close();
           },
         }),
       };

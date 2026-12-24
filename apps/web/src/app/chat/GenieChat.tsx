@@ -1,0 +1,321 @@
+"use client";
+
+import { Avatar } from "@astryxdesign/core/Avatar";
+import { Banner } from "@astryxdesign/core/Banner";
+import {
+  ChatComposer,
+  ChatLayout,
+  ChatMessage,
+  ChatMessageBubble,
+  ChatMessageList,
+} from "@astryxdesign/core/Chat";
+import { HStack, StackItem, VStack } from "@astryxdesign/core/Layout";
+import { Markdown } from "@astryxdesign/core/Markdown";
+import { Heading, Text } from "@astryxdesign/core/Text";
+import { Token } from "@astryxdesign/core/Token";
+import { useChat } from "@ai-sdk/react";
+import { DefaultChatTransport } from "ai";
+import { useRouter } from "next/navigation";
+import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  CART_CHANGING_TOOLS,
+  type ChatNotice,
+  type GenieUIMessage,
+  QUICK_REPLIES,
+  type ToolEnd,
+} from "@/lib/chat-types";
+import { CartPanel } from "./CartPanel";
+import { DishCards } from "./DishCards";
+import { OrderPlacedCard } from "./OrderPlacedCard";
+import { PreviewCard } from "./PreviewCard";
+import { ToolTrace } from "./ToolTrace";
+import {
+  type DishCardData,
+  dishesOf,
+  formatMs,
+  type GeniePart,
+  isToolPart,
+  placedOf,
+  previewOf,
+  toolName,
+  type ToolPart,
+} from "./tool-parts";
+
+const page = { width: "100%", maxWidth: 1200, marginInline: "auto" } as const;
+
+/** One measured turn: from pressing send to the first visible word, tool card or question. */
+export interface BrowserTiming {
+  firstVisibleMs: number;
+  totalMs?: number;
+}
+declare global {
+  interface Window {
+    __genieTimings?: BrowserTiming[];
+  }
+}
+
+/** The profile the chat shows as chips and uses for the budget warning. */
+export interface ChatProfile {
+  city: string;
+  diet: string;
+  allergies: string[];
+  budget: number;
+}
+
+const NOTICE_STATUS: Record<ChatNotice["kind"], "info" | "warning" | "error"> = {
+  rate_limit: "warning",
+  daily_cap: "info",
+  resting: "info",
+  error: "error",
+};
+
+const hasVisiblePart = (m: GenieUIMessage) =>
+  m.parts.some(
+    (p) => (p.type === "text" && p.text.trim().length > 0) || isToolPart(p) || p.type === "data-notice",
+  );
+
+/** Timings and raw codes are for developers: shown only in dev with ?debug=1 (never on the server render). */
+const noSubscribe = () => () => {};
+function useDebugMode(): boolean {
+  return useSyncExternalStore(
+    noSubscribe,
+    () => process.env.NODE_ENV !== "production" && new URLSearchParams(window.location.search).get("debug") === "1",
+    () => false,
+  );
+}
+
+/** The browser clock, read when a message is sent (outside render). */
+const clock = () => performance.now();
+
+const genieAvatar = <Avatar name="Genie" size="sm" tooltip={false} />;
+
+/** "Genie is thinking" with three softly pulsing dots (still dots when motion is reduced). */
+function Thinking() {
+  return (
+    <HStack gap={2} vAlign="center" role="status" aria-label="Genie is thinking">
+      <Text color="secondary">Genie is thinking</Text>
+      <HStack gap={1} vAlign="center" className="genie-dots" aria-hidden>
+        <HStack className="genie-dot" />
+        <HStack className="genie-dot" />
+        <HStack className="genie-dot" />
+      </HStack>
+    </HStack>
+  );
+}
+
+export function GenieChat({ profile }: { profile: ChatProfile }) {
+  const router = useRouter();
+  const isDebug = useDebugMode();
+  const [input, setInput] = useState("");
+  const [cartKey, setCartKey] = useState(0);
+  const [timings, setTimings] = useState<Record<string, BrowserTiming>>({});
+  // Browser clock: when the current turn was sent, and whether its first visible part has been timed.
+  const sentAt = useRef<number | null>(null);
+  const turnStart = useRef<number | null>(null);
+
+  const { messages, sendMessage, status, stop, error } = useChat<GenieUIMessage>({
+    transport: useMemo(() => new DefaultChatTransport<GenieUIMessage>({ api: "/api/chat" }), []),
+    onData: (part) => {
+      // The cart panel refreshes the moment a cart change ends, not at the end of the turn.
+      if (part.type === "data-tool-end" && part.data.code === "OK" && CART_CHANGING_TOOLS.has(part.data.name))
+        setCartKey((k) => k + 1);
+    },
+    // The whole turn, on the same clock as the first visible word.
+    onFinish: ({ message }) => {
+      if (turnStart.current === null) return;
+      const totalMs = performance.now() - turnStart.current;
+      turnStart.current = null;
+      setTimings((t) => ({
+        ...t,
+        [message.id]: { firstVisibleMs: t[message.id]?.firstVisibleMs ?? totalMs, totalMs },
+      }));
+      const latest = window.__genieTimings?.at(-1);
+      if (latest && latest.totalMs === undefined) latest.totalMs = totalMs;
+    },
+    onError: (err) => {
+      if (/UNAUTHORIZED|session ended/i.test(err.message)) router.push("/login");
+    },
+  });
+  const isBusy = status === "submitted" || status === "streaming";
+  const last = messages.at(-1);
+
+  // Time to first visible word, measured in the browser (window.__genieTimings; shown only with ?debug=1).
+  useEffect(() => {
+    if (sentAt.current === null || !last || last.role !== "assistant" || !hasVisiblePart(last)) return;
+    const firstVisibleMs = performance.now() - sentAt.current;
+    sentAt.current = null;
+    const timing = { firstVisibleMs };
+    window.__genieTimings = [...(window.__genieTimings ?? []), timing];
+    setTimings((t) => ({ ...t, [last.id]: timing }));
+  }, [last]);
+
+  function send(text: string) {
+    const value = text.trim();
+    if (!value || isBusy) return;
+    sentAt.current = clock();
+    turnStart.current = sentAt.current;
+    setInput("");
+    void sendMessage({ text: value });
+  }
+
+  // Only the newest preview, while Genie waits for an answer, gets the buttons.
+  const activePreviewId = useMemo(() => {
+    if (isBusy || last?.role !== "assistant") return null;
+    let id: string | null = null;
+    for (const p of last.parts) {
+      if (!isToolPart(p)) continue;
+      const preview = previewOf(p);
+      if (preview) id = preview.confirmation_id;
+      if (placedOf(p)) id = null;
+    }
+    return id;
+  }, [isBusy, last]);
+
+  function renderAssistant(m: GenieUIMessage): ReactNode[] {
+    const ends = new Map<string, ToolEnd>();
+    for (const p of m.parts) if (p.type === "data-tool-end" && p.id) ends.set(p.id, p.data);
+
+    const tools = m.parts.filter((p): p is ToolPart => isToolPart(p) && toolName(p) !== "clarify");
+    const seen = new Set<string>();
+    const dishes: DishCardData[] = [];
+    for (const p of tools)
+      for (const d of dishesOf(p))
+        if (!seen.has(d.dish_id)) {
+          seen.add(d.dish_id);
+          dishes.push(d);
+        }
+
+    const out: ReactNode[] = [];
+    // 1. The trace of what Genie did, 2. its words, 3. the cards the steps produced.
+    if (tools.length) out.push(<ToolTrace key="trace" parts={tools} ends={ends} isDebug={isDebug} />);
+    m.parts.forEach((p: GeniePart, i) => {
+      if (p.type === "text" && p.text.trim())
+        out.push(
+          <ChatMessageBubble key={`text-${i}`}>
+            <Markdown isStreaming={status === "streaming" && m.id === last?.id}>{p.text}</Markdown>
+          </ChatMessageBubble>,
+        );
+      else if (isToolPart(p) && toolName(p) === "clarify") {
+        const question = (p.input as { question?: string } | undefined)?.question;
+        if (question)
+          out.push(
+            <ChatMessageBubble key={`clarify-${i}`}>
+              <Markdown>{question}</Markdown>
+            </ChatMessageBubble>,
+          );
+      } else if (p.type === "data-notice")
+        out.push(<Banner key={`notice-${i}`} status={NOTICE_STATUS[p.data.kind]} title={p.data.text} />);
+    });
+    if (dishes.length) out.push(<DishCards key="dishes" dishes={dishes} isDisabled={isBusy} onSend={send} />);
+    for (const p of tools) {
+      const preview = previewOf(p);
+      if (preview)
+        out.push(
+          <PreviewCard
+            key={`preview-${p.toolCallId}`}
+            preview={preview}
+            budget={profile.budget}
+            isActive={preview.confirmation_id === activePreviewId && m.id === last?.id}
+            onAnswer={send}
+          />,
+        );
+      const placed = placedOf(p);
+      if (placed)
+        out.push(<OrderPlacedCard key={`placed-${p.toolCallId}`} order={placed} isDisabled={isBusy} onSend={send} />);
+    }
+    return out;
+  }
+
+  function debugLine(m: GenieUIMessage): string | undefined {
+    if (!isDebug) return undefined;
+    const t = timings[m.id];
+    if (!t) return undefined;
+    return [`first word ${formatMs(t.firstVisibleMs)}`, t.totalMs !== undefined && `done in ${formatMs(t.totalMs)}`]
+      .filter(Boolean)
+      .join(", ");
+  }
+
+  const isThinking =
+    status === "submitted" || (status === "streaming" && last?.role === "assistant" && !hasVisiblePart(last));
+
+  const emptyState = (
+    <VStack gap={4} hAlign="start" paddingBlock={6} aria-label="Start a chat">
+      <HStack gap={3} vAlign="center">
+        <Avatar name="Genie" size="lg" tooltip={false} />
+        <VStack gap={0.5}>
+          <Heading level={2}>Hi! What are you craving today?</Heading>
+          <Text color="secondary">Tell me a dish, a mood or a budget, and I&apos;ll find something that fits.</Text>
+        </VStack>
+      </HStack>
+      <HStack gap={2} wrap="wrap" aria-label="Quick replies">
+        {QUICK_REPLIES.map((q) => (
+          <Token key={q} label={q} size="lg" onClick={() => send(q)} isDisabled={isBusy} />
+        ))}
+      </HStack>
+    </VStack>
+  );
+
+  return (
+    <HStack as="main" gap={6} padding={6} wrap="wrap" vAlign="start" style={page} className="genie-page">
+      <StackItem size="fill" style={{ flex: "2 1 30rem", minWidth: 0 }}>
+        <VStack as="section" gap={3} hAlign="stretch" aria-label="Chat with Genie">
+          <VStack gap={2}>
+            <Heading level={1}>Chat with Genie</Heading>
+            <HStack gap={1.5} wrap="wrap" aria-label="Your profile">
+              <Token size="sm" label={profile.city} />
+              <Token size="sm" color={profile.diet === "Vegetarian" || profile.diet === "Jain" ? "green" : "default"} label={profile.diet} />
+              {profile.allergies.map((a) => (
+                <Token key={a} size="sm" color="red" label={`No ${a.toLowerCase()}`} />
+              ))}
+              <Token size="sm" label={`Budget ₹${profile.budget}`} />
+            </HStack>
+          </VStack>
+          <VStack className="genie-chat-frame" hAlign="stretch">
+            <ChatLayout
+              density="balanced"
+              style={{ height: "100%" }}
+              composer={
+                <ChatComposer
+                  value={input}
+                  onChange={setInput}
+                  onSubmit={send}
+                  onStop={stop}
+                  isStopShown={isBusy}
+                  placeholder="Ask Genie for a dish, a mood or a budget"
+                  status={error ? { type: "error", message: "Genie could not answer. Please try again." } : undefined}
+                />
+              }
+              emptyState={emptyState}
+            >
+              {messages.length > 0 && (
+                <ChatMessageList isStreaming={status === "streaming"} gap={4}>
+                  {messages.map((m) =>
+                    m.role === "user" ? (
+                      <ChatMessage key={m.id} sender="user">
+                        <ChatMessageBubble>{m.parts.map((p) => (p.type === "text" ? p.text : "")).join("")}</ChatMessageBubble>
+                      </ChatMessage>
+                    ) : !hasVisiblePart(m) ? null : (
+                      <ChatMessage key={m.id} sender="assistant" name="Genie" avatar={genieAvatar} metadata={debugLine(m)}>
+                        <VStack gap={2} hAlign="stretch" width="100%">
+                          {renderAssistant(m)}
+                        </VStack>
+                      </ChatMessage>
+                    ),
+                  )}
+                  {isThinking && (
+                    <ChatMessage sender="assistant" name="Genie" avatar={genieAvatar}>
+                      <Thinking />
+                    </ChatMessage>
+                  )}
+                </ChatMessageList>
+              )}
+            </ChatLayout>
+          </VStack>
+        </VStack>
+      </StackItem>
+      <StackItem style={{ flex: "1 1 18rem", minWidth: 0 }} className="genie-cart-column">
+        <CartPanel refreshKey={cartKey} />
+      </StackItem>
+    </HStack>
+  );
+}

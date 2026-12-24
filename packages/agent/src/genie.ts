@@ -79,6 +79,8 @@ export interface GenieOptions {
   historyTurns?: number;
   /** USD per 1M tokens, for the per-turn cost record. */
   prices?: Prices;
+  /** Called when each tool call ends (or is blocked), with the AI SDK's tool call id: the web streams it to the card. */
+  onToolEnd?: (record: ToolCallRecord) => void;
   /** Called with every raw tool result (logging, bake-offs). */
   onToolResult?: (name: string, input: Record<string, unknown>, result: unknown) => void;
   /** The API base for the cart pre-fetch over REST. Default: mcpUrl without "/mcp". */
@@ -89,6 +91,8 @@ export interface GenieOptions {
 
 /** One tool call as shown to the user and logged for evals. */
 export interface ToolCallRecord {
+  /** The AI SDK tool call id (matches the tool part in the UI message). */
+  id?: string;
   name: string;
   input: Record<string, unknown>;
   /** "OK", an API error code, or GATE_BLOCKED. */
@@ -158,6 +162,11 @@ async function openMcp(url: string, token: string): Promise<McpConnection> {
     callTool: (name, args) => client.callTool({ name, arguments: args }),
     close: () => client.close(),
   };
+}
+
+/** One MCP tool call with a pooled client (scripts use it to set up state; closeAllMcpClients closes it). */
+export async function callMcpTool(url: string, token: string, name: string, args: Record<string, unknown>) {
+  return readToolOutput(await (await pooledMcp(url, token)).callTool(name, args));
 }
 
 /** A pooled client for this url + token, closed after CLIENT_IDLE_MS without use. */
@@ -284,8 +293,21 @@ function compactTurn(msgs: readonly ModelMessage[]): ModelMessage[] {
   return out;
 }
 
-/** Earlier turns are sent without reasoning parts: they are not needed again and cost tokens. */
+/**
+ * Earlier turns are sent without reasoning parts (not needed again, they cost tokens), and an MCP result that came
+ * back from the UI as JSON (the whole CallToolResult) is reduced to its text, like a fresh result.
+ */
 function withoutReasoning(m: ModelMessage): ModelMessage {
+  if (m.role === "tool")
+    return {
+      ...m,
+      content: m.content.map((p) => {
+        if (p.type !== "tool-result" || p.output.type !== "json") return p;
+        const value = p.output.value as { content?: unknown } | null;
+        if (!value || !Array.isArray(value.content)) return p;
+        return { ...p, output: { type: "text" as const, value: resultText(value) } };
+      }),
+    };
   if (m.role !== "assistant" || typeof m.content === "string") return m;
   return { ...m, content: m.content.filter((p) => p.type !== "reasoning") };
 }
@@ -319,7 +341,7 @@ export function friendlyError(err: unknown): { error: "QUOTA" | "ERROR"; reply: 
 export type TurnSummary = Omit<TurnResult, "reply" | "responseMessages">;
 
 /** Connects (pooled), reads the tool list (cached) and the cart, and builds the gated tools and call settings. */
-async function prepareTurn(opts: GenieOptions, messages: ModelMessage[], started: number) {
+async function prepareTurn(opts: GenieOptions, messages: ModelMessage[], started: number, ready?: Promise<unknown>) {
   const now = opts.now ?? (() => new Date());
   const timings: TurnTimings = {
     connectMs: 0,
@@ -331,6 +353,10 @@ async function prepareTurn(opts: GenieOptions, messages: ModelMessage[], started
     totalMs: 0,
   };
   const toolLog: ToolCallRecord[] = [];
+  const log = (record: ToolCallRecord) => {
+    toolLog.push(record);
+    opts.onToolEnd?.(record);
+  };
   const thisTurn: ToolEvent[] = [];
   let clarifyQuestion: string | undefined;
 
@@ -365,9 +391,11 @@ async function prepareTurn(opts: GenieOptions, messages: ModelMessage[], started
   const prefetch = opts.connect
     ? connP.then((c) => c.callTool("view_cart", {})).then((r) => readToolOutput(r).data ?? null)
     : fetchCart(opts.apiUrl ?? apiBaseOf(opts.mcpUrl), opts.token);
+  // `ready` (the web's turn reservation) runs alongside; the model is not called until it resolves.
   const [defs, cart] = await Promise.all([
     timed(defsPromise, (ms) => (timings.listToolsMs = ms)),
     timed(prefetch, (ms) => (timings.prefetchMs = ms)),
+    ready,
   ]);
 
   // Server tools in a fixed order, then clarify: a stable prefix for prompt caching.
@@ -377,13 +405,13 @@ async function prepareTurn(opts: GenieOptions, messages: ModelMessage[], started
     tools[name] = tool({
       description: GENIE_TOOL_DESCRIPTIONS[name] ?? def.description ?? name,
       inputSchema: jsonSchema<Record<string, unknown>>(def.inputSchema as JSONSchema7),
-      execute: async (input) => {
+      execute: async (input, { toolCallId }) => {
         const args = (input ?? {}) as Record<string, unknown>;
         const callStarted = performance.now();
         if (name === "place_order") {
           const decision = decidePlaceOrder(state, thisTurn, args);
           if (!decision.allow) {
-            toolLog.push({ name, input: args, code: GATE_BLOCKED, ms: 0, blocked: true, summary: decision.reason });
+            log({ id: toolCallId, name, input: args, code: GATE_BLOCKED, ms: 0, blocked: true, summary: decision.reason });
             thisTurn.push({ tool: name, input: args, code: GATE_BLOCKED });
             return blockedResult(decision.reason);
           }
@@ -402,7 +430,8 @@ async function prepareTurn(opts: GenieOptions, messages: ModelMessage[], started
         const read = readToolOutput(result);
         Object.assign(event, read);
         opts.onToolResult?.(name, args, result);
-        toolLog.push({
+        log({
+          id: toolCallId,
           name,
           input: args,
           code: read.code,
@@ -419,9 +448,9 @@ async function prepareTurn(opts: GenieOptions, messages: ModelMessage[], started
   tools.clarify = tool({
     description: "Ask ONE short question when the request is too vague or refers to something missing. Ends your turn.",
     inputSchema: z.object({ question: z.string().min(1).max(300) }),
-    execute: async ({ question }) => {
+    execute: async ({ question }, { toolCallId }) => {
       clarifyQuestion = question;
-      toolLog.push({ name: "clarify", input: { question }, code: "OK", ms: 0, blocked: false });
+      log({ id: toolCallId, name: "clarify", input: { question }, code: "OK", ms: 0, blocked: false });
       thisTurn.push({ tool: "clarify", input: { question }, code: "OK" });
       return { asked: true };
     },
@@ -483,13 +512,21 @@ export interface StreamedTurn {
 export interface Genie {
   /** Headless: runs the whole turn and returns the reply, tool calls, usage and timings. Never throws. */
   runTurn(messages: ModelMessage[]): Promise<TurnResult>;
-  /** Web: streams the turn. Throws only if the turn can't start (MCP down); model errors arrive in the stream. */
-  streamTurn(messages: ModelMessage[]): Promise<StreamedTurn>;
+  /**
+   * Web: streams the turn. Throws only if the turn can't start (MCP down, or `ready` rejects); model errors
+   * arrive in the stream. `ready` (e.g. the rate-limit reservation) runs in parallel with the turn's setup, and
+   * the model is called only after it resolves.
+   */
+  streamTurn(messages: ModelMessage[], options?: { ready?: Promise<unknown> }): Promise<StreamedTurn>;
 }
 
 export function createGenie(opts: GenieOptions): Genie {
-  async function streamTurn(messages: ModelMessage[], started = performance.now()): Promise<StreamedTurn> {
-    const turn = await prepareTurn(opts, messages, started);
+  async function streamTurn(
+    messages: ModelMessage[],
+    started = performance.now(),
+    ready?: Promise<unknown>,
+  ): Promise<StreamedTurn> {
+    const turn = await prepareTurn(opts, messages, started, ready);
     let resolve!: (s: TurnSummary) => void;
     const done = new Promise<TurnSummary>((r) => (resolve = r));
     let failure: unknown;
@@ -553,6 +590,6 @@ export function createGenie(opts: GenieOptions): Genie {
         responseMessages: (await turn.stream.responseMessages) as ModelMessage[],
       };
     },
-    streamTurn: (messages) => streamTurn(messages),
+    streamTurn: (messages, options) => streamTurn(messages, performance.now(), options?.ready),
   };
 }

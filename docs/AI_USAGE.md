@@ -81,3 +81,24 @@ One short entry per milestone, from M8 on.
   model against the local API on the test database, 6/6 after one prompt and one gate fix. The real-model runs
   caught two AI mistakes: the gate refused a valid second yes when Genie asked the re-confirmation in words, and a
   sanity check missed "couldn’t" with a curly apostrophe. OpenAI spend so far: $0.0194.
+- **M9 part 2 + 3 (2026-12-24), /chat UI and tests.** AI generated: `/api/chat` (UI message stream, turn
+  reservation in parallel with Genie's setup, usage recorded after the response), `/api/cart`, the chat page with
+  Astryx Chat components (streamed text, tool cards with spinners, preview card with "Yes, place it" / "No", live
+  cart panel, friendly limit/resting banners, browser time-to-first-word), the GENIE_MOCK script model, the
+  Playwright chat flow, and `scripts/genie-chat.ts`. Developer decided: the UI scope and GENIE_MOCK for Playwright
+  and CI. Verified: `pnpm check` (agent 113, API 661, shared 86), Playwright 9/9 on the mock model, `astryx doctor`
+  0 failures, a browser check with screenshots. The browser check caught a hidden composer and agent-facing cart
+  warnings shown to people; both were fixed. No OpenAI calls in this part (spend still $0.0194).
+- **M9 finish (2026-12-24), behaviour fixes, Genie's character and chat polish.** AI generated: a fixed per-turn
+  cart hint ("Cart has one item: …") so "make it two" needs no question; preview only on checkout ("place the
+  order", "that's all", "bas") or an explicit "order X"; short order ids (#3A3289); a short CHARACTER block and
+  style examples in the system prompt (safety and gate rules unchanged); sanity chats 7-9; the redesigned /chat
+  (Genie avatar and bubbles, greeting with four quick replies, dish cards with the veg/non-veg/egg mark, spice
+  meter and Add buttons that send a chat message, a "How Genie did this" step trace with friendly labels, preview
+  and order-placed cards, a cart bottom sheet on phones, timings and result codes only with ?debug=1); the matching
+  mock script and Playwright tests. Developer decided: the behaviour, tone and UI scope, the PLAN §12 wording
+  (preview still always before any order) and the 9-chat run. Verified: `pnpm check` (agent 127, API 661, shared
+  86); 9/9 sanity chats with gpt-6-luna ($0.0064); Playwright on the mock model with screenshots at 1280 and 390;
+  Hallmark sloplint 0 FAIL; `astryx doctor` 0 failures. The browser check caught a dish grid squeezed to one column
+  and a square focus box on the composer; both were fixed. The egg mark uses the theme's orange because its yellow
+  is under 3:1 contrast on white. OpenAI spend so far: $0.0258.

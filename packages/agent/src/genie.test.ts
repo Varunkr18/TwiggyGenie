@@ -282,6 +282,30 @@ describe("latency features", () => {
     expect(results[0]!.steps).toBe(2);
   });
 
+  it("streamTurn's `ready` (the turn reservation) runs alongside setup; the model waits for it", async () => {
+    const mcp = fakeMcp();
+    const model = scriptedModel([say("hi")]);
+    const genie = createGenie({ mcpUrl: "x", token: "t", model, connect: async () => mcp.conn });
+    let release!: () => void;
+    const ready = new Promise<void>((r) => (release = r));
+    const pending = genie.streamTurn([{ role: "user", content: "hi" }], { ready });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(model.calls).toHaveLength(0);
+    release();
+    const turn = await pending;
+    expect(await turn.stream.text).toBe("hi");
+    expect(model.calls).toHaveLength(1);
+  });
+
+  it("a rejected `ready` (over a chat limit) stops the turn before any model call", async () => {
+    const mcp = fakeMcp();
+    const model = scriptedModel([say("hi")]);
+    const genie = createGenie({ mcpUrl: "x", token: "t", model, connect: async () => mcp.conn });
+    const ready = Promise.reject(new Error("RATE_LIMITED"));
+    await expect(genie.streamTurn([{ role: "user", content: "hi" }], { ready })).rejects.toThrow("RATE_LIMITED");
+    expect(model.calls).toHaveLength(0);
+  });
+
   it("records a timing breakdown: pre-fetch, each model call, first text", async () => {
     const { results } = await chat([call("view_cart"), say("Your cart is empty.")], ["cart?"]);
     const t = results[0]!.timings;
@@ -330,6 +354,27 @@ describe("windowMessages", () => {
       { role: "user", content: "u2" },
     ];
     expect(windowMessages(all, 3)[1]).toEqual({ role: "assistant", content: [{ type: "text", text: "a1" }] });
+  });
+
+  it("an MCP result stored as JSON (from the UI) is sent as its text only", () => {
+    const all: ModelMessage[] = [
+      { role: "user", content: "u1" },
+      { role: "assistant", content: [{ type: "tool-call", toolCallId: "x", toolName: "view_cart", input: {} }] },
+      {
+        role: "tool",
+        content: [
+          {
+            type: "tool-result",
+            toolCallId: "x",
+            toolName: "view_cart",
+            output: { type: "json", value: { content: [{ type: "text", text: "Cart\n{}" }], structuredContent: {} } },
+          },
+        ],
+      },
+      { role: "user", content: "u2" },
+    ];
+    const tool = windowMessages(all, 3).find((m) => m.role === "tool")!;
+    expect((tool.content as { output: unknown }[])[0]!.output).toEqual({ type: "text", value: "Cart\n{}" });
   });
 
   it("never starts with an orphan tool result", () => {

@@ -4,7 +4,7 @@
 //   - per day, all users together: at most `dailyTurnCap` turns (GENIE_DAILY_TURN_CAP, default 60), the day
 //     starting at midnight India time. This protects the OpenAI credit.
 // PATCH /turns/:id records the turn's usage (tokens, estimated cost) for the logged-in user's own turn only.
-import { and, count, eq, gte, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { Router } from "express";
 import { z } from "zod";
 import { type AuthDeps, currentUser, requireUser } from "../auth/require-user.js";
@@ -63,20 +63,24 @@ export function genieRouter(
     const outcome = await deps.getDb().transaction(async (tx) => {
       // One reservation at a time across all instances, so two parallel turns can't both take the last slot.
       await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('genie_turns'))`);
-      const [[mine], [all]] = await Promise.all([
-        tx
-          .select({ n: count() })
-          .from(genieTurns)
-          .where(and(eq(genieTurns.userId, user.id), gte(genieTurns.createdAt, since))),
-        tx.select({ n: count() }).from(genieTurns).where(gte(genieTurns.createdAt, dayStart)),
-      ]);
-      if ((all?.n ?? 0) >= limits.dailyTurnCap) return "DAILY" as const;
-      if ((mine?.n ?? 0) >= limits.userLimit) return "USER" as const;
-      const [row] = await tx
-        .insert(genieTurns)
-        .values({ userId: user.id, createdAt: now })
-        .returning({ id: genieTurns.id });
-      return { id: row!.id, used: (mine?.n ?? 0) + 1 };
+      // Counts and the conditional insert in ONE statement (fewer round trips on the chat's critical path).
+      // It runs after the lock, so under READ COMMITTED its snapshot sees every turn reserved before it.
+      const result = await tx.execute<{ mine: number; all_n: number; id: string | null }>(sql`
+        WITH mine AS (
+          SELECT count(*)::int AS n FROM ${genieTurns}
+          WHERE ${genieTurns.userId} = ${user.id} AND ${genieTurns.createdAt} >= ${since.toISOString()}
+        ), all_turns AS (
+          SELECT count(*)::int AS n FROM ${genieTurns} WHERE ${genieTurns.createdAt} >= ${dayStart.toISOString()}
+        ), ins AS (
+          INSERT INTO ${genieTurns} (user_id, created_at)
+          SELECT ${user.id}, ${now.toISOString()}
+          WHERE (SELECT n FROM all_turns) < ${limits.dailyTurnCap} AND (SELECT n FROM mine) < ${limits.userLimit}
+          RETURNING id
+        )
+        SELECT (SELECT n FROM mine) AS mine, (SELECT n FROM all_turns) AS all_n, (SELECT id FROM ins) AS id`);
+      const row = result.rows[0]!;
+      if (row.id) return { id: row.id, used: row.mine + 1 };
+      return row.all_n >= limits.dailyTurnCap ? ("DAILY" as const) : ("USER" as const);
     });
 
     if (outcome === "DAILY")

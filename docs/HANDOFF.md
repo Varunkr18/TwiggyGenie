@@ -1,18 +1,16 @@
 # Handoff
 
-**Date:** 2026-12-24 · **Doing:** M9 Genie agent + chat. Part 0 + Part 1 committed (checkpoint).
-· **Next:** Part 2 (/chat UI, streaming + tool cards). Latency pass done: 6/6 pass, warm first word ~1 s.
+**Date:** 2026-12-24 · **Done:** M9 (Genie agent and chat), committed. · **Next:** M10 per docs/PLAN.md §15.
 
 ## Verified state
-- `pnpm check` green (agent 106, api 661, shared 86); web e2e 3/3; Turbopack bundles @twiggy/shared and @twiggy/agent.
-- Workspace packages import with explicit `.ts` paths (`allowImportingTsExtensions`).
-- packages/agent: createGenie, gate, mock model, OpenAI-only. Cached tool list, pooled MCP clients, REST cart pre-fetch,
-  reasoning none, parallel tools, per-turn timings. `scripts/genie-sanity.ts --yes [--warm]`.
-- API: FORBIDDEN for demo profile PUT; /api/genie/turns (20 per 10 min per user, GENIE_DAILY_TURN_CAP 60).
-- Migration 0002_genie_turns: test DB only. Main needs it before the next deploy.
+- `pnpm check` green (agent 127, api 661, shared 86); Playwright 12/12 with GENIE_MOCK=1; sloplint 0 FAIL; `astryx doctor` 0 fails.
+- 9/9 sanity chats on gpt-6-luna: "make it two" sets qty with one item, preview only on checkout, polite blocks.
+- /chat: quick replies, dish cards with Add (sends a chat message), step trace, preview/placed cards, phone bottom sheet. Timings and codes only with `?debug=1`.
 
-## Blockers
-None. Key fixed; model id gpt-6-luna confirmed via /v1/models.
+## Decisions
+- PLAN §12: preview on checkout or "order X", still always before placing.
+- Playwright uses `.next-e2e` (runs beside a dev server) and lifts the global 60/day turn cap (mock model, no cost).
+- Migration 0002_genie_turns: test DB only. Main needs it before deploy.
 
 ## OpenAI spend (running total)
-$0.0194 (M9: sanity $0.0103, latency pass $0.0091). Budget $5.
+$0.0258 (M9 finish sanity $0.0064). Budget $5.
