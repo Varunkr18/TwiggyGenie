@@ -53,3 +53,9 @@ mcp-smoke 15/15 PASS. Warm tool latency 119–369 ms (place_order 142–220 ms).
   maxDuration 300, EventSource reconnects.
 - Main DB: migrations 0000–0002 applied; db:seed-demo created the 3 demo accounts (Asha, Rohan, Imran) with 9 past
   delivered orders.
+
+## M10c (2026-12-24): rollback and promote
+- Roll back the web app: `vercel rollback <previous dpl id> --yes` with the twiggy-web VERCEL_ORG_ID/VERCEL_PROJECT_ID.
+- After a rollback Vercel stops moving the production domain to new deployments: `vercel deploy --prod` builds but
+  does not serve. Run `vercel promote <new deployment url> --yes`, then check with `vercel inspect twiggy-genie-chat.vercel.app`.
+- `.vercelignore` keeps `data/images` (raw photos) and local `.next-*` builds out of uploads.
