@@ -83,6 +83,17 @@ On Windows (PowerShell), create the env file with:
 Copy-Item .env.example .env
 ```
 
+### Food photos
+
+The web app's dish, cuisine and hero photos are in `apps/web/public/food/` and `apps/web/public/home/` as WebP.
+The project owner supplied them; they appear to be AI-generated, and their source and licence are still to be
+confirmed (see `apps/web/public/food/CREDITS.md`). The raw files go in `data/images/` (gitignored); rebuild the
+WebP files with `node scripts/optimize-images.mjs`.
+
+Coverage: all 46 dataset dishes have a photo (Mysore Masala Dosa reuses the Masala Dosa photo), plus one photo
+per cuisine (8). A dish name with a size word ("Gulab Jamun (Large)") uses the base dish's photo. A dish without
+a photo falls back to its cuisine's photo, then to a placeholder.
+
 ### Agent skills
 
 `project-memory` is committed in `.claude/skills/` and `.agents/skills/`. The third-party skills are
