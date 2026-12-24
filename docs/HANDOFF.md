@@ -1,17 +1,18 @@
 # Handoff
 
-**Date:** 2026-12-25 · **Done:** guest_kind split into expand/contract; delete-test-account --force rule. Not deployed. · **Next:** prod rollout (needs the user's go).
+**Date:** 2026-12-25 · **Done:** guest_kind rollout live (expand/contract). · **Next:** M11 evals.
 
-## Live (unchanged)
-API dpl_G1TgjgSYzxQwqTiipXxzS2gy1hRq; web dpl_9YeYCCCrXrBZosuNmcFY49m7Cfk4. Prod DB at 0002.
+## Live
+- API dpl_26MUZRkzX8fnAkZtYw6iF4EV8QqW (9e76e79), alias verified with vercel inspect. Rollback target: dpl_G1TgjgSYzxQwqTiipXxzS2gy1hRq.
+- Web dpl_9YeYCCCrXrBZosuNmcFY49m7Cfk4, unchanged (no web code change).
+- Prod DB: 0000–0004. users.guest_kind eval|demo with strict CHECK; 28 old guests backfilled → demo.
 
-## Why split
-Deployed API inserts guests without guest_kind; a strict CHECK rejects them (verified on test).
-- 0003: nullable guest_kind + backfill → demo. 0004: re-backfill NULLs + strict CHECK.
-- `db:migrate -- --to=<tag>` stops after one migration. Rehearsed on the test branch.
+## Smoke (prod)
+After deploy: health 200, eval token 200 (kind eval), demo 201 (kind demo), mcp-smoke 15/15. After 0004: eval 200, demo 201. Smoke demo guests deleted.
 
-## Rollout order
-`db:migrate -- --to=0003_guest_kind` (prod) → deploy API → smoke (demo guest, eval token, mcp-smoke 15/15) → `db:migrate` (0004) → re-check demo + eval token. Web unchanged: no web deploy. Delete smoke guests.
+## Open
+2 eval guests (smoke) with no turns: `cleanup-eval-users.ts --confirm-prod` after 24 h.
+Eval cost rule: cleanup needs `--report=evals/results-vN.json` for eval guests with genie_turns.
 
 ## Checks
 `pnpm check` green (api 713, agent 163, shared 101); Playwright prod build 34/34.

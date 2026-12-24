@@ -59,3 +59,8 @@ mcp-smoke 15/15 PASS. Warm tool latency 119–369 ms (place_order 142–220 ms).
 - After a rollback Vercel stops moving the production domain to new deployments: `vercel deploy --prod` builds but
   does not serve. Run `vercel promote <new deployment url> --yes`, then check with `vercel inspect twiggy-genie-chat.vercel.app`.
 - `.vercelignore` keeps `data/images` (raw photos) and local `.next-*` builds out of uploads.
+
+## guest_kind rollout (2026-12-25): expand/contract
+- A strict CHECK breaks the API deployed before it. Order: `db:migrate -- --to=<expand tag>` → deploy API →
+  `vercel inspect twiggy-api.vercel.app` shows the new id → smoke → `db:migrate` (contract).
+- API dpl_26MUZRkzX8fnAkZtYw6iF4EV8QqW; the alias moved without a promote. Git push does not deploy.
