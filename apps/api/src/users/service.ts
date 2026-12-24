@@ -2,7 +2,7 @@
 import type { City, Diet, ProfileInput, ProfilePatch } from "@twiggy/shared";
 import { eq } from "drizzle-orm";
 import type { Db } from "../db/index.js";
-import { cities, profiles, users } from "../db/schema.js";
+import { cities, type GuestKind, profiles, users } from "../db/schema.js";
 
 /** A profile as the API returns it. */
 export interface Profile {
@@ -104,7 +104,8 @@ export interface NewUser {
   email: string | null;
   passwordHash: string | null;
   name: string | null;
-  isEvalUser: boolean;
+  /** eval (POST /api/eval/token) or demo (POST /api/demo/guest) guest; null for a real account. Sets is_eval_user. */
+  guestKind: GuestKind | null;
   profile: ProfileInput;
 }
 
@@ -124,7 +125,8 @@ export async function createUserWithProfile(
         email: input.email,
         passwordHash: input.passwordHash,
         name: input.name,
-        isEvalUser: input.isEvalUser,
+        isEvalUser: input.guestKind !== null,
+        guestKind: input.guestKind,
       })
       .onConflictDoNothing({ target: users.email })
       .returning({ id: users.id });

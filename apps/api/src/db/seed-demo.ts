@@ -76,7 +76,7 @@ export async function seedDemoUsers(
       email: account.email,
       passwordHash: hash,
       name: account.name,
-      isEvalUser: false,
+      guestKind: null,
       profile: account.profile,
     });
     if (user) created += 1;

@@ -54,7 +54,7 @@ export function authRouter(
       email: email.data,
       passwordHash: await deps.passwords.hash(body.password as string),
       name: name.data,
-      isEvalUser: false,
+      guestKind: null,
       profile: profile.value,
     });
     if (!user)

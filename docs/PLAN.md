@@ -169,7 +169,8 @@ Known traps (we checked the data):
 ------------------------------------------------------------------
 ## 6. Data model (Postgres tables)
 ------------------------------------------------------------------
-- users: id uuid, email unique (null for eval users), password_hash, name, is_eval_user, created_at.
+- users: id uuid, email unique (null for eval users), password_hash, name, is_eval_user,
+  guest_kind (eval = /api/eval/token, demo = /api/demo/guest; null for real accounts), created_at.
 - profiles: user_id (PK, FK), address_text, lat, lng, city, diet (veg|jain|eggetarian|nonveg),
   allergens text[], budget int (₹).
 - restaurants: id text (R001…) + every dataset field.
@@ -510,7 +511,9 @@ System prompt outline:
 - Task success = all expect checks pass. Violation = any diet, allergen, budget or confirmation break (target 0).
 - Report: success %, violations, average tool calls, p50/p95 latency, cost
   (tokens × GENIE_PRICE_*_PER_M / EVAL_USER_PRICE_*_PER_M from env).
-- Save evals/results-vN.json and print a markdown table for the README.
+- Save evals/results-vN.json and print a markdown table for the README. The file keeps generated_at,
+  totals (turns, cost_usd, tokens) and user_ids. Cleanup never deletes cost/turn records first:
+  cleanup-eval-users keeps eval guests with genie_turns until --report=evals/results-vN.json lists them.
 - Plus 8 extra Hinglish intents in evals/extra_intents.json.
 - EVALS.md logs every run: v1 score, real failures, what we changed, v2 score. Keep it honest.
 

@@ -36,7 +36,7 @@ export function commerceHarness() {
         email: null,
         passwordHash: null,
         name: null,
-        isEvalUser: true,
+        guestKind: "eval",
         profile: {
           city: "Bengaluru",
           diet: "nonveg",

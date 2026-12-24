@@ -52,6 +52,7 @@ describe("POST /api/eval/token", () => {
     });
     expect(row).toMatchObject({
       isEvalUser: true,
+      guestKind: "eval",
       email: null,
       passwordHash: null,
     });

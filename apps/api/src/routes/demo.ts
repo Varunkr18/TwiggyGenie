@@ -1,5 +1,5 @@
 // POST /api/demo/guest: the web app's "Try the demo" guest. Like /api/eval/token (a fresh user at the city centre,
-// flagged is_eval_user so cleanup covers it) plus 3 past DELIVERED orders, so "your usual" shows at once.
+// flagged is_eval_user with guest_kind demo, so cleanup covers it) plus 3 past DELIVERED orders, so "your usual" shows at once.
 // Only the Twiggy web server may call it (X-Twiggy-Internal-Key = INTERNAL_API_KEY). /api/eval/token is unchanged:
 // judges' users never get made-up history.
 import { normalizeProfileInput } from "@twiggy/shared";
@@ -31,7 +31,7 @@ export function demoRouter(
       email: null,
       passwordHash: null,
       name: null,
-      isEvalUser: true,
+      guestKind: "demo",
       profile: { diet, allergens, city, budget },
     });
     if (!user) throw new Error("demo guest insert returned no row");

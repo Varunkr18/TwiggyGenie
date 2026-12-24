@@ -94,15 +94,30 @@ export const dishes = pgTable(
   ],
 );
 
-export const users = pgTable("users", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  /** Null for eval users. */
-  email: text("email").unique("users_email_unique"),
-  passwordHash: text("password_hash"),
-  name: text("name"),
-  isEvalUser: boolean("is_eval_user").notNull().default(false),
-  createdAt: createdAt(),
-});
+/** Which route made a guest (is_eval_user): POST /api/eval/token → eval, POST /api/demo/guest → demo. */
+export const GUEST_KINDS = ["eval", "demo"] as const;
+export type GuestKind = (typeof GUEST_KINDS)[number];
+
+export const users = pgTable(
+  "users",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Null for eval users. */
+    email: text("email").unique("users_email_unique"),
+    passwordHash: text("password_hash"),
+    name: text("name"),
+    isEvalUser: boolean("is_eval_user").notNull().default(false),
+    /** Set exactly when is_eval_user. Cleanup keeps eval users' genie_turns until an eval report covers them. */
+    guestKind: text("guest_kind", { enum: GUEST_KINDS }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check(
+      "users_guest_kind_matches",
+      sql`(${t.isEvalUser} AND ${t.guestKind} IS NOT NULL AND ${t.guestKind} IN ('eval', 'demo')) OR (NOT ${t.isEvalUser} AND ${t.guestKind} IS NULL)`,
+    ),
+  ],
+);
 
 export const profiles = pgTable(
   "profiles",

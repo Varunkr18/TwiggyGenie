@@ -27,7 +27,7 @@ export function evalRouter(deps: AuthDeps): Router {
         email: null,
         passwordHash: null,
         name: null,
-        isEvalUser: true,
+        guestKind: "eval",
         profile: { diet, allergens, city, budget },
       });
       if (!user) throw new Error("eval user insert returned no row");

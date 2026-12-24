@@ -113,7 +113,10 @@ describe("POST /api/demo/guest", () => {
       .send({ diet: "veg", allergens: ["peanut"], city: "Bengaluru", budget: 500 });
     expect(res.status).toBe(201);
     expect(Object.keys(res.body)).toEqual(["token"]);
-    const token = t.track(res.body.token) && (res.body.token as string);
+    const token = res.body.token as string;
+    const id = t.track(token);
+    const row = await t.db.query.users.findFirst({ where: (u, { eq }) => eq(u.id, id) });
+    expect(row).toMatchObject({ isEvalUser: true, guestKind: "demo", email: null });
     const list = await request(t.app).get("/api/orders").set(auth(token));
     expect(list.body.orders.length).toBeGreaterThanOrEqual(2);
     expect(list.body.orders.every((o: { status: string }) => o.status === "DELIVERED")).toBe(true);

@@ -124,6 +124,7 @@ describe("signup and login", () => {
       where: (u, { eq }) => eq(u.id, res.body.user.id),
     });
     expect(row?.isEvalUser).toBe(false);
+    expect(row?.guestKind).toBeNull();
   });
 
   it("wrong password and unknown email give the identical response", async () => {
