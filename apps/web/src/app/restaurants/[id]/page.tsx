@@ -60,7 +60,14 @@ export default async function MenuPage({ params }: { params: Promise<{ id: strin
                       </Text>
                     </HStack>
                     <HStack gap={1.5} wrap="wrap">
-                      <Token size="sm" color={r.is_open ? "green" : "red"} label={r.is_open ? "Open now" : "Closed"} />
+                      {/* Only is_open=false stops orders; open_now (listed hours) is information. */}
+                      {!r.is_open ? (
+                        <Token size="sm" color="red" label="Closed" />
+                      ) : r.open_now ? (
+                        <Token size="sm" color="green" label="Open now" />
+                      ) : (
+                        <Token size="sm" color="gray" label="Outside listed hours · taking orders" />
+                      )}
                       <Token size="sm" label={`${allowed} of ${menu.dishes.length} dishes fit your profile`} />
                     </HStack>
                   </VStack>

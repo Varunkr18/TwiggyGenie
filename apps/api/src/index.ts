@@ -19,8 +19,20 @@ try {
   process.exit(1);
 }
 
+// Local only (sanity chats at a simulated time): LOCAL_FAKE_NOW=<ISO time> starts the clock there and lets it run.
+// Never read on Vercel.
+const fakeStart = onVercel ? NaN : Date.parse(process.env.LOCAL_FAKE_NOW ?? "");
+const now = Number.isFinite(fakeStart)
+  ? (() => {
+      const offset = fakeStart - Date.now();
+      console.log("api: LOCAL_FAKE_NOW is set, the clock is simulated");
+      return () => new Date(Date.now() + offset);
+    })()
+  : undefined;
+
 const app: Express = createApp({
   getDb,
+  now,
   jwtSecret: config.jwtSecret,
   webOrigin: config.webOrigin,
   simSpeed: config.simSpeed,

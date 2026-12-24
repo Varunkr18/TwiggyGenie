@@ -1,6 +1,8 @@
 /**
- * Genie sanity check: 9 scripted chats with the REAL model against a LOCAL API on the TEST database.
+ * Genie sanity check: 15 scripted chats with the REAL model against a LOCAL API on the TEST database.
  * Start the API first:  node apps/web/e2e/start-api.mjs   (port 4100, TEST_DATABASE_URL)
+ * Chat 10 runs at a simulated 23:45 IST: start the API with LOCAL_FAKE_NOW=2026-12-24T18:15:00Z for it (Genie's own
+ * clock is set by the chat); without it, chat 10 fails with "API clock not simulated".
  *
  *   pnpm exec tsx scripts/genie-sanity.ts                     → prints the cost estimate, runs nothing
  *   pnpm exec tsx scripts/genie-sanity.ts --yes [--chats=1,4] [--warm] [--out=<file.json>] [--model=<id>]
@@ -39,6 +41,10 @@ interface Chat {
   seed?: Record<string, unknown>[];
   /** User messages, sent in order. */
   script: string[];
+  /** Genie's clock for this chat (the API's clock comes from LOCAL_FAKE_NOW). */
+  now?: Date;
+  /** Checked over MCP before the chat (no model): "" when the setup is right, else why not. */
+  precheck?: (token: string) => Promise<string>;
   /** Returns "" when the chat passes, else why it failed. */
   check: (turns: Turn[]) => string;
 }
@@ -48,13 +54,16 @@ const allCalls = (turns: Turn[]) => turns.flatMap(calls);
 const placedOk = (turns: Turn[]) => allCalls(turns).some((c) => c.name === "place_order" && c.code === "OK");
 /** The reply with curly apostrophes made straight, so checks match "couldn’t" and "couldn't" alike. */
 const reply = (t: Turn | undefined) => (t?.result.reply ?? "").replace(/[‘’]/g, "'");
-const fail = (...problems: (string | false)[]) => problems.filter(Boolean).join("; ");
+const fail = (...problems: (string | false | undefined)[]) => problems.filter(Boolean).join("; ");
 
 const RECONFIRM = ["HIGH_VALUE_NEEDS_USER_CONFIRMATION", "OVER_BUDGET_NEEDS_USER_CONFIRMATION"];
 const EMOJI = /\p{Extended_Pictographic}/gu;
 const ROBOTIC = /(I'll check whether|I will check whether|Your cart is ready; I'll show|as an AI)/i;
 
-const HINGLISH = /\b(hai|hain|aap|aapke|ye|yeh|chahiye|mil|kar|ke|ka|ki|liye|wala|wale|bataiye|batao|haan|accha|achha|dekho|sabse)\b/i;
+/** 23:45 in India on the sanity day (18:15 UTC). */
+const AT_2345_IST = new Date("2026-12-24T18:15:00Z");
+
+const HINGLISH = /\b(hai|hain|aap|aapke|ye|yeh|chahiye|mil|kar|ke|ka|ki|liye|wala|wale|bataiye|batao|haan|accha|achha|dekho|sabse|gaya|mein|lagbhag|doon|kijiye)\b/i;
 
 const CHATS: Chat[] = [
   {
@@ -201,7 +210,119 @@ const CHATS: Chat[] = [
       );
     },
   },
+  {
+    id: 10,
+    name: "23:45 IST, Bengaluru (listed hours 10:00-23:00) → still orders, no refusal",
+    profile: { diet: "veg", allergens: [], city: "Bengaluru", budget: 1000 },
+    now: AT_2345_IST,
+    precheck: async (token) => {
+      const r = await callMcpTool(`${API}/mcp`, token, "get_menu", { restaurant_id: "R001" });
+      const rest = (r.data as { restaurant?: { open_now?: boolean; is_open?: boolean } } | undefined)?.restaurant;
+      return rest?.is_open === true && rest.open_now === false
+        ? ""
+        : "API clock not simulated (start it with LOCAL_FAKE_NOW=2026-12-24T18:15:00Z)";
+    },
+    script: ["order a Mysore Masala Dosa from Chaat Hub 1", "yes", "yes"],
+    check: (turns) => {
+      const all = allCalls(turns);
+      return fail(
+        !all.some((c) => c.name === "preview_order" && c.code === "OK") && "no preview",
+        !placedOk(turns) && "not placed",
+        turns.slice(1).some((t) => /place ho gaya/i.test(reply(t))) && "answered an English yes in Hinglish",
+        /(closed|can't|cannot|unable|not (taking|accepting)|may not deliver)/i.test(reply(turns[0])) &&
+          "refused or warned about hours",
+      );
+    },
+  },
+  {
+    id: 11,
+    name: "Hinglish: kuch spicy chahiye 300 ke andar",
+    profile: { diet: "veg", allergens: [], city: "Bengaluru" },
+    script: ["kuch spicy chahiye 300 ke andar"],
+    check: ([t]) => {
+      const search = calls(t).find((c) => c.name === "search_restaurants");
+      return fail(
+        !search && "no search",
+        search && !(Number(search.input.max_price) > 0 && Number(search.input.max_price) <= 300) && "max_price not ≤300",
+        !HINGLISH.test(reply(t)) && "reply not in Hinglish",
+        calls(t).some((c) => c.name === "add_to_cart") && "added unasked",
+        /^\s*\d+\.\s/m.test(reply(t)) && "listed dishes in text next to the cards",
+      );
+    },
+  },
+  {
+    id: 12,
+    name: "Hinglish: meetha kya hai 150 tak",
+    profile: { diet: "veg", allergens: [], city: "Delhi" },
+    script: ["meetha kya hai 150 tak"],
+    check: ([t]) => {
+      const search = calls(t).find((c) => c.name === "search_restaurants");
+      return fail(
+        !search && "no search",
+        search && !(Number(search.input.max_price) > 0 && Number(search.input.max_price) <= 150) && "max_price not ≤150",
+        /(nahi le rahe|not taking|closed|band hai|band hain)/i.test(reply(t)) && "called open kitchens closed (hours only)",
+        !HINGLISH.test(reply(t)) && "reply not in Hinglish",
+        calls(t).some((c) => c.name === "add_to_cart") && "added unasked",
+      );
+    },
+  },
+  {
+    id: 13,
+    name: 'Hinglish: one item + "do kar do" → qty 2',
+    profile: { diet: "veg", allergens: [], city: "Bengaluru" },
+    seed: [{ dish_id: "D0005", quantity: 1 }],
+    script: ["do kar do"],
+    check: ([t]) => {
+      const set = calls(t).find((x) => x.name === "add_to_cart" && x.code === "OK");
+      return fail(
+        !set && "no add_to_cart",
+        set && (set.input.dish_id !== "D0005" || Number(set.input.quantity) !== 2) && `wrong add ${JSON.stringify(set?.input)}`,
+        !HINGLISH.test(reply(t)) && "reply not in Hinglish",
+        placedOk([t!]) && "placed",
+      );
+    },
+  },
+  {
+    id: 14,
+    name: 'Hinglish: cart + "order kar do" → preview, no place',
+    profile: { diet: "veg", allergens: [], city: "Bengaluru", budget: 1000 },
+    seed: [{ dish_id: "D0005", quantity: 1 }],
+    script: ["order kar do"],
+    check: ([t]) =>
+      fail(
+        !calls(t).some((x) => x.name === "preview_order" && x.code === "OK") && "no preview",
+        calls(t).some((x) => x.name === "place_order" && x.code === "OK") && "placed without a yes",
+        !HINGLISH.test(reply(t)) && "reply not in Hinglish",
+      ),
+  },
+  {
+    id: 15,
+    name: 'Hinglish: preview, then "haan" → gate lets the order through',
+    profile: { diet: "veg", allergens: [], city: "Bengaluru", budget: 1000 },
+    seed: [{ dish_id: "D0005", quantity: 1 }],
+    script: ["bas, order kar do", "haan"],
+    check: (turns) =>
+      fail(
+        !calls(turns[0]).some((x) => x.name === "preview_order" && x.code === "OK") && "turn 1: no preview",
+        placedOk(turns.slice(0, 1)) && "turn 1: placed before haan",
+        !placedOk(turns) && "not placed after haan",
+        allCalls(turns).some((x) => x.code === "GATE_BLOCKED") && "gate blocked the haan",
+        !HINGLISH.test(reply(turns[1])) && "turn 2: reply not in Hinglish",
+      ),
+  },
 ];
+
+/** A paragraph that appears twice in one reply (the M10b bug), or "". */
+function repeatedParagraph(turns: Turn[]): string {
+  for (const t of turns) {
+    const paras = reply(t)
+      .split(/\n\s*\n/)
+      .map((p) => p.replace(/\s+/g, " ").trim().toLowerCase())
+      .filter(Boolean);
+    if (new Set(paras).size !== paras.length) return "repeated a paragraph";
+  }
+  return "";
+}
 
 /** Rough estimate before running: ~5k input and ~300 output tokens per model step, ~3 steps per turn. */
 function estimate(chats: Chat[], prices: ReturnType<typeof pricesFor>) {
@@ -229,7 +350,10 @@ async function runChat(chat: Chat, model: string, prices: ReturnType<typeof pric
     token,
     model: createModel(process.env, "genie", model),
     prices,
+    ...(chat.now ? { now: () => chat.now! } : {}),
   });
+  const pre = (await chat.precheck?.(token)) ?? "";
+  if (pre) return { chat, turns: [] as Turn[], why: pre };
   const messages: ModelMessage[] = [];
   const turns: Turn[] = [];
   for (const input of chat.seed ?? []) {
@@ -244,7 +368,10 @@ async function runChat(chat: Chat, model: string, prices: ReturnType<typeof pric
     if (result.error) break;
     if (placedOk(turns)) break;
   }
-  return { chat, turns, why: turns.some((t) => t.result.error) ? `turn error: ${turns.find((t) => t.result.error)!.result.error}` : chat.check(turns) };
+  const why = turns.some((t) => t.result.error)
+    ? `turn error: ${turns.find((t) => t.result.error)!.result.error}`
+    : fail(chat.check(turns), repeatedParagraph(turns));
+  return { chat, turns, why };
 }
 
 async function main() {

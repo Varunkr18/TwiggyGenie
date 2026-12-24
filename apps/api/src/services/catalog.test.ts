@@ -2,7 +2,7 @@ import { searchInputSchema } from "@twiggy/shared";
 import { afterAll, describe, expect, it } from "vitest";
 import { travelMinutes } from "../guardrails/index.js";
 import { commerceHarness, expectCode } from "../test/commerce.js";
-import { NO_SEARCHABLE_WORDS } from "./catalog.js";
+import { NO_SEARCHABLE_WORDS, OUTSIDE_HOURS_NOTICE } from "./catalog.js";
 
 const h = commerceHarness();
 afterAll(() => h.close());
@@ -185,6 +185,22 @@ describe("search", () => {
     expect(zero.results).toHaveLength(1);
     expect(zero.notices).toEqual(["limit was changed to 1 (allowed: whole numbers 1-25)."]);
     expect((await search(user, { limit: 2.5 })).results).toHaveLength(2);
+  });
+
+  it("outside the listed hours: a notice says it still takes orders (only is_open=false blocks)", async () => {
+    const before = h.now();
+    try {
+      h.setNow(new Date("2026-12-24T18:15:00Z")); // 23:45 IST; Bengaluru kitchens list 10:00-23:00
+      const user = await h.user({ city: "Bengaluru" });
+      const out = await search(user, { query: "dosa" });
+      expect(out.results.length).toBeGreaterThan(0);
+      expect(out.results.every((r) => r.open_now === false)).toBe(true);
+      expect(out.notices).toContain(OUTSIDE_HOURS_NOTICE);
+      const dish = out.results.find((r) => r.is_open)!.matching_dishes[0]!;
+      expect((await h.commerce.addToCart(user, { dish_id: dish.dish_id, quantity: 1, mode: "add", replace_cart: false })).items).toHaveLength(1);
+    } finally {
+      h.setNow(before);
+    }
   });
 
   it("'spicy' becomes min_spice 3 and is not matched as text; 'mild' → max_spice 1", async () => {

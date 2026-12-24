@@ -43,3 +43,17 @@ describe("SYSTEM_PROMPT", () => {
     expect(SYSTEM_PROMPT).toContain("Do NOT preview yet");
   });
 });
+
+describe("SYSTEM_PROMPT (M10b)", () => {
+  it("treats opening hours as information: only is_open=false blocks", () => {
+    expect(SYSTEM_PROMPT).toContain("ONLY is_open=false blocks ordering");
+    expect(SYSTEM_PROMPT).toMatch(/Never refuse or warn it may not deliver/);
+    expect(SYSTEM_PROMPT).not.toMatch(/blocked \(allergy, diet, budget, closed\)/);
+  });
+  it("keeps text in step with the dish cards and forbids repeats", () => {
+    expect(SYSTEM_PROMPT).toContain("lead-in that names no dish");
+    expect(SYSTEM_PROMPT).toContain("Never name a dish that is not in this turn's results");
+    expect(SYSTEM_PROMPT).toContain("Never repeat a paragraph");
+  });
+});
+

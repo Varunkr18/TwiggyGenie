@@ -383,3 +383,20 @@ describe("windowMessages", () => {
     expect(windowMessages(all, 3)[0]!.role).toBe("user");
   });
 });
+
+describe("repeated paragraphs (M10b)", () => {
+  it("a paragraph repeated in the next step is shown once, in the stream and in the reply", async () => {
+    const para = "These are safe for you: Veg Thali — ₹220. Want one?";
+    const { results } = await chat(
+      [{ text: para, toolCalls: [{ toolName: "view_cart", input: {} }] }, say(para)],
+      ["something safe"],
+    );
+    expect(results[0]!.reply).toBe(para);
+  });
+
+  it("text from every step is in the reply, as the web shows it", async () => {
+    const { results } = await chat([{ text: "Let me look.", toolCalls: [{ toolName: "view_cart", input: {} }] }, say("Found it.")], ["hi"]);
+    expect(results[0]!.reply).toBe("Let me look.\n\nFound it.");
+  });
+});
+

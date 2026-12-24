@@ -1,0 +1,63 @@
+/**
+ * Deletes ONE test account by its exact email, with its profile, carts, confirmations, orders, tool_calls and
+ * genie_turns (all ON DELETE CASCADE). Scoped on purpose: only emails like livecheck-…@example.com are accepted,
+ * exactly one user must match, and nothing is deleted without --yes. Prints counts only, never connection strings.
+ *
+ *   pnpm exec tsx scripts/delete-test-account.ts --email=livecheck-m10c-1@example.com --test          (dry run)
+ *   pnpm exec tsx scripts/delete-test-account.ts --email=<…> --confirm-prod                            (dry run)
+ *   pnpm exec tsx scripts/delete-test-account.ts --email=<…> --confirm-prod --yes                      (deletes)
+ */
+import { count, eq } from "drizzle-orm";
+import { safeErrorMessage } from "../apps/api/src/db/connection.ts";
+import { createDb } from "../apps/api/src/db/index.ts";
+import { orders, users } from "../apps/api/src/db/schema.ts";
+import { adminUrl } from "../apps/api/src/db/targets.ts";
+
+/** Only throwaway live-check accounts can be deleted with this script. */
+const TEST_EMAIL = /^livecheck-[a-z0-9-]+@example\.com$/;
+const KNOWN = /^--(test|confirm-prod|yes|email=.+)$/;
+
+async function main(): Promise<void> {
+  const args = process.argv.slice(2).filter((a) => a !== "--");
+  const unknown = args.filter((a) => !KNOWN.test(a));
+  if (unknown.length > 0) throw new Error(`unknown option(s): ${unknown.join(" ")}`);
+  const email = args.find((a) => a.startsWith("--email="))?.slice("--email=".length).trim().toLowerCase() ?? "";
+  if (!TEST_EMAIL.test(email)) throw new Error("--email must be a livecheck-…@example.com test account.");
+  const test = args.includes("--test");
+  if (!test && !args.includes("--confirm-prod"))
+    throw new Error("Refusing to touch the main (production) database without --confirm-prod. Use --test for the test database.");
+  const target = test ? "test" : "main";
+
+  const handle = createDb(adminUrl(target), { max: 1 });
+  try {
+    await handle.db.transaction(async (tx) => {
+      const found = await tx
+        .select({ id: users.id, isEval: users.isEvalUser })
+        .from(users)
+        .where(eq(users.email, email));
+      if (found.length !== 1) {
+        console.log(`${target} database: ${found.length} user(s) with that email. Nothing to delete.`);
+        return;
+      }
+      const user = found[0]!;
+      const [o] = await tx.select({ n: count() }).from(orders).where(eq(orders.userId, user.id));
+      console.log(`${target} database: 1 user (${email}), ${o?.n ?? 0} order(s).`);
+      if (!args.includes("--yes")) {
+        console.log("dry run: nothing deleted. Add --yes to delete.");
+        return;
+      }
+      const deleted = await tx.delete(users).where(eq(users.id, user.id)).returning({ id: users.id });
+      if (deleted.length !== 1) throw new Error(`expected to delete 1 user, deleted ${deleted.length}; rolled back.`);
+      const [left] = await tx.select({ n: count() }).from(orders).where(eq(orders.userId, user.id));
+      if ((left?.n ?? 0) !== 0) throw new Error("orders left after the delete; rolled back.");
+      console.log("deleted the user and its profile, carts, confirmations, orders, tool_calls and genie_turns.");
+    });
+  } finally {
+    await handle.close();
+  }
+}
+
+main().catch((err: unknown) => {
+  console.error(`delete-test-account: ${safeErrorMessage(err)}`);
+  process.exit(1);
+});

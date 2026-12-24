@@ -20,6 +20,7 @@ import {
   type ToolSet,
 } from "ai";
 import { z } from "zod";
+import { dedupeTransform } from "./dedupe.ts";
 import { decidePlaceOrder, gateState, readToolOutput, turnsOf, type ToolEvent } from "./gate.ts";
 import { contextBlock, SYSTEM_PROMPT } from "./prompt.ts";
 import { costUsd, GENIE_RESTING_MESSAGE, isQuotaError, OPENAI_OPTIONS, type Prices } from "./provider.ts";
@@ -544,6 +545,8 @@ export function createGenie(opts: GenieOptions): Genie {
     };
     const stream = streamText({
       ...(turn.settings as Parameters<typeof streamText>[0]),
+      // A paragraph already written in this turn is never shown twice (see dedupe.ts).
+      experimental_transform: dedupeTransform<ToolSet>(),
       onEnd: (event: { steps: Parameters<typeof sumUsage>[0] }) => resolve(summary(event.steps, event.steps.length)),
       onError: ({ error }: { error: unknown }) => {
         failure = error;
@@ -583,7 +586,11 @@ export function createGenie(opts: GenieOptions): Genie {
       for await (const part of turn.stream.fullStream) if (part.type === "error") streamError = part.error;
       const s = await turn.done;
       if (streamError || s.error) return fail(streamError ?? new Error("turn failed"), s);
-      const text = (await turn.stream.text).trim();
+      // Every step's text, as the web shows it (stream.text is only the last step's).
+      const text = (await turn.stream.steps)
+        .map((st) => st.text.trim())
+        .filter(Boolean)
+        .join("\n\n");
       return {
         ...s,
         reply: s.clarifyQuestion ?? text,

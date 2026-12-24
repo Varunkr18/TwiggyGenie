@@ -1,3 +1,4 @@
+export * from "./dedupe.ts";
 export * from "./gate.ts";
 export * from "./genie.ts";
 export * from "./mock.ts";

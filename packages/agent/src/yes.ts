@@ -16,6 +16,8 @@ const YES_PHRASES: readonly string[][] = [
   ["haan", "ji"],
   ["theek", "hai"],
   ["kar", "do"],
+  ["order", "kar", "do"],
+  ["place", "kar", "do"],
   ["done"],
 ];
 

@@ -15,7 +15,7 @@ import { Markdown } from "@astryxdesign/core/Markdown";
 import { Heading, Text } from "@astryxdesign/core/Text";
 import { Token } from "@astryxdesign/core/Token";
 import { useChat } from "@ai-sdk/react";
-import { type Diet, mealSlot } from "@twiggy/shared";
+import { type Diet, mealSlot, orderByMention } from "@twiggy/shared";
 import { DefaultChatTransport } from "ai";
 import { type ReactNode, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { CartRail } from "@/components/cart/CartRail";
@@ -268,6 +268,10 @@ export function GenieChat({
           dishes.push(d);
         }
 
+    // Dishes Genie's words name come first, so the visible cards match the text.
+    const said = m.parts.map((p) => (p.type === "text" ? p.text : "")).join("\n");
+    const cards = orderByMention(dishes, said);
+
     const out: ReactNode[] = [];
     // 1. Genie's words, 2. the cards its steps produced, 3. the MCP tools footer.
     m.parts.forEach((p: GeniePart, i) => {
@@ -288,11 +292,11 @@ export function GenieChat({
       } else if (p.type === "data-notice")
         out.push(<Banner key={`notice-${i}`} status={NOTICE_STATUS[p.data.kind]} title={p.data.text} />);
     });
-    if (dishes.length)
+    if (cards.length)
       out.push(
         <DishCards
           key="dishes"
-          dishes={dishes}
+          dishes={cards}
           isDisabled={isBusy}
           hasReplies={m.id === last?.id && !isBusy}
           onSend={send}

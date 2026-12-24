@@ -48,6 +48,11 @@ function effectiveLimit(raw: number | undefined): { limit: number; notice?: stri
     : { limit, notice: `limit was changed to ${limit} (allowed: whole numbers 1-${SEARCH_LIMIT_MAX}).` };
 }
 
+/** open_now is information only: the server takes orders outside the listed hours (docs/PLAN.md section 7). */
+export const OUTSIDE_HOURS_NOTICE =
+  "open_now=false only means it is outside the listed open_hours: those restaurants still take orders. " +
+  "Only is_open=false blocks ordering. You may mention the hours, but do not refuse.";
+
 export const NO_SEARCHABLE_WORDS =
   "The query has no searchable English words (letters a-z or digits). Ask the user for an English dish or " +
   "restaurant name, or search with filters only (cuisine, veg_only, max_price, spice, max_eta_minutes).";
@@ -174,6 +179,8 @@ export async function searchRestaurants(
   }
   if (results.some((r) => !r.is_open))
     notices.push("Restaurants with is_open=false are closed and cannot take orders.");
+  if (results.some((r) => r.is_open && !r.open_now))
+    notices.push(OUTSIDE_HOURS_NOTICE);
 
   return {
     ...base,
