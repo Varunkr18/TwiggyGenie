@@ -45,6 +45,12 @@ describe("isExplicitYes", () => {
     "please",
     "ji",
     "do kar do",
+    "order mat karo",
+    "mat kar do",
+    "abhi nahi",
+    "ruko",
+    "cancel kar do",
+    "nahi yaar",
     "kuch spicy chahiye 300 ke andar",
     "yes yes yes yes yes yes yes yes yes yes yes yes yes",
   ])("%s → not a yes", (text) => {

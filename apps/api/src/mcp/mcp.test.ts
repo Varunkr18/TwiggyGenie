@@ -668,3 +668,37 @@ describe("schemas, hints and JSON-RPC shapes (M6b)", () => {
     expect(row?.durationMs).toBeGreaterThan(0);
   });
 });
+
+describe("the clock cannot be set from a request (M10b)", () => {
+  // The test clock is 12:00 IST: every Bengaluru kitchen (10:00-23:00) is open_now. A request asking for 23:45
+  // in any way must change nothing.
+  const LATE = "2026-12-24T18:15:00Z";
+
+  it("MCP input, REST query and headers never move the clock", async () => {
+    const token = await evalToken({ city: "Bengaluru", diet: "veg" });
+    const client = await connect(token);
+    const res = (await client.callTool({
+      name: "search_restaurants",
+      arguments: { query: "dosa", now: LATE, LOCAL_FAKE_NOW: LATE, time: LATE },
+    })) as CallToolResult;
+    if (res.isError) expect((textJson(res) as { code: string }).code).toBe("VALIDATION_ERROR");
+    else {
+      const out = res.structuredContent as { results: { open_now: boolean }[]; notices?: string[] };
+      expect(out.results.length).toBeGreaterThan(0);
+      expect(out.results.every((r) => r.open_now)).toBe(true);
+      expect(out.notices ?? []).not.toContainEqual(expect.stringContaining("outside the listed open_hours"));
+    }
+
+    const rest = await request(t.app)
+      .get("/api/restaurants/search")
+      .query({ query: "dosa", now: LATE, LOCAL_FAKE_NOW: LATE })
+      .set("Authorization", `Bearer ${token}`)
+      .set("X-Fake-Now", LATE)
+      .set("Local-Fake-Now", LATE)
+      .set("Date", new Date(LATE).toUTCString());
+    if (rest.status === 200) {
+      expect((rest.body as { results: { open_now: boolean }[] }).results.every((r) => r.open_now)).toBe(true);
+    } else expect(rest.body.code).toBe("VALIDATION_ERROR");
+  });
+});
+

@@ -202,3 +202,27 @@ describe("reading the conversation", () => {
     expect(readToolOutput({ structuredContent: { total: 1 } })).toEqual({ code: "OK", data: { total: 1 } });
   });
 });
+
+describe("Hinglish no and yes (M10b)", () => {
+  const waiting = [turn("bas, order kar do", preview("c1"))];
+
+  it.each(["nahi", "order mat karo", "mat kar do", "abhi nahi", "ruko", "cancel kar do", "nahi yaar"])(
+    "%s with a preview waiting → blocked",
+    (no) => {
+      expect(decide(waiting, no, { confirmation_id: "c1" }).allow).toBe(false);
+    },
+  );
+
+  it.each(["order kar do", "haan", "haan, order kar do"])("%s with a preview waiting → allowed", (yes) => {
+    expect(decide(waiting, yes, { confirmation_id: "c1" })).toEqual({ allow: true });
+  });
+
+  it.each(["order kar do", "haan"])("%s before any preview → blocked", (yes) => {
+    expect(decide([], yes, { confirmation_id: "c1" }).allow).toBe(false);
+    expect(decide([turn("kuch spicy chahiye")], yes, { confirmation_id: "c1" }).allow).toBe(false);
+  });
+
+  it.each(["order kar do", "haan"])("%s in the same turn as the preview → blocked (the user has not seen it)", (yes) => {
+    expect(decide([], yes, { confirmation_id: "c1" }, [preview("c1")]).allow).toBe(false);
+  });
+});
