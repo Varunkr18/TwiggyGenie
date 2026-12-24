@@ -1,4 +1,5 @@
 // The chat's UI message type, shared by the /api/chat route and the chat page.
+import type { MealSlot } from "@twiggy/shared";
 import type { UIMessage } from "ai";
 
 /** A friendly notice in place of a reply: a chat limit, the daily cap, OpenAI out of credit, or an error. */
@@ -49,3 +50,18 @@ export const QUICK_REPLIES = [
   "⚡ Fast delivery (under 30 min)",
   "🛒 What's in my cart?",
 ] as const;
+
+/**
+ * Chips for the time of day in India (mealSlot in @twiggy/shared), shown before the generic quick replies.
+ * Late night points at the night-only kitchens (open 18:00–02:00).
+ */
+export const TIME_CHIPS: Record<MealSlot, readonly string[]> = {
+  breakfast: ["☕ Breakfast: idli, dosa or poha", "🥪 A light breakfast under ₹200"],
+  lunch: ["🍛 A filling lunch thali", "🥗 A light lunch under ₹250"],
+  snacks: ["🥟 Evening snacks under ₹200", "🍟 Chai-time bites"],
+  dinner: ["🍽️ Dinner: biryani or curry", "🍲 Dinner for two under ₹600"],
+  late_night: ["🌙 Late-night food from the night kitchens", "🍜 A midnight snack under ₹250"],
+};
+
+/** sessionStorage key prefix of the chat history (lib/chat-history.ts). */
+export const HISTORY_PREFIX = "genie-chat:";

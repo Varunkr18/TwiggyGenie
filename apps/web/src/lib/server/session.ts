@@ -28,17 +28,31 @@ export async function sessionToken(): Promise<string | null> {
 }
 
 /**
- * For protected server pages: the token and the user's profile, or a redirect to /login.
+ * For protected server pages: the token, the user's name (null for guests) and profile, or a redirect to /login.
  * An expired token or a deleted user clears the cookie through /api/session/logout.
  */
 export async function requireSession(): Promise<{
   token: string;
+  name: string | null;
   profile: Profile;
 }> {
   const token = await sessionToken();
   if (!token) redirect("/login");
-  const res = await callApi<Profile>("/api/me/profile", { token });
+  const res = await callApi<{ name: string | null; profile: Profile }>("/api/me", { token });
   if (res.status === 401) redirect("/api/session/logout?next=/login");
   if (!res.ok) throw new Error(`profile request failed (${res.status})`);
-  return { token, profile: res.body };
+  return { token, name: res.body.name, profile: res.body.profile };
+}
+
+/** "Your usual" (G2): the most frequent restaurant and dish from 2+ past orders. */
+export interface Usual {
+  restaurant: { restaurant_id: string; name: string };
+  dish: { dish_id: string; name: string; price: number };
+  times_ordered: number;
+}
+
+/** The user's usual, or null (also when the API cannot answer: it is only a suggestion). */
+export async function loadUsual(token: string): Promise<Usual | null> {
+  const res = await callApi<{ usual: Usual | null }>("/api/me/usual", { token });
+  return res.ok ? res.body.usual : null;
 }

@@ -33,16 +33,16 @@ export async function callApi<T = unknown>(
     body?: unknown;
     token?: string;
     clientIp?: string | null;
+    /** Send INTERNAL_API_KEY even without a client IP (for web-server-only endpoints such as /api/demo/guest). */
+    isInternal?: boolean;
   } = {},
 ): Promise<ApiResult<T>> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (init.body !== undefined) headers["Content-Type"] = "application/json";
   if (init.token) headers.Authorization = `Bearer ${init.token}`;
   const key = process.env.INTERNAL_API_KEY?.trim();
-  if (key && init.clientIp) {
-    headers["X-Twiggy-Internal-Key"] = key;
-    headers["X-Twiggy-Client-IP"] = init.clientIp;
-  }
+  if (key && (init.clientIp || init.isInternal)) headers["X-Twiggy-Internal-Key"] = key;
+  if (key && init.clientIp) headers["X-Twiggy-Client-IP"] = init.clientIp;
   let res: Response;
   try {
     res = await fetch(`${apiBaseUrl()}${path}`, {

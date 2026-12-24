@@ -2,6 +2,7 @@ import { Button } from "@astryxdesign/core/Button";
 import { HStack, VStack } from "@astryxdesign/core/Layout";
 import { Link } from "@astryxdesign/core/Link";
 import { TopNav } from "@astryxdesign/core/TopNav";
+import { LogoutForm } from "./LogoutForm";
 
 /** The top bar. Signed in: Chat, Profile and a Log out form (POST, so a link cannot log you out). */
 export function SiteHeader({
@@ -39,14 +40,7 @@ export function SiteHeader({
                 variant="ghost"
                 size="sm"
               />
-              <form action="/api/session/logout" method="post">
-                <Button
-                  type="submit"
-                  label="Log out"
-                  variant="secondary"
-                  size="sm"
-                />
-              </form>
+              <LogoutForm />
             </HStack>
           ) : (
             <HStack gap={2} vAlign="center">

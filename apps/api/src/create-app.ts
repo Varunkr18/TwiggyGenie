@@ -24,6 +24,7 @@ import {
 } from "./routes/commerce.js";
 import { TOOL_NAMES } from "./mcp/instructions.js";
 import { mcpRouter } from "./mcp/route.js";
+import { demoRouter } from "./routes/demo.js";
 import { meRouter } from "./routes/me.js";
 import { DEFAULT_GENIE_LIMITS, type GenieLimits, genieRouter } from "./routes/genie.js";
 import { createCommerce } from "./services/index.js";
@@ -172,6 +173,11 @@ export function createApp(deps: AppDeps): Express {
   api.use(cors({ origin: deps.webOrigin }));
   api.use("/eval", evalRouter(auth));
   api.use(express.json({ limit: "100kb" }), queryStatsScope);
+  const commerce = createCommerce({
+    getDb: deps.getDb,
+    now: deps.now ?? (() => new Date()),
+    simSpeed: deps.simSpeed ?? 1,
+  });
   api.use(
     "/auth",
     authRouter({
@@ -181,7 +187,11 @@ export function createApp(deps: AppDeps): Express {
       loginLimiter: limiter(limits.login, deps.internalApiKey),
     }),
   );
-  api.use("/me", meRouter(auth));
+  api.use("/me", meRouter(auth, commerce));
+  api.use(
+    "/demo",
+    demoRouter({ ...auth, internalApiKey: deps.internalApiKey, now: deps.now ?? (() => new Date()) }),
+  );
   api.use(
     "/genie",
     genieRouter(auth, {
@@ -190,11 +200,6 @@ export function createApp(deps: AppDeps): Express {
       now: deps.now ?? (() => new Date()),
     }),
   );
-  const commerce = createCommerce({
-    getDb: deps.getDb,
-    now: deps.now ?? (() => new Date()),
-    simSpeed: deps.simSpeed ?? 1,
-  });
   api.use("/restaurants", restaurantsRouter(auth, commerce));
   api.use("/cart", cartRouter(auth, commerce));
   api.use("/orders", ordersRouter(auth, commerce));

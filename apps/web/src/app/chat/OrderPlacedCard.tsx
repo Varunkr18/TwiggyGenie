@@ -6,9 +6,10 @@ import { HStack, VStack } from "@astryxdesign/core/Layout";
 import { Heading, Text } from "@astryxdesign/core/Text";
 import { Token } from "@astryxdesign/core/Token";
 import { TRACK_ORDER } from "@/lib/chat-types";
+import { OrderTracker } from "./OrderTracker";
 import { shortOrderId } from "./tool-parts";
 
-/** Shown after place_order succeeds: the short order id, the ETA, and a chip that asks Genie to track it. */
+/** Shown after place_order succeeds: the short order id and a live tracker (G3); the chip asks Genie as well. */
 export function OrderPlacedCard({
   order,
   isDisabled,
@@ -26,8 +27,9 @@ export function OrderPlacedCard({
           <Heading level={3}>Order placed</Heading>
         </HStack>
         <Text>
-          Order {shortOrderId(order.order_id)}, ₹{order.total}. Arriving in about {order.eta_minutes} min.
+          Order {shortOrderId(order.order_id)}, ₹{order.total}.
         </Text>
+        <OrderTracker orderId={order.order_id} />
         <HStack>
           <Token label="Track order" icon={<Icon icon="clock" size="xsm" />} isDisabled={isDisabled} onClick={() => onSend(TRACK_ORDER)} />
         </HStack>

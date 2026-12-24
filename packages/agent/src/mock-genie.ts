@@ -7,7 +7,7 @@
 // - A checkout signal ("place the order", "that's all", "bas") → preview_order → "Here's your order. Shall I place it?"
 // - "order X" → search, add the first dish and preview in one turn.
 // - A yes → place_order with the latest preview id; over budget / high value → "say yes again" → user_reconfirmed.
-//   "no" / "not now" → don't place. Vague ("something nice", "hi") → clarify. "cart" → view_cart. "track" → track_order.
+//   "no" / "not now" → don't place. "Get me my usual: <dish> from <restaurant>" → search for that dish. Vague ("something nice", "hi") → clarify. "cart" → view_cart. "track" → track_order.
 import type { LanguageModelV4Prompt } from "@ai-sdk/provider";
 import { scriptedModel, type MockCall, type MockStep } from "./mock.ts";
 import { RECONFIRM_CODES } from "./gate.ts";
@@ -168,6 +168,12 @@ export function mockGenieStep(call: MockCall): MockStep {
   if (/\btrack\b/i.test(userText)) return { toolCalls: [{ toolName: "track_order", input: {} }] };
   if (toolNames.has("clarify") && (/^(hi|hello|hey)\b/i.test(userText) || /something nice/i.test(userText) || userText.length < 3))
     return { toolCalls: [{ toolName: "clarify", input: { question: "Sure! Any dish or cuisine in mind, and a budget?" } }] };
+  const usual = /\bmy usual:?\s*(.+?)\s+from\s+(.+)$/i.exec(userText);
+  if (usual)
+    return {
+      text: `Your usual, coming up! Let me find ${usual[1]}…`,
+      toolCalls: [{ toolName: "search_restaurants", input: { query: usual[1]!.slice(0, 60), limit: 3 } }],
+    };
   const input = searchInputFor(userText);
   const what = typeof input.query === "string" ? input.query : "something good";
   return {

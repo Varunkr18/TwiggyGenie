@@ -573,8 +573,9 @@ M8 apps/web foundation: Astryx installed and themed (use @astryxdesign/cli, neve
 M9 Genie chat: section 12 agent, streaming, tool-call cards, live cart, clarify tool, confirmation gate,
    ₹2000 re-ask, multi-turn edits.
    Done when: a 5-message conversation edits the cart and places an order on localhost.
-M10 Live tracking (SSE), G2 "your usual", time-of-day suggestions, Hinglish check, Hallmark landing page,
-   one Playwright smoke test, deploy to Vercel against the live API.
+M10 Live tracking (SSE), G2 "your usual", time-of-day suggestions, chat history, Playwright tests,
+   deploy to Vercel against the live API.
+M10b (Dec 25) Hinglish check, Hallmark landing page (moved from M10).
 DAY 4
 M11 Eval script (section 13). I run it. v1 → fix the real failures → v2 → EVALS.md.
 M12 Bonus: voice (Web Speech API). Group orders by shared link only if we are ahead.

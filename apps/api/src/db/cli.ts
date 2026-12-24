@@ -60,7 +60,7 @@ async function main(): Promise<void> {
           createPasswords(DEFAULT_BCRYPT_COST),
         );
         console.log(
-          `demo users: created=${r.created} password-reset=${r.updated}`,
+          `demo users: created=${r.created} updated=${r.updated} past-orders-added=${r.pastOrders}`,
         );
         break;
       }

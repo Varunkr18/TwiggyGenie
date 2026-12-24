@@ -14,6 +14,7 @@ import { Markdown } from "@astryxdesign/core/Markdown";
 import { Heading, Text } from "@astryxdesign/core/Text";
 import { Token } from "@astryxdesign/core/Token";
 import { useChat } from "@ai-sdk/react";
+import { mealSlot } from "@twiggy/shared";
 import { DefaultChatTransport } from "ai";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -22,8 +23,10 @@ import {
   type ChatNotice,
   type GenieUIMessage,
   QUICK_REPLIES,
+  TIME_CHIPS,
   type ToolEnd,
 } from "@/lib/chat-types";
+import { loadHistory, saveHistory } from "@/lib/chat-history";
 import { CartPanel } from "./CartPanel";
 import { DishCards } from "./DishCards";
 import { OrderPlacedCard } from "./OrderPlacedCard";
@@ -84,6 +87,42 @@ function useDebugMode(): boolean {
   );
 }
 
+/** "Your usual" (G2) from the API: only a suggestion; the chip sends a chat message. */
+export interface ChatUsual {
+  dish: string;
+  restaurant: string;
+}
+
+/** What the usual chip sends (through Genie and the confirmation gate, like any message). */
+export const usualMessage = (u: ChatUsual) => `Get me my usual: ${u.dish} from ${u.restaurant}`;
+
+/** The time-of-day chips, from the browser clock in India time. Empty on the server render (no mismatch). */
+function useTimeChips(): readonly string[] {
+  const slot = useSyncExternalStore(
+    noSubscribe,
+    () => mealSlot(new Date()),
+    () => null,
+  );
+  return slot ? TIME_CHIPS[slot] : [];
+}
+
+/** The chat with this tab's saved history. Mounts after the history is read (it lives only in the browser). */
+export function GenieChatWithHistory(props: GenieChatProps & { storageKey: string }) {
+  const initial = useSyncExternalStore(
+    noSubscribe,
+    () => loadHistory(props.storageKey),
+    () => null,
+  );
+  if (!initial) return null;
+  return <GenieChat {...props} initialMessages={initial} />;
+}
+
+interface GenieChatProps {
+  profile: ChatProfile;
+  name: string | null;
+  usual: ChatUsual | null;
+}
+
 /** The browser clock, read when a message is sent (outside render). */
 const clock = () => performance.now();
 
@@ -103,7 +142,13 @@ function Thinking() {
   );
 }
 
-export function GenieChat({ profile }: { profile: ChatProfile }) {
+export function GenieChat({
+  profile,
+  name,
+  usual,
+  storageKey,
+  initialMessages,
+}: GenieChatProps & { storageKey?: string; initialMessages?: GenieUIMessage[] }) {
   const router = useRouter();
   const isDebug = useDebugMode();
   const [input, setInput] = useState("");
@@ -113,7 +158,10 @@ export function GenieChat({ profile }: { profile: ChatProfile }) {
   const sentAt = useRef<number | null>(null);
   const turnStart = useRef<number | null>(null);
 
+  const timeChips = useTimeChips();
   const { messages, sendMessage, status, stop, error } = useChat<GenieUIMessage>({
+    id: storageKey,
+    messages: initialMessages,
     transport: useMemo(() => new DefaultChatTransport<GenieUIMessage>({ api: "/api/chat" }), []),
     onData: (part) => {
       // The cart panel refreshes the moment a cart change ends, not at the end of the turn.
@@ -138,6 +186,20 @@ export function GenieChat({ profile }: { profile: ChatProfile }) {
   });
   const isBusy = status === "submitted" || status === "streaming";
   const last = messages.at(-1);
+
+  // Save the history when a turn settles (not on every streamed token), and when the page goes away mid-turn
+  // (a reload keeps what was on screen).
+  const latestMessages = useRef(messages);
+  useEffect(() => {
+    latestMessages.current = messages;
+    if (storageKey && !isBusy) saveHistory(storageKey, messages);
+  }, [storageKey, isBusy, messages]);
+  useEffect(() => {
+    if (!storageKey) return;
+    const save = () => saveHistory(storageKey, latestMessages.current);
+    window.addEventListener("pagehide", save);
+    return () => window.removeEventListener("pagehide", save);
+  }, [storageKey]);
 
   // Time to first visible word, measured in the browser (window.__genieTimings; shown only with ?debug=1).
   useEffect(() => {
@@ -243,12 +305,21 @@ export function GenieChat({ profile }: { profile: ChatProfile }) {
       <HStack gap={3} vAlign="center">
         <Avatar name="Genie" size="lg" tooltip={false} />
         <VStack gap={0.5}>
-          <Heading level={2}>Hi! What are you craving today?</Heading>
+          <Heading level={2}>{name ? `Hi ${name.split(/\s+/)[0]}! What are you craving?` : "Hi! What are you craving today?"}</Heading>
           <Text color="secondary">Tell me a dish, a mood or a budget, and I&apos;ll find something that fits.</Text>
         </VStack>
       </HStack>
+      {usual && (
+        <Token
+          label={`🔁 Your usual: ${usual.dish} from ${usual.restaurant}?`}
+          size="lg"
+          color="green"
+          onClick={() => send(usualMessage(usual))}
+          isDisabled={isBusy}
+        />
+      )}
       <HStack gap={2} wrap="wrap" aria-label="Quick replies">
-        {QUICK_REPLIES.map((q) => (
+        {[...timeChips, ...QUICK_REPLIES].map((q) => (
           <Token key={q} label={q} size="lg" onClick={() => send(q)} isDisabled={isBusy} />
         ))}
       </HStack>

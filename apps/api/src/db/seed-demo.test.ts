@@ -36,24 +36,28 @@ describe("demoPassword", () => {
 });
 
 describe("seedDemoUsers", () => {
-  it("creates the 3 accounts once; a second run adds none and resets the password", async () => {
+  it("creates the 3 accounts once with past orders; a second run adds none and resets name and password", async () => {
     await db.delete(users).where(inArray(users.email, emails));
-    expect(
-      await seedDemoUsers(db, "first-password-1", passwords, ACCOUNTS),
-    ).toEqual({
-      created: 3,
-      updated: 0,
-    });
+    const first = await seedDemoUsers(db, "first-password-1", passwords, ACCOUNTS);
+    expect(first).toMatchObject({ created: 3, updated: 0 });
+    // At least the two "usual" orders per account.
+    expect(first.pastOrders).toBeGreaterThanOrEqual(6);
+    await db
+      .update(users)
+      .set({ name: "Old name" })
+      .where(eq(users.email, emails[0]!));
     expect(
       await seedDemoUsers(db, "second-password-2", passwords, ACCOUNTS),
     ).toEqual({
       created: 0,
       updated: 3,
+      pastOrders: 0,
     });
 
     const rows = await db
       .select({
         email: users.email,
+        name: users.name,
         hash: users.passwordHash,
         isEval: users.isEvalUser,
         diet: profiles.diet,
@@ -67,6 +71,7 @@ describe("seedDemoUsers", () => {
     expect(rows).toHaveLength(3);
     const veg = rows.find((r) => r.email === emails[0])!;
     expect(veg).toMatchObject({
+      name: "Asha",
       isEval: false,
       diet: "veg",
       city: "Bengaluru",

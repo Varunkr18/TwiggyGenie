@@ -126,6 +126,13 @@ describe("GENIE_MOCK script", () => {
     expect(placed).toEqual([{ confirmation_id: "c1", user_reconfirmed: true }]);
   });
 
+  it("the usual chip's message → a search for that dish only (nothing added, nothing placed)", async () => {
+    const { tools, adds, placed } = await run(["Get me my usual: Kadai Paneer from Masala Kitchen 17"]);
+    expect(tools[0]).toEqual(["search_restaurants:OK"]);
+    expect(adds).toHaveLength(0);
+    expect(placed).toHaveLength(0);
+  });
+
   it("vague → clarify", async () => {
     const { tools, replies } = await run(["something nice"]);
     expect(tools[0]).toEqual(["clarify:OK"]);

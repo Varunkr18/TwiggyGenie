@@ -1,10 +1,12 @@
 // The named demo accounts for the README "test logins". Idempotent: a missing account is created; an existing
-// one keeps its profile, cart and orders and only gets its password set to DEMO_PASSWORD again.
+// one keeps its profile, cart and orders and only gets its name and password set again. An account with no orders
+// gets 3 past DELIVERED orders (db/past-orders.ts), so "your usual" shows for it.
 import type { ProfileInput } from "@twiggy/shared";
 import { eq } from "drizzle-orm";
 import { passwordProblem, type Passwords } from "../auth/password.js";
-import { createUserWithProfile } from "../users/service.js";
+import { createUserWithProfile, findUserById } from "../users/service.js";
 import type { Db } from "./index.js";
+import { orderCount, seedPastOrders } from "./past-orders.js";
 import { users } from "./schema.js";
 
 export interface DemoAccount {
@@ -16,7 +18,7 @@ export interface DemoAccount {
 export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
   {
     email: "demo-veg@twiggy.app",
-    name: "Demo Veg",
+    name: "Asha",
     profile: {
       diet: "veg",
       allergens: ["peanut"],
@@ -26,7 +28,7 @@ export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
   },
   {
     email: "demo-jain@twiggy.app",
-    name: "Demo Jain",
+    name: "Rohan",
     profile: {
       diet: "jain",
       allergens: ["gluten"],
@@ -36,7 +38,7 @@ export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
   },
   {
     email: "demo-nonveg@twiggy.app",
-    name: "Demo Nonveg",
+    name: "Imran",
     profile: {
       diet: "nonveg",
       allergens: ["shellfish"],
@@ -63,27 +65,32 @@ export async function seedDemoUsers(
   password: string,
   passwords: Passwords,
   accounts: readonly DemoAccount[] = DEMO_ACCOUNTS,
-): Promise<{ created: number; updated: number }> {
+  now: Date = new Date(),
+): Promise<{ created: number; updated: number; pastOrders: number }> {
   const hash = await passwords.hash(password);
   let created = 0;
   let updated = 0;
+  let pastOrders = 0;
   for (const account of accounts) {
-    const user = await createUserWithProfile(db, {
+    let user = await createUserWithProfile(db, {
       email: account.email,
       passwordHash: hash,
       name: account.name,
       isEvalUser: false,
       profile: account.profile,
     });
-    if (user) {
-      created += 1;
-      continue;
+    if (user) created += 1;
+    else {
+      const [row] = await db
+        .update(users)
+        .set({ passwordHash: hash, name: account.name })
+        .where(eq(users.email, account.email))
+        .returning({ id: users.id });
+      user = row ? await findUserById(db, row.id) : null;
+      updated += 1;
     }
-    await db
-      .update(users)
-      .set({ passwordHash: hash })
-      .where(eq(users.email, account.email));
-    updated += 1;
+    if (user && (await orderCount(db, user.id)) === 0)
+      pastOrders += await seedPastOrders(db, user, now);
   }
-  return { created, updated };
+  return { created, updated, pastOrders };
 }
