@@ -2,14 +2,14 @@
 
 import { LinkProvider } from "@astryxdesign/core/Link";
 import { Theme } from "@astryxdesign/core/theme";
-import NextLink from "next/link";
 import type { ReactNode } from "react";
+import { AppLink } from "@/components/AppLink";
 import { defaultThemeSlug, themeModes, themes } from "../astryx-themes";
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
     <Theme theme={themes[defaultThemeSlug]} mode={themeModes[defaultThemeSlug] ?? "system"}>
-      <LinkProvider component={NextLink}>{children}</LinkProvider>
+      <LinkProvider component={AppLink}>{children}</LinkProvider>
     </Theme>
   );
 }

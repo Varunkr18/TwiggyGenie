@@ -114,11 +114,17 @@ test("Not now keeps the order unplaced and the cart intact", async ({ page }) =>
   await expect(cart(page).getByLabel("Cart items").getByText(/^1 × /)).toBeVisible();
 });
 
-test("?debug=1 shows the timings in dev", async ({ page }) => {
+// Timings are a dev tool: next dev shows them with ?debug=1; a production build (the default e2e mode) never does.
+test("?debug=1 shows the timings in dev and never in a production build", async ({ page }) => {
+  const isDev = process.env.E2E_MODE === "dev";
   await startDemo(page);
   await page.goto("/chat?debug=1");
   await say(page, "hi");
-  await expect(page.getByText(/first word \d/)).toBeVisible();
+  if (isDev) await expect(page.getByText(/first word \d/)).toBeVisible();
+  else {
+    await expect(page.getByRole("log").getByRole("article").nth(1)).toBeVisible();
+    await expect(page.getByText(/first word \d/)).toHaveCount(0);
+  }
 });
 
 test("phone (390px): the cart is a bar that opens a bottom sheet", async ({ page }) => {

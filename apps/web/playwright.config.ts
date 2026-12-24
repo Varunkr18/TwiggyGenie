@@ -10,6 +10,12 @@ const API_PORT = process.env.E2E_API_PORT ?? "4100";
 // Test-only key shared by the e2e API and web server (for /api/demo/guest); never the .env value.
 const E2E_INTERNAL_KEY = "e2e-only-internal-key-0123456789abcdef";
 const WEB_PORT = process.env.E2E_WEB_PORT ?? "3100";
+// Default: a production build (next build + next start), the same router, prefetching and caching as the live
+// site. E2E_MODE=dev runs next dev instead (faster to start, but it never prefetches, so it hides some bugs).
+const isDev = process.env.E2E_MODE === "dev";
+const webCommand = isDev
+  ? `pnpm exec next dev --port ${WEB_PORT}`
+  : `pnpm exec next build && pnpm exec next start --port ${WEB_PORT}`;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -40,9 +46,9 @@ export default defineConfig({
       },
     },
     {
-      command: `pnpm exec next dev --port ${WEB_PORT}`,
+      command: webCommand,
       url: `http://localhost:${WEB_PORT}`,
-      timeout: 180_000,
+      timeout: 420_000,
       reuseExistingServer: false,
       // GENIE_MOCK=1: the scripted mock model. Playwright and CI never call OpenAI.
       env: {

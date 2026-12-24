@@ -17,7 +17,6 @@ import { Token } from "@astryxdesign/core/Token";
 import { useChat } from "@ai-sdk/react";
 import { type Diet, mealSlot } from "@twiggy/shared";
 import { DefaultChatTransport } from "ai";
-import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { CartRail } from "@/components/cart/CartRail";
 import { LogoMark, Mascot } from "@/components/Mascot";
@@ -31,6 +30,7 @@ import {
   type ToolEnd,
 } from "@/lib/chat-types";
 import { loadHistory, saveHistory } from "@/lib/chat-history";
+import { endExpiredSession } from "@/lib/navigation";
 import { DishCards } from "./DishCards";
 import { OrderPlacedCard } from "./OrderPlacedCard";
 import { PreviewCard } from "./PreviewCard";
@@ -157,7 +157,6 @@ export function GenieChat({
   storageKey,
   initialMessages,
 }: GenieChatProps & { storageKey?: string; initialMessages?: GenieUIMessage[] }) {
-  const router = useRouter();
   const isDebug = useDebugMode();
   const { refresh: refreshCart } = useCart();
   const [input, setInput] = useState("");
@@ -189,7 +188,7 @@ export function GenieChat({
       if (latest && latest.totalMs === undefined) latest.totalMs = totalMs;
     },
     onError: (err) => {
-      if (/UNAUTHORIZED|session ended/i.test(err.message)) router.push("/login");
+      if (/UNAUTHORIZED|session ended/i.test(err.message)) endExpiredSession();
     },
   });
   const isBusy = status === "submitted" || status === "streaming";

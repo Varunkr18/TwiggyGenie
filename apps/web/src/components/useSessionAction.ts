@@ -1,15 +1,17 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { endExpiredSession, loadAfterSessionChange } from "@/lib/navigation";
 
-/** Posts JSON to one of our /api/session routes; on success goes to `next`, else keeps the API's message. */
+/**
+ * Posts JSON to one of our /api/session routes. On success the session changed, so `next` opens with a full page
+ * load (never a client push that could replay a cached signed-out redirect); otherwise it keeps the API's message.
+ */
 export function useSessionAction(
   path: string,
   next: string,
   method: "POST" | "PUT" = "POST",
 ) {
-  const router = useRouter();
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
@@ -23,15 +25,14 @@ export function useSessionAction(
         body: body === undefined ? undefined : JSON.stringify(body),
       });
       if (res.ok) {
-        router.push(next);
-        router.refresh();
+        loadAfterSessionChange(next);
         return true;
       }
       const data = (await res.json().catch(() => null)) as {
         message?: string;
       } | null;
       setError(data?.message ?? "Something went wrong. Try again in a moment.");
-      if (res.status === 401 && method === "PUT") router.push("/login");
+      if (res.status === 401 && method === "PUT") endExpiredSession();
       return false;
     } catch {
       setError("Could not reach Genie. Check your connection and try again.");

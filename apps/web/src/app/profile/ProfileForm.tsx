@@ -3,9 +3,9 @@
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { VStack } from "@astryxdesign/core/Layout";
-import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { ProfileFields, type ProfileValues } from "@/components/ProfileFields";
+import { endExpiredSession } from "@/lib/navigation";
 import type { Profile } from "@/lib/profile";
 
 function toValues(p: Profile): ProfileValues {
@@ -23,7 +23,6 @@ const sameList = (a: string[], b: string[]) =>
 
 /** Sends only the fields that changed (PUT /api/me/profile is a partial update). */
 export function ProfileForm({ initial }: { initial: Profile }) {
-  const router = useRouter();
   const [saved, setSaved] = useState(toValues(initial));
   const [values, setValues] = useState(saved);
   const [status, setStatus] = useState<{
@@ -57,7 +56,7 @@ export function ProfileForm({ initial }: { initial: Profile }) {
       const data = (await res.json().catch(() => null)) as
         (Profile & { message?: string }) | null;
       if (res.status === 401) {
-        router.push("/login");
+        endExpiredSession();
         return;
       }
       if (!res.ok || !data) {
