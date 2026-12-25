@@ -15,8 +15,10 @@ const HINDI_WORDS = new Set([
 
 export type ReplyLanguage = "English" | "Hinglish";
 
-/** English unless the message has a Hindi word. Messages of only English words ("ok", "yes", "confirm") stay English. */
+/** English unless the message has a Hindi word (Roman or Devanagari). Messages of only English words ("ok", "yes", "confirm") stay English. */
 export function replyLanguage(text: string): ReplyLanguage {
+  // Hindi in Devanagari (hi-IN speech arrives that way) is Hinglish too; Genie still answers in Roman script.
+  if (/\p{Script=Devanagari}/u.test(text)) return "Hinglish";
   const words = text.toLowerCase().normalize("NFKC").replace(/[^a-z\s]/g, " ").split(/\s+/).filter(Boolean);
   // "kar do", "de do", "do logon": "do" is Hindi only next to these words.
   const hindiDo = /\b(kar|de|karke|bata)\s+do\b|\bdo\s+(logon|log|plate|baar)\b/.test(words.join(" "));

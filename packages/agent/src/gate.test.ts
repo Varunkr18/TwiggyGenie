@@ -76,6 +76,32 @@ describe("re-confirmation asked by Genie in words", () => {
   });
 });
 
+describe("confirmation gate: Devanagari (hi-IN speech)", () => {
+  it.each(["हाँ", "हां जी", "ठीक है", "ऑर्डर कर दो"])("a yes after a preview is allowed: %s", (yes) => {
+    expect(decide([turn("biryani", preview("c1"))], yes, { confirmation_id: "c1" }).allow).toBe(true);
+  });
+
+  it.each([
+    "नहीं",
+    "मत करो",
+    "ऑर्डर मत करो",
+    "रुको",
+    "अभी नहीं",
+    "नहीं, कर दो",
+    "हाँ लेकिन दो कर दो", // an edit ("make it two"), not a yes
+  ])("not a yes, even after a preview: %s", (text) => {
+    const d = decide([turn("biryani", preview("c1"))], text, { confirmation_id: "c1" });
+    expect(d.allow).toBe(false);
+    expect(!d.allow && d.reason).toMatch(/explicit yes/i);
+  });
+
+  it.each(["हाँ", "ठीक है", "ऑर्डर कर दो"])("a yes with no preview is blocked: %s", (yes) => {
+    const d = decide([turn("biryani")], yes, { confirmation_id: "c1" });
+    expect(d.allow).toBe(false);
+    expect(!d.allow && d.reason).toMatch(/no order preview/);
+  });
+});
+
 describe("confirmation gate: deny", () => {
   it("no preview at all", () => {
     const d = decide([turn("biryani")], "yes", { confirmation_id: "c1" });
