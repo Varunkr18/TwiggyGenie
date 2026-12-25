@@ -113,15 +113,19 @@ export function genieRouter(
       const row = result.rows[0]!;
       if (row.id) return { id: row.id, used: row.mine + 1 };
       const cap = row.is_eval ? limits.evalDailyTurnCap : limits.dailyTurnCap;
-      if (row.pool_n >= cap) return row.is_eval ? ("EVAL_DAILY" as const) : ("DAILY" as const);
+      if (row.pool_n >= cap) return row.is_eval ? ({ evalDaily: row.pool_n } as const) : ("DAILY" as const);
       return "USER" as const;
     });
 
-    if (outcome === "EVAL_DAILY")
+    if (typeof outcome === "object" && "evalDaily" in outcome) {
+      const resetsAt = new Date(dayStart.getTime() + 24 * 3_600_000); // the next IST midnight (India has no DST)
+      const minutes = Math.max(1, Math.ceil((resetsAt.getTime() - now.getTime()) / 60_000));
+      const left = minutes >= 60 ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : `${minutes} min`;
       throw ApiError.of(
         "RATE_LIMITED",
-        `The eval daily limit (${limits.evalDailyTurnCap} turns) is used up. Stop the run and resume tomorrow (India time), or raise EVAL_DAILY_TURN_CAP.`,
+        `The eval daily limit is used up: ${outcome.evalDaily} of ${limits.evalDailyTurnCap} turns used today. It resets at 00:00 India time (in ${left}). Stop the run and resume then, or raise EVAL_DAILY_TURN_CAP.`,
       );
+    }
     if (outcome === "DAILY")
       throw ApiError.of(
         "RATE_LIMITED",

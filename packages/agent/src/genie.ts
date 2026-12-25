@@ -236,13 +236,25 @@ async function verifyToolList(listKey: string, connP: Promise<McpConnection>): P
   }
 }
 
-/** Same names, descriptions and input schemas (order of tools ignored). */
+/** JSON with object keys sorted: two schemas that differ only in key order are the same. */
+function canonical(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(canonical).join(",")}]`;
+  if (v && typeof v === "object")
+    return `{${Object.entries(v as Record<string, unknown>)
+      .filter(([, x]) => x !== undefined)
+      .sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0))
+      .map(([k, x]) => `${JSON.stringify(k)}:${canonical(x)}`)
+      .join(",")}}`;
+  return JSON.stringify(v) ?? "null";
+}
+
+/** Same names, descriptions and input schemas (order of tools and of object keys ignored). */
 export function sameTools(a: readonly McpToolDef[], b: readonly McpToolDef[]): boolean {
   const key = (defs: readonly McpToolDef[]) =>
-    JSON.stringify(
+    canonical(
       [...defs]
         .sort((x, y) => x.name.localeCompare(y.name))
-        .map((d) => ({ name: d.name, description: d.description, inputSchema: d.inputSchema })),
+        .map((d) => ({ name: d.name, description: d.description ?? "", inputSchema: d.inputSchema })),
     );
   return key(a) === key(b);
 }

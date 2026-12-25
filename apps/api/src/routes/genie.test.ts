@@ -171,7 +171,7 @@ describe("separate daily pools: public (cap 5) and eval guests (cap 4)", () => {
     const evCapped = await reserve(ev[1]!.token);
     expect(evCapped.status).toBe(429);
     expect(evCapped.body.code).toBe("RATE_LIMITED");
-    expect(evCapped.body.message).toMatch(/eval daily limit \(4 turns\).*EVAL_DAILY_TURN_CAP/);
+    expect(evCapped.body.message).toMatch(/eval daily limit is used up: 4 of 4 turns used today.*00:00 India time \(in 12 h 0 min\).*EVAL_DAILY_TURN_CAP/);
     expect(evCapped.body.message).not.toMatch(/resting for today/);
     const pubCapped = await reserve(pub[2]!.token);
     expect(pubCapped.status).toBe(429);

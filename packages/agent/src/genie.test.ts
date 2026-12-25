@@ -412,6 +412,13 @@ describe("tool snapshot", () => {
     expect(sameTools(a, [{ ...a[0]!, description: "y" }, a[1]!])).toBe(false);
     expect(sameTools(a, [a[0]!])).toBe(false);
   });
+
+  it("sameTools ignores the order of keys inside a schema (the false alarm in eval v2)", () => {
+    const live = [{ name: "a", inputSchema: { type: "object", $schema: "s", required: ["x"], properties: { x: { type: "string" } } } }];
+    const snap = [{ name: "a", inputSchema: { type: "object", properties: { x: { type: "string" } }, required: ["x"], $schema: "s" } }];
+    expect(sameTools(live, snap)).toBe(true);
+    expect(sameTools(live, [{ name: "a", inputSchema: { ...snap[0]!.inputSchema, required: [] } }])).toBe(false);
+  });
 });
 
 describe("repeated paragraphs (M10b)", () => {
