@@ -26,6 +26,10 @@ describe("isExplicitYes", () => {
     "ok go ahead please",
     "  YES  ",
     "yes 👍",
+    "हाँ",
+    "हां जी",
+    "जी हाँ, ऑर्डर कर दो।",
+    "ठीक है",
   ])("%s → yes", (text) => {
     expect(isExplicitYes(text)).toBe(true);
   });
@@ -51,6 +55,11 @@ describe("isExplicitYes", () => {
     "ruko",
     "cancel kar do",
     "nahi yaar",
+    "नहीं",
+    "नहीं, कर दो",
+    "मत कर दो",
+    "जी",
+    "हाँ पर दो और जोड़ दो",
     "kuch spicy chahiye 300 ke andar",
     "yes yes yes yes yes yes yes yes yes yes yes yes yes",
   ])("%s → not a yes", (text) => {

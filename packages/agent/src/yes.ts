@@ -19,16 +19,26 @@ const YES_PHRASES: readonly string[][] = [
   ["order", "kar", "do"],
   ["place", "kar", "do"],
   ["done"],
+  // Hindi in Devanagari: Chrome writes hi-IN speech this way, so a spoken "haan" arrives as हाँ.
+  ["हां"],
+  ["हाँ"],
+  ["हा"],
+  ["यस"],
+  ["ओके"],
+  ["ठीक", "है"],
+  ["कर", "दो"],
+  ["ऑर्डर", "कर", "दो"],
+  ["आर्डर", "कर", "दो"],
 ];
 
 /** Words that may surround a yes without changing it. */
-const FILLERS = new Set(["please", "pls", "plz", "ji"]);
+const FILLERS = new Set(["please", "pls", "plz", "ji", "जी"]);
 
 function words(text: string): string[] {
   return text
     .toLowerCase()
     .normalize("NFKC")
-    .replace(/[^a-z\s]/g, " ")
+    .replace(/[^a-z\p{Script=Devanagari}\s]|\p{Nd}/gu, " ") // Latin and Devanagari letters; the danda and digits are dropped
     .split(/\s+/)
     .filter(Boolean);
 }

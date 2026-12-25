@@ -8,14 +8,12 @@ import {
   ChatMessageBubble,
   ChatMessageList,
 } from "@astryxdesign/core/Chat";
-import { Icon } from "@astryxdesign/core/Icon";
-import { IconButton } from "@astryxdesign/core/IconButton";
 import { HStack, VStack } from "@astryxdesign/core/Layout";
 import { Markdown } from "@astryxdesign/core/Markdown";
 import { Heading, Text } from "@astryxdesign/core/Text";
 import { Token } from "@astryxdesign/core/Token";
 import { useChat } from "@ai-sdk/react";
-import { type Diet, mealSlot, orderByMention } from "@twiggy/shared";
+import { type Diet, mealSlot, orderByMention, speechText } from "@twiggy/shared";
 import { DefaultChatTransport } from "ai";
 import { type ReactNode, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { CartRail } from "@/components/cart/CartRail";
@@ -31,10 +29,12 @@ import {
 } from "@/lib/chat-types";
 import { loadHistory, saveHistory } from "@/lib/chat-history";
 import { endExpiredSession } from "@/lib/navigation";
+import { useSpeechOutput, useVoiceInput, useVoiceLang } from "@/lib/voice";
 import { DishCards } from "./DishCards";
 import { OrderPlacedCard } from "./OrderPlacedCard";
 import { PreviewCard } from "./PreviewCard";
 import { ToolTrace } from "./ToolTrace";
+import { VoiceControls } from "./VoiceControls";
 import {
   type DishCardData,
   dishesOf,
@@ -75,6 +75,18 @@ const NOTICE_STATUS: Record<ChatNotice["kind"], "info" | "warning" | "error"> = 
   resting: "info",
   error: "error",
 };
+
+/** What Genie says in a turn, as words only: its text and its clarifying question (never cards, previews or ids). */
+const replyWords = (m: GenieUIMessage) =>
+  m.parts
+    .map((p) =>
+      p.type === "text"
+        ? p.text
+        : isToolPart(p) && toolName(p) === "clarify"
+          ? ((p.input as { question?: string } | undefined)?.question ?? "")
+          : "",
+    )
+    .join("\n");
 
 const hasVisiblePart = (m: GenieUIMessage) =>
   m.parts.some(
@@ -160,6 +172,9 @@ export function GenieChat({
   const isDebug = useDebugMode();
   const { refresh: refreshCart } = useCart();
   const [input, setInput] = useState("");
+  const [voiceProblem, setVoiceProblem] = useState<string | null>(null);
+  // What was typed before the mic was tapped: the spoken words are added after it.
+  const typedBeforeMic = useRef("");
   const [timings, setTimings] = useState<Record<string, BrowserTiming>>({});
   // Browser clock: when the current turn was sent, and whether its first visible part has been timed.
   const sentAt = useRef<number | null>(null);
@@ -194,6 +209,32 @@ export function GenieChat({
   const isBusy = status === "submitted" || status === "streaming";
   const last = messages.at(-1);
 
+  // Voice is only text. Words heard fill the input live and are then sent like any typed message, so the
+  // confirmation gate (a yes only counts after a preview; the ₹2000 double-yes) treats them the same.
+  const [voiceLang, toggleVoiceLang] = useVoiceLang();
+  const speech = useSpeechOutput(voiceLang);
+  const mic = useVoiceInput({
+    lang: voiceLang,
+    onTranscript: (text) => setInput([typedBeforeMic.current, text].filter(Boolean).join(" ")),
+    onFinal: (text) => send([typedBeforeMic.current, text].filter(Boolean).join(" ")),
+    onProblem: setVoiceProblem,
+  });
+
+  // Genie's new reply is read aloud once it is complete (never the history, never while streaming).
+  const spokenFor = useRef<string | undefined>(last?.id);
+  useEffect(() => {
+    if (isBusy || last?.role !== "assistant" || spokenFor.current === last.id) return;
+    spokenFor.current = last.id;
+    if (speech.isOn) speech.speak(speechText(replyWords(last)));
+  }, [isBusy, last, speech]);
+
+  function toggleMic() {
+    if (mic.isListening) return mic.stop();
+    speech.cancel(); // the mic stops Genie's voice
+    typedBeforeMic.current = input.trim();
+    mic.start();
+  }
+
   // Save the history when a turn settles (not on every streamed token), and when the page goes away mid-turn
   // (a reload keeps what was on screen).
   const latestMessages = useRef(messages);
@@ -223,6 +264,8 @@ export function GenieChat({
     if (!value || isBusy) return;
     sentAt.current = clock();
     turnStart.current = sentAt.current;
+    speech.cancel();
+    setVoiceProblem(null);
     setInput("");
     void sendMessage({ text: value, metadata: { at: Date.now() } });
   }
@@ -385,18 +428,27 @@ export function GenieChat({
                 onSubmit={send}
                 onStop={stop}
                 isStopShown={isBusy}
-                placeholder="Tell Genie what you'd like to eat…"
+                placeholder={mic.isListening ? "Listening… say what you'd like" : "Tell Genie what you'd like to eat…"}
                 sendActions={
-                  <IconButton
-                    label="Voice input"
-                    tooltip="Voice ordering is coming soon"
-                    icon={<Icon icon="microphone" size="sm" />}
-                    variant="ghost"
-                    size="sm"
-                    isDisabled
+                  <VoiceControls
+                    lang={voiceLang}
+                    onToggleLang={toggleVoiceLang}
+                    canListen={mic.isSupported}
+                    isListening={mic.isListening}
+                    onToggleMic={toggleMic}
+                    isMicDisabled={isBusy}
+                    canSpeak={speech.isSupported}
+                    isSpeakerOn={speech.isOn}
+                    onToggleSpeaker={speech.toggle}
                   />
                 }
-                status={error ? { type: "error", message: "Genie could not answer. Please try again." } : undefined}
+                status={
+                  voiceProblem
+                    ? { type: "warning", message: voiceProblem }
+                    : error
+                      ? { type: "error", message: "Genie could not answer. Please try again." }
+                      : undefined
+                }
               />
             }
             emptyState={emptyState}

@@ -99,3 +99,17 @@ export const PencilIcon = (p: P) => (
     <path d="m4 20 1-4L16 5l3 3L8 19z" />
   </svg>
 );
+
+// Voice (speak the replies): a speaker with sound waves, and the same speaker muted.
+export const VolumeIcon = (p: P) => (
+  <svg aria-hidden {...base} {...p}>
+    <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+    <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
+  </svg>
+);
+export const VolumeOffIcon = (p: P) => (
+  <svg aria-hidden {...base} {...p}>
+    <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+    <path d="m16 9.5 5 5m0-5-5 5" />
+  </svg>
+);
