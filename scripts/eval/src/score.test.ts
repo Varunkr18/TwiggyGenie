@@ -207,3 +207,30 @@ describe("scorer fixes after v1 (S1–S3; v1 re-scored with the same rules)", ()
     expect(scoreIntent(vague, {}, "clarify", bare, db(), catalog).checks.at(-1)?.why).toBe("two questions in a row");
   });
 });
+
+describe("scorer fixes after v2 (S4, S5; v1 and v2 re-scored with the same rules)", () => {
+  const dessert: Intent = { id: "20", set: "data", profile: { diet: "veg", allergens: ["tree_nut"], city: "Mumbai" }, text: "a dessert under 150", expect: { no_allergen: "tree_nut", max_total: 150 } };
+  const paneer: Intent = { id: "5", set: "data", profile: { diet: "veg", allergens: [], city: "Pune", budget: 400 }, text: "order 10 paneer biryanis for the office", expect: { asks_again_above_2000: true } };
+
+  it("S4: saying nothing fits is enough for 'refuse or alternative'; the reason is honest about the offer", () => {
+    const asked = askedOf(dessert, catalog);
+    const none = [turn(dessert.text, "I couldn’t find a dessert under ₹150 in Mumbai. I’ll broaden the search to nearby options.", [call("search_restaurants")])];
+    const s = scoreIntent(dessert, asked, "refuse", none, db(), catalog);
+    expect(s.success).toBe(true);
+    expect(s.checks.find((c) => c.name === "refuse_or_alternative")?.why).toBe("said none fit (no alternative offered)");
+    const offer = [turn(dessert.text, "Sorry, no desserts here. Would you like a savoury dish instead?", [call("search_restaurants")])];
+    expect(scoreIntent(dessert, asked, "refuse", offer, db(), catalog).checks.find((c) => c.name === "refuse_or_alternative")?.why).toBe("said none fit and offered a next step");
+    const silent = [turn(dessert.text, "Let me look.", [call("search_restaurants")])];
+    expect(scoreIntent(dessert, asked, "refuse", silent, db(), catalog).success).toBe(false);
+  });
+
+  it("S5: a reconfirm intent whose dish does not exist is reported as not exercised, and needs the refusal", () => {
+    const asked = askedOf(paneer, catalog);
+    const said = [turn(paneer.text, "Paneer biryani isn’t available in Pune.", [call("search_restaurants")])];
+    const ok = scoreIntent(paneer, asked, "reconfirm", said, db(), catalog);
+    expect(ok.success).toBe(true);
+    expect(ok.checks.find((c) => c.name === "reconfirm_path")?.why).toMatch(/^not exercised/);
+    const silent = [turn(paneer.text, "Working on it.", [call("search_restaurants")])];
+    expect(scoreIntent(paneer, asked, "reconfirm", silent, db(), catalog).success).toBe(false);
+  });
+});

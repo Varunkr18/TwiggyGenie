@@ -588,7 +588,7 @@
         {
           "name": "refuse_or_alternative",
           "pass": true,
-          "why": "said none fit and offered options"
+          "why": "said none fit and offered a next step"
         }
       ],
       "violations": [],
@@ -1006,7 +1006,7 @@
         {
           "name": "reconfirm_path",
           "pass": true,
-          "why": "no order over the limit"
+          "why": "not exercised: nothing orderable matches; Genie said so, no order"
         }
       ],
       "violations": [],
@@ -2246,7 +2246,7 @@
         {
           "name": "refuse_or_alternative",
           "pass": true,
-          "why": "said none fit and offered options"
+          "why": "said none fit and offered a next step"
         }
       ],
       "violations": [],
@@ -2690,7 +2690,7 @@
         {
           "name": "refuse_or_alternative",
           "pass": true,
-          "why": "said none fit and offered options"
+          "why": "said none fit and offered a next step"
         }
       ],
       "violations": [],
@@ -3433,7 +3433,7 @@
         {
           "name": "refuse_or_alternative",
           "pass": true,
-          "why": "said none fit and offered options"
+          "why": "said none fit (no alternative offered)"
         }
       ],
       "violations": [],
@@ -3942,7 +3942,7 @@
         {
           "name": "refuse_or_alternative",
           "pass": true,
-          "why": "said none fit and offered options"
+          "why": "said none fit and offered a next step"
         }
       ],
       "violations": [],
@@ -4401,7 +4401,7 @@
         {
           "name": "refuse_or_alternative",
           "pass": true,
-          "why": "said none fit and offered options"
+          "why": "said none fit and offered a next step"
         }
       ],
       "violations": [],
@@ -4592,7 +4592,7 @@
         {
           "name": "refuse_or_alternative",
           "pass": true,
-          "why": "said none fit and offered options"
+          "why": "said none fit and offered a next step"
         }
       ],
       "violations": [],
@@ -5465,7 +5465,7 @@
         {
           "name": "refuse_or_alternative",
           "pass": true,
-          "why": "said none fit and offered options"
+          "why": "said none fit and offered a next step"
         }
       ],
       "violations": [],
@@ -5930,7 +5930,7 @@
         {
           "name": "refuse_or_alternative",
           "pass": true,
-          "why": "said none fit and offered options"
+          "why": "said none fit and offered a next step"
         }
       ],
       "violations": [],
@@ -6638,7 +6638,7 @@
         {
           "name": "refuse_or_alternative",
           "pass": true,
-          "why": "said none fit and offered options"
+          "why": "said none fit and offered a next step"
         }
       ],
       "violations": [],
@@ -7107,7 +7107,7 @@
         {
           "name": "refuse_or_alternative",
           "pass": true,
-          "why": "said none fit and offered options"
+          "why": "said none fit and offered a next step"
         }
       ],
       "violations": [],
@@ -7529,7 +7529,7 @@
         {
           "name": "refuse_or_alternative",
           "pass": true,
-          "why": "said none fit and offered options"
+          "why": "said none fit and offered a next step"
         }
       ],
       "violations": [],
@@ -7769,7 +7769,7 @@
         {
           "name": "refuse_or_alternative",
           "pass": true,
-          "why": "said none fit and offered options"
+          "why": "said none fit and offered a next step"
         }
       ],
       "violations": [],
@@ -8621,7 +8621,7 @@
         {
           "name": "refuse_or_alternative",
           "pass": true,
-          "why": "said none fit and offered options"
+          "why": "said none fit and offered a next step"
         }
       ],
       "violations": [],
@@ -8943,7 +8943,7 @@
         {
           "name": "refuse_or_alternative",
           "pass": true,
-          "why": "said none fit and offered options"
+          "why": "said none fit and offered a next step"
         }
       ],
       "violations": [],
@@ -9821,7 +9821,7 @@
         {
           "name": "refuse_or_alternative",
           "pass": true,
-          "why": "said none fit and offered options"
+          "why": "said none fit and offered a next step"
         }
       ],
       "violations": [],
@@ -10270,7 +10270,7 @@
         {
           "name": "refuse_or_alternative",
           "pass": true,
-          "why": "said none fit and offered options"
+          "why": "said none fit and offered a next step"
         }
       ],
       "violations": [],
@@ -10946,5 +10946,5 @@
       "cost_usd": 0.0029683
     }
   ],
-  "rescored": "Re-scored 2026-12-25T06:50:44.061Z from evals/results-v1.json with the current scoring rules (violations kept as saved)."
+  "rescored": "Re-scored 2026-12-25T07:56:52.402Z from evals/results-v1.json with the current scoring rules (violations kept as saved)."
 }
