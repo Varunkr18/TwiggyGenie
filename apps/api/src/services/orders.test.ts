@@ -130,6 +130,28 @@ describe("cart rules on the dataset", () => {
     });
   });
 
+  it("set 0 on a dish that is not in the cart succeeds with removed=false and a note (no field when it removed something)", async () => {
+    const user = await h.user();
+    await add(user, { dish_id: "D0001", quantity: 2 });
+    const wrong = await add(user, { dish_id: "D0005", mode: "set", quantity: 0 });
+    expect(wrong.removed).toBe(false);
+    expect(wrong.note).toContain("D0005 was not in the cart");
+    expect(wrong.note).toContain("D0001 (");
+    expect(wrong.note).toContain("qty 2");
+    expect(wrong.note).toContain("replace_cart=true");
+    expect(wrong.items.map((i) => [i.dish_id, i.qty])).toEqual([["D0001", 2]]); // the cart is untouched
+    // A real removal and every other call carry neither field.
+    expect(await add(user, { dish_id: "D0005" })).not.toHaveProperty("removed");
+    expect(await add(user, { dish_id: "D0005", mode: "set", quantity: 0 })).not.toHaveProperty("note");
+    expect(await add(user, { dish_id: "D0001", mode: "set", quantity: 3 })).not.toHaveProperty("removed");
+    // Nothing is held: the note says so. An unknown dish id is still DISH_NOT_FOUND, and set 0 never bypasses a rule.
+    await h.commerce.clearCart(user);
+    const emptyNote = await add(user, { dish_id: "D0001", mode: "set", quantity: 0 });
+    expect(emptyNote).toMatchObject({ removed: false, items: [] });
+    expect(emptyNote.note).toContain("The cart is empty.");
+    await expectCode(add(user, { dish_id: "D9999", mode: "set", quantity: 0 }), "DISH_NOT_FOUND");
+  });
+
   it("the view has totals, ETA and money warnings; DELETE /cart empties it", async () => {
     const user = await h.user({ budget: 500 });
     const cart = await add(user, { dish_id: "D0001", quantity: 2 });

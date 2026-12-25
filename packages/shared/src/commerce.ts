@@ -313,6 +313,14 @@ export const cartViewSchema = z.object({
     .optional()
     .describe("Omitted when the cart is empty or its restaurant is in another city."),
   warnings: z.array(z.string()),
+  removed: z
+    .boolean()
+    .optional()
+    .describe("Only add_to_cart sets it, and only to false: quantity 0 on a dish that was not in the cart (nothing was removed)."),
+  note: z
+    .string()
+    .optional()
+    .describe("Only with removed=false: lists the dish ids that are in the cart and how to swap a dish."),
 });
 export type CartView = z.infer<typeof cartViewSchema>;
 

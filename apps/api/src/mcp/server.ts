@@ -70,11 +70,12 @@ export function toolError(code: string, message: string): CallToolResult {
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 function cartSummary(cart: CartView): string {
-  if (!cart.restaurant) return "The cart is empty.";
+  const note = cart.note ? ` ${cart.note}` : "";
+  if (!cart.restaurant) return `The cart is empty.${note}`;
   const qty = cart.items.reduce((s, i) => s + i.qty, 0);
   const warn =
     cart.warnings.length > 0 ? ` Warnings: ${cart.warnings.join(" ")}` : "";
-  return `Cart: ${plural(qty, "item")} from ${cart.restaurant.name}, total ₹${cart.total}, ETA ${cart.eta_minutes} min.${warn}`;
+  return `Cart: ${plural(qty, "item")} from ${cart.restaurant.name}, total ₹${cart.total}, ETA ${cart.eta_minutes} min.${warn}${note}`;
 }
 
 export function createMcpServer(deps: McpDeps): McpServer {

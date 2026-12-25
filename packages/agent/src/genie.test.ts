@@ -14,6 +14,7 @@ import {
   type TurnResult,
 } from "./genie.ts";
 import { scriptedModel, type MockStep } from "./mock.ts";
+import { SYSTEM_PROMPT } from "./prompt.ts";
 import { GENIE_RESTING_MESSAGE } from "./provider.ts";
 
 const TOOLS = [
@@ -28,7 +29,7 @@ const TOOLS = [
 ];
 
 /** A fake MCP server: records every call that reaches it. preview_order issues c1, c2, ... */
-function fakeMcp() {
+function fakeMcp(cartItems: { name: string; dish_id: string; qty: number }[] = []) {
   const reached: { name: string; args: Record<string, unknown> }[] = [];
   let previews = 0;
   let listCalls = 0;
@@ -39,7 +40,10 @@ function fakeMcp() {
       previews += 1;
       data = { confirmation_id: `c${previews}`, total: 270, eta_minutes: 35 };
     }
-    if (name === "view_cart") data = { user_context: { city: "Pune", diet: "veg", allergens: [], budget: 500 }, items: [] };
+    if (name === "view_cart") data = { user_context: { city: "Pune", diet: "veg", allergens: [], budget: 500 }, items: cartItems };
+    // Like the server: set 0 on a dish that is not in the cart succeeds, with removed=false and a note.
+    if (name === "add_to_cart" && args.mode === "set" && args.quantity === 0 && !cartItems.some((i) => i.dish_id === args.dish_id))
+      data = { items: cartItems, removed: false, note: `${String(args.dish_id)} was not in the cart, so nothing was removed. The cart holds: ${cartItems.map((i) => i.dish_id).join(", ")}.` };
     if (name === "place_order") data = { order_id: "o1", status: "PLACED" };
     return { content: [{ type: "text", text: `${name} done\n${JSON.stringify(data)}` }], structuredContent: data };
   };
@@ -66,8 +70,13 @@ function fakeMcp() {
 }
 
 /** Runs user messages in order through one Genie, keeping the conversation like the web does. */
-async function chat(steps: MockStep[], userTexts: string[], opts: { maxSteps?: number } = {}) {
-  const mcp = fakeMcp();
+async function chat(
+  steps: MockStep[],
+  userTexts: string[],
+  opts: { maxSteps?: number; cart?: { name: string; dish_id: string; qty: number }[] } = {},
+) {
+  const { cart, ...genieOpts } = opts;
+  const mcp = fakeMcp(cart);
   const model = scriptedModel(steps);
   const genie = createGenie({
     mcpUrl: "http://unused",
@@ -75,7 +84,7 @@ async function chat(steps: MockStep[], userTexts: string[], opts: { maxSteps?: n
     model,
     connect: async () => mcp.conn,
     now: () => new Date("2026-12-24T07:00:00Z"),
-    ...opts,
+    ...genieOpts,
   });
   const messages: ModelMessage[] = [];
   const results: TurnResult[] = [];
@@ -418,6 +427,70 @@ describe("tool snapshot", () => {
     const snap = [{ name: "a", inputSchema: { type: "object", properties: { x: { type: "string" } }, required: ["x"], $schema: "s" } }];
     expect(sameTools(live, snap)).toBe(true);
     expect(sameTools(live, [{ name: "a", inputSchema: { ...snap[0]!.inputSchema, required: [] } }])).toBe(false);
+  });
+});
+
+describe("cart edits: make it two, swap", () => {
+  const biryani = { name: "Paneer Biryani", dish_id: "D0079", qty: 1 };
+  const system = (m: Awaited<ReturnType<typeof chat>>) => JSON.stringify(m.model.calls[0]!.prompt[0]);
+
+  it("make it two: the model sees the one dish in the cart and sets its quantity; the call reaches the server as sent", async () => {
+    const r = await chat(
+      [call("add_to_cart", { dish_id: "D0079", quantity: 2, mode: "set" }), say("Done! 2 × Paneer Biryani. Anything else, or shall I place the order?")],
+      ["make it two"],
+      { cart: [biryani] },
+    );
+    expect(system(r)).toContain("Cart has one item: Paneer Biryani (D0079), qty 1.");
+    expect(r.mcp.reached.filter((c) => c.name === "add_to_cart").map((c) => c.args)).toEqual([{ dish_id: "D0079", quantity: 2, mode: "set" }]);
+    expect(r.results[0]!.error).toBeUndefined();
+  });
+
+  it("swap in the same restaurant: remove the old dish by its id, then add the new one", async () => {
+    const r = await chat(
+      [
+        call("add_to_cart", { dish_id: "D0079", quantity: 0, mode: "set" }),
+        call("add_to_cart", { dish_id: "D0082" }),
+        say("Swapped to Paneer Tikka (milder). Anything else, or shall I place the order?"),
+      ],
+      ["swap it for a less spicy one"],
+      { cart: [biryani] },
+    );
+    expect(r.mcp.reached.filter((c) => c.name === "add_to_cart").map((c) => c.args)).toEqual([
+      { dish_id: "D0079", quantity: 0, mode: "set" },
+      { dish_id: "D0082" },
+    ]);
+  });
+
+  it("swap to another restaurant: add_to_cart with replace_cart reaches the server", async () => {
+    const r = await chat(
+      [call("add_to_cart", { dish_id: "D0087", replace_cart: true }), say("Swapped; your cart moved. Anything else, or shall I place the order?")],
+      ["swap it for a less spicy one"],
+      { cart: [biryani] },
+    );
+    expect(r.mcp.reached.filter((c) => c.name === "add_to_cart").map((c) => c.args)).toEqual([{ dish_id: "D0087", replace_cart: true }]);
+  });
+
+  it("removing the wrong dish (the HO20 mistake): the server's removed=false note reaches the model in the same turn", async () => {
+    const r = await chat(
+      [
+        call("add_to_cart", { dish_id: "D0087", quantity: 0, mode: "set" }), // the NEW dish, not in the cart
+        call("add_to_cart", { dish_id: "D0079", quantity: 0, mode: "set" }), // the model then fixes it
+        say("Okay."),
+      ],
+      ["swap it for a less spicy one"],
+      { cart: [biryani] },
+    );
+    const second = JSON.stringify(r.model.calls[1]!.prompt);
+    expect(second).toContain("D0087 was not in the cart, so nothing was removed");
+    expect(second).toContain("The cart holds: D0079");
+  });
+
+  it("the system prompt tells the model to look in the same restaurant first, and when to use replace_cart", () => {
+    expect(SYSTEM_PROMPT).toContain("FIRST look for Y in X's own restaurant");
+    expect(SYSTEM_PROMPT).toContain("ONLY if nothing fits there");
+    expect(SYSTEM_PROMPT).toContain("replace_cart true");
+    expect(SYSTEM_PROMPT).toContain("Never use Y's id to remove X");
+    expect(SYSTEM_PROMPT).toContain("removed=false");
   });
 });
 

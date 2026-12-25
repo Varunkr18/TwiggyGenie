@@ -53,3 +53,21 @@ Re-scored with the same rules: v1 43/48 (unchanged), v2 48/48 (unchanged). Files
 Hold-out set: evals/holdout_intents.json, 20 intents written before any run, never tuned on. Edit intents are scored on the
 edit: HO19 needs 2 of the first dish added in the final order (`final_quantity`); HO20 needs the first dish out of the order
 and every final dish less spicy (`swaps_to_less_spicy`). Text, profile and facts of both are unchanged.
+
+## Hold-out result and the edit fix (2026-12-25)
+Hold-out (blind, 20 new intents, evals/results-holdout.json): 18/20, 0 violations, $0.041. The 18/20 goes in EVALS.md as-is.
+Failures, both multi-turn edits, after the scorer was changed to score the edit (committed before the run):
+- HO19 "make it two": SIMULATOR. A generic customer rule ("say that's all and ask for the order summary") outranked the
+  fact "say: make it two", so Genie never got the edit request. Order placed with quantity 1. Genie untested here.
+- HO20 less-spicy swap: GENIE. Customer asked for the swap. Genie called add_to_cart {new dish, quantity 0, mode set}
+  (removing the NEW dish, a no-op that returned OK), never removed the old one, then said a swap across restaurants
+  was impossible and kept the old dish. replace_cart=true was the answer. No tool gap: add_to_cart already sets a quantity,
+  removes (quantity 0) and replaces the cart for another restaurant.
+Fixes after the hold-out (the after-fix numbers are NOT blind for these two intents):
+- Genie prompt: swap rule (same restaurant first; replace_cart only if nothing fits and the swapped dish is the only item;
+  ask once if the cart has other items; never remove the new dish's id) + two examples.
+- API (additive, optional): add_to_cart quantity 0 on a dish not in the cart still succeeds, but returns removed=false and a
+  note listing the dish ids in the cart and the swap pattern (also in the summary line). No field on any other call.
+  add_to_cart description gained the swap pattern. packages/agent/src/tool-snapshot.ts regenerated. Needs an API deploy.
+- Simulator (made AFTER seeing the hold-out; label it so in EVALS.md): edits named in the facts are asked for first.
+- Not built: the Genie-side guard from the plan; the server note reaches Genie in the same turn, so one mechanism is enough.

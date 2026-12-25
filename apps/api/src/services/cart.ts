@@ -144,10 +144,29 @@ export async function addToCart(
       now,
     );
     // No re-read: the view is built from what was written.
-    if (written) return toCartView(applyPlan(current, plan.cart, dish, restaurant), user);
+    if (written)
+      return { ...toCartView(applyPlan(current, plan.cart, dish, restaurant), user), ...removalNote(current, input) };
     current = await loadCart(db, user.id);
   }
   return addToCartLocked(deps, user, input, dish, restaurant);
+}
+
+/**
+ * Quantity 0 on a dish that is not in the cart still succeeds (nothing to remove), but an agent that mixed up
+ * dish ids would not notice. Then, and only then, the result says removed=false and lists what the cart holds.
+ */
+function removalNote(before: LoadedCart, input: AddToCartInput): { removed: false; note: string } | Record<string, never> {
+  if (input.mode !== "set" || input.quantity !== 0) return {};
+  if (before.lines.some((l) => l.dish.id === input.dish_id)) return {};
+  const held = before.lines.map((l) => `${l.dish.id} (${l.dish.name}, qty ${l.qty})`);
+  return {
+    removed: false,
+    note:
+      `${input.dish_id} was not in the cart, so nothing was removed. ` +
+      (held.length > 0 ? `The cart holds: ${held.join("; ")}. ` : "The cart is empty. ") +
+      'To swap a dish: remove the old one with quantity 0 and mode "set", then add the new one ' +
+      "(replace_cart=true when the new dish is from another restaurant).",
+  };
 }
 
 /** The cart rows as the guardrails see them. */
@@ -202,9 +221,9 @@ async function addToCartLocked(
     });
     if (!plan.ok) fail(plan.violation);
     await writeCart(tx, user.id, cartId, plan.cart.restaurantId, plan.cart.lines, now);
-    return applyPlan(current, plan.cart, dish, restaurant);
+    return { cart: applyPlan(current, plan.cart, dish, restaurant), note: removalNote(current, input) };
   });
-  return toCartView(after, user);
+  return { ...toCartView(after.cart, user), ...after.note };
 }
 
 export async function clearCart(

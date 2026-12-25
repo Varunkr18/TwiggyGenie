@@ -140,5 +140,9 @@ describe("after v1: the customer sees the cards, and answers a re-ask in words",
 
   it("E3: the customer may not invent requirements", () => {
     expect(customerSystem("x", "facts", false)).toMatch(/Never add requirements, conditions or worries/);
+    // After v2 hold-out HO19: the generic "that's all" rule must not outrank an edit named in the facts.
+    const sys = customerSystem("a dal makhani please", "After Genie adds it, say: make it two.", false);
+    expect(sys).toMatch(/ask for that change first, once, even if it asks whether you want anything else/);
+    expect(sys.indexOf("ask for that change first")).toBeLessThan(sys.indexOf("say that's all"));
   });
 });

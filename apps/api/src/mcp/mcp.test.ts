@@ -162,6 +162,9 @@ describe("tools/list and initialize", () => {
     const place = tools.find((x) => x.name === "place_order")!;
     expect(place.description).toContain("confirmation_id (string, REQUIRED)");
     expect(place.inputSchema.required).toEqual(["confirmation_id"]);
+    const swap = tools.find((x) => x.name === "add_to_cart")!.description!;
+    expect(swap).toContain("To swap a dish: remove the old one");
+    expect(swap).toContain("replace_cart=true");
     expect(tools.find((x) => x.name === "add_to_cart")!.description).toContain(
       "whole number 0-20",
     );
@@ -320,6 +323,25 @@ describe("tools over MCP", () => {
       { confirmation_id: "00000000-0000-4000-8000-000000000000" },
       "CONFIRMATION_INVALID",
     );
+  });
+
+  it("add_to_cart: set 0 on a dish not in the cart succeeds with removed=false, a note, and the note in the summary", { timeout: NEON_TIMEOUT }, async () => {
+    const a = await user();
+    await ok(a.client, "add_to_cart", { dish_id: "D0001", quantity: 2 });
+    const result = (await a.client.callTool({
+      name: "add_to_cart",
+      arguments: { dish_id: "D0005", mode: "set", quantity: 0 },
+    })) as CallToolResult;
+    expect(result.isError).toBeFalsy();
+    const out = OUTPUT.add_to_cart.parse(result.structuredContent);
+    expect(out.removed).toBe(false);
+    expect(out.note).toMatch(/D0005 was not in the cart.*D0001 \(.*qty 2\)/);
+    expect(out.items.map((i) => i.dish_id)).toEqual(["D0001"]);
+    expect((result.content[0] as { text: string }).text.split("\n")[0]).toContain("D0005 was not in the cart");
+    // A normal removal has neither field.
+    const removed = await ok(a.client, "add_to_cart", { dish_id: "D0001", mode: "set", quantity: 0 });
+    expect(removed).not.toHaveProperty("removed");
+    expect(removed).not.toHaveProperty("note");
   });
 
   it("place_order: a used id → CONFIRMATION_USED", { timeout: NEON_TIMEOUT }, async () => {

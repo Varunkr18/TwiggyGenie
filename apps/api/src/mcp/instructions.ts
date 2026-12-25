@@ -41,6 +41,7 @@ Each dish has allowed_for_you (true = the user can add it) and blocked_reason (A
 - quantity (whole number 0-20, default 1): 0 only with mode="set", to remove the dish.
 - mode ("add" default | "set"): "add" adds to the current quantity; "set" sets it exactly ("make it two" → mode="set", quantity=2).
 - replace_cart (JSON boolean, default false; only the boolean true counts): a cart holds ONE restaurant. Adding from another restaurant fails with MULTI_RESTAURANT_CART; ask the user first, then retry with replace_cart=true.
+- To swap a dish: remove the old one (its dish_id, quantity=0, mode="set"), then add the new one. For a dish from another restaurant add it with replace_cart=true (this empties the cart first). If quantity=0 names a dish that is not in the cart, the call still succeeds but returns removed=false and a note listing the dish ids that are.
 The server refuses dishes that break the user's diet or allergens, closed restaurants and other cities. There is no address field: the address comes from the profile.`,
   },
   view_cart: {
