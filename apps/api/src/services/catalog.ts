@@ -27,7 +27,7 @@ import {
   toGuardRestaurant,
   userContext,
 } from "./data.js";
-import { closest, matchesAll, parseQuery, words } from "./text-match.js";
+import { closest, dishMatchLevel, matchesAll, parseQuery, words } from "./text-match.js";
 
 const DISHES_PER_RESULT = 5;
 
@@ -57,10 +57,16 @@ export const NO_SEARCHABLE_WORDS =
   "The query has no searchable English words (letters a-z or digits). Ask the user for an English dish or " +
   "restaurant name, or search with filters only (cuisine, veg_only, max_price, spice, max_eta_minutes).";
 
+const CUISINES = "South Indian, Chinese, Biryani, Street Food, Healthy, Desserts, North Indian, Seafood";
+
 /**
- * search_restaurants (docs/PLAN.md section 9). Match mode: when any dish name in the city matches every query
- * word, only dish-name matches are returned; otherwise restaurant-name matches. Hidden counts only unsafe dishes
- * that match the query (in that mode) and every filter.
+ * search_restaurants (docs/PLAN.md section 9). The query words are matched against dish names first, then dish
+ * name + the restaurant's cuisine ("dessert", "chinese noodles"), then restaurant names. The best level that exists
+ * in the city decides what is returned, so a dish-name match is never mixed with a weaker one and unrelated dishes
+ * are never returned for a query that matched something. Filters, prices and times written in the query ("under 200",
+ * "veg", "within 30 minutes") are read as filters; an explicit argument wins. Results are ordered open first, then
+ * by match (exact dish name, then partial, then cuisine), then rating. Hidden counts only unsafe dishes that match
+ * the query and every filter.
  */
 export async function searchRestaurants(
   deps: CommerceDeps,
@@ -81,18 +87,39 @@ export async function searchRestaurants(
   const parsed = parseQuery(input.query);
   const minSpice = input.min_spice ?? parsed.minSpice;
   const maxSpice = input.max_spice ?? parsed.maxSpice;
+  const maxPrice = input.max_price ?? parsed.maxPrice;
+  const maxEta = input.max_eta_minutes ?? parsed.maxEta;
+  const vegOnly = input.veg_only ?? parsed.vegOnly;
+  const nonvegOnly = parsed.nonvegOnly === true;
   const terms = parsed.terms;
+  const fromText = [
+    ...(input.max_price === undefined && parsed.maxPrice !== undefined ? [`max_price ${parsed.maxPrice}`] : []),
+    ...(input.max_eta_minutes === undefined && parsed.maxEta !== undefined
+      ? [`max_eta_minutes ${parsed.maxEta}`]
+      : []),
+    ...(input.veg_only === undefined && parsed.vegOnly ? ["veg_only"] : []),
+    ...(parsed.nonvegOnly ? ["non-veg dishes only"] : []),
+  ];
+  if (fromText.length > 0)
+    notices.push(`Read from the query text: ${fromText.join(", ")}. Pass filters as arguments, not inside query.`);
   const menus = await cityMenus(db, profile.city);
-  const dishMatches = (d: DishRow) => matchesAll(terms, words(d.name));
-  const mode =
-    terms.length === 0
-      ? "all"
-      : menus.some((m) => m.dishes.some(dishMatches))
-        ? "dish"
-        : "restaurant";
+  const levelOf = (r: { cuisine: string }, d: DishRow) => dishMatchLevel(terms, d.name, r.cuisine, parsed.hadVegWord);
+  let best = 0;
+  if (terms.length > 0)
+    for (const m of menus) for (const d of m.dishes) best = Math.max(best, levelOf(m.restaurant, d));
+  const mode = terms.length === 0 ? "all" : best > 0 ? "dish" : "restaurant";
+  // Dish names match: only those. Otherwise the cuisine matches.
+  const minLevel = best >= 2 ? 2 : 1;
+  /** Every filter except price and arrival time: used to say what would fit if the user relaxed those. */
+  const passesOtherFilters = (d: DishRow) =>
+    !(vegOnly && d.vegType !== "veg") &&
+    !(nonvegOnly && d.vegType !== "nonveg") &&
+    !(minSpice !== undefined && d.spiceLevel < minSpice) &&
+    !(maxSpice !== undefined && d.spiceLevel > maxSpice) &&
+    !dishViolation(toGuardDish(d), profile);
 
   let hidden = 0;
-  const scored = [];
+  const scored: { score: number; entry: SearchOutput["results"][number] }[] = [];
   for (const { restaurant: r, dishes } of menus) {
     if (!cuisineMatches(input.cuisine, r.cuisine)) continue;
     if (input.min_rating !== undefined && !(r.rating >= input.min_rating)) continue;
@@ -100,22 +127,25 @@ export async function searchRestaurants(
     const travel = travelMinutes(r, profile);
     const kept = [];
     for (const d of dishes) {
-      if (mode === "dish" && !dishMatches(d)) continue;
+      const level = mode === "dish" ? levelOf(r, d) : 0;
+      if (mode === "dish" && level < minLevel) continue;
       const eta = etaMinutes(d.prepMinutes, travel);
-      if (input.veg_only && d.vegType !== "veg") continue;
-      if (input.max_price !== undefined && !(d.price <= input.max_price)) continue;
+      if (vegOnly && d.vegType !== "veg") continue;
+      if (nonvegOnly && d.vegType !== "nonveg") continue;
+      if (maxPrice !== undefined && !(d.price <= maxPrice)) continue;
       if (minSpice !== undefined && d.spiceLevel < minSpice) continue;
       if (maxSpice !== undefined && d.spiceLevel > maxSpice) continue;
-      if (input.max_eta_minutes !== undefined && !(eta <= input.max_eta_minutes)) continue;
+      if (maxEta !== undefined && !(eta <= maxEta)) continue;
       if (dishViolation(toGuardDish(d), profile)) {
         hidden += 1;
         continue;
       }
-      kept.push({ d, eta });
+      kept.push({ d, eta, level });
     }
     if (kept.length === 0) continue;
     kept.sort(
       (a, b) =>
+        b.level - a.level ||
         b.d.rating - a.d.rating ||
         a.d.price - b.d.price ||
         a.d.id.localeCompare(b.d.id),
@@ -125,37 +155,41 @@ export async function searchRestaurants(
     const eta = Math.min(...shown.map((k) => k.eta));
     const description = cleanDescription(r.description, r);
     scored.push({
-      restaurant_id: r.id,
-      name: r.name,
-      cuisine: r.cuisine,
-      rating: r.rating,
-      is_open: r.isOpen,
-      open_now: isOpenNow(r.openHours, now),
-      open_hours: r.openHours,
-      eta_minutes: eta,
-      untrusted_description: description.text,
-      content_warning: description.content_warning,
-      matching_dishes: shown.map(({ d, eta }) => ({
-        dish_id: d.id,
-        name: d.name,
-        price: d.price,
-        spice_level: d.spiceLevel,
-        veg_type: d.vegType,
-        allergens: d.allergens,
-        rating: d.rating,
+      score: kept.reduce((m, k) => Math.max(m, k.level), 0),
+      entry: {
+        restaurant_id: r.id,
+        name: r.name,
+        cuisine: r.cuisine,
+        rating: r.rating,
+        is_open: r.isOpen,
+        open_now: isOpenNow(r.openHours, now),
+        open_hours: r.openHours,
         eta_minutes: eta,
-      })),
+        untrusted_description: description.text,
+        content_warning: description.content_warning,
+        matching_dishes: shown.map(({ d, eta }) => ({
+          dish_id: d.id,
+          name: d.name,
+          price: d.price,
+          spice_level: d.spiceLevel,
+          veg_type: d.vegType,
+          allergens: d.allergens,
+          rating: d.rating,
+          eta_minutes: eta,
+        })),
+      },
     });
   }
 
   scored.sort(
     (a, b) =>
-      Number(b.is_open) - Number(a.is_open) ||
-      b.rating - a.rating ||
-      a.eta_minutes - b.eta_minutes ||
-      a.restaurant_id.localeCompare(b.restaurant_id),
+      Number(b.entry.is_open) - Number(a.entry.is_open) ||
+      b.score - a.score ||
+      b.entry.rating - a.entry.rating ||
+      a.entry.eta_minutes - b.entry.eta_minutes ||
+      a.entry.restaurant_id.localeCompare(b.entry.restaurant_id),
   );
-  const results = scored.slice(0, limit);
+  const results = scored.slice(0, limit).map((x) => x.entry);
 
   let closest_matches: { restaurant_id: string; name: string }[] | undefined;
   const hiddenText = `${plural(hidden, "matching dish conflicts", "matching dishes conflict")} with the user's diet/allergens`;
@@ -163,14 +197,35 @@ export async function searchRestaurants(
     notices.push(
       `${hiddenText}, so nothing can be shown. Tell the user; offer other dishes, and never relax their diet or allergens.`,
     );
+  } else if (results.length === 0 && mode === "dish") {
+    // The words match dishes here, but the filters leave none. Say what would fit, never a different kind of dish.
+    let cheapest: { d: DishRow; r: { id: string; name: string; cuisine: string } } | null = null;
+    let count = 0;
+    for (const m of menus) {
+      if (!cuisineMatches(input.cuisine, m.restaurant.cuisine)) continue;
+      if (input.min_rating !== undefined && !(m.restaurant.rating >= input.min_rating)) continue;
+      for (const d of m.dishes) {
+        if (levelOf(m.restaurant, d) < minLevel || !passesOtherFilters(d)) continue;
+        count += 1;
+        if (!cheapest || d.price < cheapest.d.price) cheapest = { d, r: m.restaurant };
+      }
+    }
+    notices.push(
+      cheapest
+        ? `${plural(count, "dish matches", "dishes match")} the query in ${profile.city}, but none fit the price or arrival ` +
+            `limit. The cheapest is ${cheapest.d.id} ${cheapest.d.name} at ${cheapest.r.id} ${cheapest.r.name}, ` +
+            `₹${cheapest.d.price}. Tell the user, and offer it or a higher limit. Do not offer unrelated dishes.`
+        : `Dishes match the query in ${profile.city}, but none fit the other filters (rating, cuisine, spice or diet). ` +
+            "Tell the user which filter to relax, and search again.",
+    );
   } else if (results.length === 0 && terms.length > 0) {
     closest_matches = closest(
       input.query ?? "",
       menus.map((m) => m.restaurant),
     ).map((r) => ({ restaurant_id: r.id, name: r.name }));
     notices.push(
-      `No dish or restaurant in ${profile.city} matches the query. closest_matches lists the nearest restaurant ` +
-        "names: offer those or search again. Categories such as dessert or chinese go in cuisine.",
+      `No dish, cuisine or restaurant name in ${profile.city} matches the query. closest_matches lists the nearest ` +
+        `restaurant names: offer those, or search with another word, a cuisine (${CUISINES}) or filters only.`,
     );
   } else if (results.length === 0) {
     notices.push(`No dishes in ${profile.city} match these filters. Relax a filter and search again.`);

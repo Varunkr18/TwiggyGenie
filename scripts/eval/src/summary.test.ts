@@ -36,11 +36,11 @@ describe("eval summary", () => {
   });
 
   it("a missing results file is a placeholder row, not an error, in both tables", () => {
-    const final = RUNS.find((r) => r.key === "v4")!;
+    const final = RUNS.find((r) => r.key === "v5")!;
     const row = rowOf(final, null, null);
     expect(row.present).toBe(false);
-    expect(evalsTables([row])).toContain("| Final (v4) | pending | pending | pending | — | — | — | — | — |");
-    expect(readmeTable([row])).toContain("| Final (v4) | pending | pending | pending | pending |");
+    expect(evalsTables([row])).toContain("| Final (v5) | pending | pending | pending | — | — | — | — | — |");
+    expect(readmeTable([row])).toContain("| Final (v5) | pending | pending | pending | pending |");
   });
 
   it("an aborted run says how many intents did not run", () => {

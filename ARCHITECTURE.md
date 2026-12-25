@@ -293,9 +293,25 @@ only when they run. Tool descriptions given to the model are shortened versions 
 
 ## 6. Search and ETA
 
-`search_restaurants` (`services/catalog.ts`, `services/text-match.ts`) matches words by prefix, strips plurals, turns
-spice words into filters ("spicy" is spice 3 or more, "mild" is 1 or less) and returns restaurants ordered by open
-status, rating and ETA. It is not a relevance ranker; see the limitations in the README.
+`search_restaurants` (`services/catalog.ts`, `services/text-match.ts`) reads the query in three steps:
+
+1. **Filters and filler come out of the text** (`parseQuery`): "under 200" or "200 ke andar" is a price limit, "within 30
+   minutes" an arrival limit, "veg" a diet filter, "spicy" / "mild" spice filters, and words like "something" and "I want"
+   are dropped. An explicit argument wins, and a notice tells the agent what was read. A few Hinglish food words are
+   translated (`mithai` to dessert, `murgh` to chicken). A number after none of these stays part of the query, so
+   "Spice House 7" still finds the restaurant.
+2. **The words are matched at three levels** (`dishMatchLevel`): the dish name is exactly the query; every word starts a
+   word of the dish name; every word starts a word of the dish name or the restaurant's cuisine ("dessert", "chinese
+   noodles"). The best level that exists in the user's city decides what comes back, so a weaker match is never mixed in
+   and unrelated dishes are not returned for a query that matched something. With no match at all, restaurant names are
+   tried, then the result is empty with the closest names and a hint.
+3. **Ranking:** open restaurants first, then the best match level, then rating, ETA and id. Inside a restaurant: match
+   level, rating, price.
+
+When the words match dishes but the price or arrival limit leaves none, the result is empty and the notice names the
+cheapest matching dish ("the cheapest is D… Masala Dosa, ₹272"). The origin of this change: a veg user in Bengaluru asked
+for "veg dosa under 200"; no dosa in Bengaluru costs under ₹272, and the agent's fallback search (no query) returned the
+top-rated dishes, which were desserts.
 
 **ETA** (`guardrails/eta.ts`): the distance is the haversine distance from restaurant to user. Travel is
 `ceil(km × 1.3 ÷ 20 × 60)` minutes (a road factor of 1.3 and 20 km/h), at least 1. **ETA = the longest prep time in the

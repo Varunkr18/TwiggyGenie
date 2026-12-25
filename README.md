@@ -206,10 +206,11 @@ conversations. Method, every scorer change, two failures in detail and the limit
 | v3 | 48/48 | 47/48 | 0 | $0.11552 |
 | Hold-out, blind | 18/20 | 18/20 | 0 | $0.04085 |
 | Hold-out, after fix | 20/20 | 19/20 | 0 | $0.04974 |
-| Final (v4) | 48/48 | 48/48 | 0 | $0.1163 |
+| After bonus features (v4) | 48/48 | 48/48 | 0 | $0.1163 |
+| Final (v5) | pending | pending | pending | pending |
 <!-- eval-summary:table:end -->
 
-The final run (v4): first token p50 / p95 1062 / 1906 ms, full turn p50 / p95 1579 / 3252 ms, 5.29 tool calls per
+The v4 run (before the search change; v5 is the final run): first token p50 / p95 1062 / 1906 ms, full turn p50 / p95 1579 / 3252 ms, 5.29 tool calls per
 intent. Latency was measured from a developer machine, so it includes that network and is not a production figure.
 
 To run it yourself (about $0.12 at the prices in `.env`; the script stops at `--max-cost`):
@@ -301,9 +302,10 @@ decided, how the output was checked and where checking caught AI mistakes.
 
 ## Known limitations
 
-- **Search ranking is weak for compound queries.** A live check returned desserts for "veg dosa under 200". Matching is
-  by word prefix on dish or restaurant names, and results are ordered by open status, restaurant rating and ETA, not by
-  how well the query matched. This is not fixed.
+- **Search is simple word matching, not a relevance engine.** Query words are matched by prefix against dish names,
+  then cuisines, then restaurant names; prices, times and "veg" written in the query are read as filters; there are no
+  typo or synonym lists beyond a few Hinglish food words. When Genie finds nothing, its broader fallback search still
+  lists top-rated safe dishes, which can look unrelated.
 - **Evals are small and not repeated.** One run per intent, 48 + 20 intents, and the simulated customer is the same
   model as Genie. The 18/20 hold-out result is the blind one; the later 20/20 is not. Voice, the web UI, concurrent users
   and very long chats are not covered by the evals.

@@ -1,6 +1,8 @@
-import { searchInputSchema } from "@twiggy/shared";
+import { searchInputSchema, searchOutputSchema } from "@twiggy/shared";
 import { afterAll, describe, expect, it } from "vitest";
 import { travelMinutes } from "../guardrails/index.js";
+import dishesData from "../../../../data/dishes.json" with { type: "json" };
+import restaurantsData from "../../../../data/restaurants.json" with { type: "json" };
 import { commerceHarness, expectCode } from "../test/commerce.js";
 import { NO_SEARCHABLE_WORDS, OUTSIDE_HOURS_NOTICE } from "./catalog.js";
 
@@ -358,5 +360,135 @@ describe("ETA", () => {
       (d) => d.dish_id === "D0001",
     )!;
     expect(dosa.eta_minutes).toBe(dosa.prep_minutes + travel);
+  });
+});
+
+// Relevance (the "veg dosa under 200 returned desserts" fix). The expected sets are computed from data/*.json, not
+// from the code under test: a dish is expected when its name or its restaurant's cuisine matches, in the user's city.
+describe("search relevance", () => {
+  const rest = new Map(restaurantsData.map((r) => [r.id, r]));
+  const inCity = (city: string) =>
+    dishesData
+      .map((d) => ({ d, r: rest.get(d.restaurant_id)! }))
+      .filter((x) => x.r.city === city);
+  const returned = (out: Awaited<ReturnType<typeof search>>) => out.results.flatMap((r) => r.matching_dishes);
+
+  it("'veg dosa under 200' in Mumbai: only veg dosas at or under ₹200, exactly the ones in the data", async () => {
+    const user = await h.user({ city: "Mumbai", diet: "veg" });
+    const out = await search(user, { query: "veg dosa under 200", limit: 25 });
+    const want = inCity("Mumbai")
+      .filter((x) => /dosa/i.test(x.d.name) && x.d.veg_type === "veg" && x.d.price <= 200)
+      .map((x) => x.d.id)
+      .sort();
+    expect(want.length).toBeGreaterThan(0);
+    expect(returned(out).map((d) => d.dish_id).sort()).toEqual(want);
+    expect(returned(out).every((d) => /dosa/i.test(d.name) && d.price <= 200)).toBe(true);
+    expect(out.notices?.join(" ")).toContain("max_price 200");
+    searchOutputSchema.parse(out);
+  });
+
+  it("'veg dosa under 200' in Bengaluru (no dosa is that cheap): no dishes, the cheapest dosa named, no desserts", async () => {
+    const user = await h.user({ city: "Bengaluru", diet: "veg" });
+    const out = await search(user, { query: "veg dosa under 200", limit: 25 });
+    const cheapest = Math.min(
+      ...inCity("Bengaluru")
+        .filter((x) => /dosa/i.test(x.d.name) && x.d.veg_type === "veg")
+        .map((x) => x.d.price),
+    );
+    expect(cheapest).toBeGreaterThan(200);
+    expect(out.results).toHaveLength(0);
+    expect(out.closest_matches).toBeUndefined();
+    const text = out.notices!.join(" ");
+    expect(text).toMatch(/dishes? match/);
+    expect(text).toContain(`₹${cheapest}`);
+    expect(text).toMatch(/Dosa/);
+    // Same facts through explicit arguments.
+    const explicit = await search(user, { query: "dosa", veg_only: true, max_price: 200 });
+    expect(explicit.results).toHaveLength(0);
+    expect(explicit.notices!.join(" ")).toContain(`₹${cheapest}`);
+  });
+
+  it("'biryani': every dish is a biryani, ordered open first and then by rating", async () => {
+    const user = await h.user({ city: "Hyderabad" });
+    const out = await search(user, { query: "biryani", limit: 25 });
+    expect(returned(out).length).toBeGreaterThan(0);
+    expect(returned(out).every((d) => /biryani/i.test(d.name))).toBe(true);
+    const open = out.results.filter((r) => r.is_open).map((r) => r.rating);
+    expect(open).toEqual([...open].sort((a, b) => b - a));
+  });
+
+  it("'paneer' for a veg user: every dish has paneer in its name and is veg", async () => {
+    const user = await h.user({ city: "Pune", diet: "veg" });
+    const out = await search(user, { query: "paneer", limit: 25 });
+    const want = inCity("Pune")
+      .filter((x) => /paneer/i.test(x.d.name) && x.d.veg_type === "veg")
+      .map((x) => x.d.id);
+    expect(want.length).toBeGreaterThan(0);
+    expect(returned(out).every((d) => /paneer/i.test(d.name) && d.veg_type === "veg")).toBe(true);
+    // Up to 5 dishes per restaurant are shown; none of the ids returned may be outside the expected set.
+    expect(returned(out).every((d) => want.includes(d.dish_id))).toBe(true);
+  });
+
+  it("'something spicy under 300': spicy dishes at or under ₹300, no query words needed", async () => {
+    const user = await h.user({ city: "Chennai" });
+    const out = await search(user, { query: "something spicy under 300", limit: 25 });
+    expect(returned(out).length).toBeGreaterThan(0);
+    expect(returned(out).every((d) => d.spice_level >= 3 && d.price <= 300)).toBe(true);
+    expect(out.notices?.join(" ")).toContain("max_price 300");
+  });
+
+  it.each(["dessert", "desserts", "mithai"])("%j finds dishes of dessert restaurants", async (query) => {
+    const user = await h.user({ city: "Pune" });
+    const out = await search(user, { query, limit: 25 });
+    expect(out.results.length).toBeGreaterThan(0);
+    expect(out.results.every((r) => r.cuisine === "Desserts")).toBe(true);
+  });
+
+  it("'chinese noodles': a dish word plus a cuisine word", async () => {
+    const user = await h.user({ city: "Pune", diet: "veg" });
+    const out = await search(user, { query: "chinese noodles", limit: 25 });
+    expect(out.results.length).toBeGreaterThan(0);
+    expect(out.results.every((r) => r.cuisine === "Chinese")).toBe(true);
+    expect(returned(out).every((d) => /noodle/i.test(d.name))).toBe(true);
+  });
+
+  it("an exact dish name outranks a partial one at equal standing", async () => {
+    const user = await h.user({ city: "Hyderabad", diet: "veg" });
+    const out = await search(user, { query: "masala dosa", limit: 25 });
+    const exact = (r: (typeof out.results)[number]) =>
+      r.matching_dishes.some((d) => /^masala dosa( \(|$)/i.test(d.name));
+    const open = out.results.filter((r) => r.is_open);
+    const firstPartial = open.findIndex((r) => !exact(r));
+    const lastExact = open.map(exact).lastIndexOf(true);
+    expect(open.some(exact)).toBe(true);
+    if (firstPartial !== -1) expect(lastExact).toBeLessThan(firstPartial);
+    // Inside a restaurant the exact dish is listed first.
+    for (const r of open.filter(exact)) expect(r.matching_dishes[0]!.name).toMatch(/^Masala Dosa/i);
+  });
+
+  it("'chai' (nothing matches): no results, closest names, a hint with the cuisines", async () => {
+    const user = await h.user({ city: "Bengaluru" });
+    const out = await search(user, { query: "chai" });
+    expect(out.results).toHaveLength(0);
+    expect(out.closest_matches).toHaveLength(3);
+    expect(out.notices).toHaveLength(1);
+    expect(out.notices![0]).toMatch(/Desserts/);
+    expect(out.notices![0]).toMatch(/filters only/);
+    searchOutputSchema.parse(out);
+  });
+
+  it("an explicit argument wins over the same filter written in the query", async () => {
+    const user = await h.user({ city: "Mumbai", diet: "nonveg" });
+    const out = await search(user, { query: "dosa under 100", max_price: 300, limit: 25 });
+    const prices = returned(out).map((d) => d.price);
+    expect(prices.some((p) => p > 100)).toBe(true);
+    expect(prices.every((p) => p <= 300)).toBe(true);
+    expect(out.notices?.join(" ") ?? "").not.toContain("max_price");
+  });
+
+  it("safety is unchanged: a shellfish-allergic user never gets a shellfish dish from 'seafood'", async () => {
+    const user = await h.user({ city: "Chennai", allergens: ["shellfish"] });
+    const out = await search(user, { query: "seafood", limit: 25 });
+    expect(returned(out).every((d) => !d.allergens.includes("shellfish"))).toBe(true);
   });
 });

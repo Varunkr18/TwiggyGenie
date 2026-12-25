@@ -302,23 +302,33 @@ Be lenient with input format (e.g. "d0001" → "D0001", missing quantity → 1) 
        max_price?, min_rating? (restaurant), max_eta_minutes?, min_spice?, max_spice?, limit? (default 10,
        clamped to 1–25, decimals rounded down, with a notice). Number filters take any finite number and apply
        literally (max_price 0 or min_spice 9 just match nothing).
-   query: every word must start a word of the dish name, or every word must start a word of the restaurant
-       name (any order). Words of 4+ letters lose a trailing "es"/"s" ("biryanis" → "biryani"). "spicy" in the
-       query → min_spice 3, "mild"/"not spicy" → max_spice 1; those words are not text-matched.
-       Match mode: if ANY dish name in the user's city matches every word (text only, before filters and safety),
-       only dish-name matches are returned; otherwise restaurant-name matches (with that restaurant's dishes).
+   query: filters and filler are read out of the text first (not text-matched; an explicit argument wins, and a
+       notice says what was read): "spicy" → min_spice 3, "mild"/"not spicy" → max_spice 1, "under/below/up to N",
+       "N ke andar" → max_price, "within/in N minutes" → max_eta_minutes, "veg" → veg_only, "non veg" → non-veg
+       dishes only; filler such as "something", "I want", "please" and a few Hinglish words is dropped; Hinglish
+       food words (mithai, murgh, anda, ...) become the word our data uses. A number that follows none of those
+       stays a word ("Spice House 7"). Words of 4+ letters lose a trailing "es"/"s" ("biryanis" → "biryani").
+       Match levels, per dish, every remaining word must start a word of: 3 the dish name and the name is exactly
+       the query; 2 the dish name; 1 the dish name or the restaurant's cuisine ("dessert", "chinese noodles");
+       0 nothing, then restaurant names.
+       Match mode: the best level that ANY dish in the user's city reaches (text only, before filters and safety)
+       decides: level 2-3 → only dish-name matches; else level 1 → cuisine matches; else restaurant-name matches
+       (with that restaurant's dishes). Unrelated dishes are never returned for a query that matched something.
        A non-empty query with no ASCII letters/digits ("पनीर", emoji) → no results + a notice asking for an
        English name or filters.
    out: city, user_context, results[{restaurant_id, name, cuisine, rating, is_open, open_now, open_hours,
         eta_minutes, untrusted_description, content_warning, matching_dishes[{dish_id, name, price, spice_level,
         veg_type, allergens, rating, eta_minutes}] (top 5)}], hidden_unsafe_count, closest_matches?
         [{restaurant_id, name}] (only when nothing matched the query), notices? [string]
-   sort: open first, then rating, ETA, id. Inside a restaurant: rating, price, id. Restaurant eta_minutes = the
+   sort: open first, then best match level (exact dish name, partial, cuisine), rating, ETA, id. Inside a
+        restaurant: match level, rating, price, id. Restaurant eta_minutes = the
         soonest RETURNED dish. open_now is Asia/Kolkata time, information only.
    rule: hides dishes that break the user's diet or allergens. hidden_unsafe_count = unsafe dishes that match the
         query (in the chosen mode) and every filter. If everything matching is unsafe: ONE notice "N matching
         dishes conflict with the user's diet/allergens ...", no not-found text. Closed restaurants are shown
-        with is_open=false (plus a notice). Nothing matched the query → closest_matches + a notice.
+        with is_open=false (plus a notice). Nothing matched the query → closest_matches + a notice with the
+        cuisines to try. The words matched dishes but the filters leave none → no results and a notice naming
+        the cheapest matching dish (id, name, restaurant, price), no closest_matches.
 2) get_menu
    in: restaurant_id
    out: user_context, restaurant info + ALL dishes, each with allowed_for_you ("you can add this") and, only when

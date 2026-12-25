@@ -28,8 +28,9 @@ export const RUNS: RunSpec[] = [
   { key: "v3", label: "v3", file: "evals/results-v3.json", main: true, readme: true },
   { key: "holdout", label: "Hold-out, blind", file: "evals/results-holdout.json", main: true, readme: true },
   { key: "holdout-after-fix", label: "Hold-out, after fix", file: "evals/results-holdout-after-fix.json", main: true, readme: true },
-  // Placeholder: the final run after the bonus features (`pnpm eval --yes --max-cost=1.00 --out=evals/results-v4.json`).
-  { key: "v4", label: "Final (v4)", file: "evals/results-v4.json", main: true, readme: true },
+  { key: "v4", label: "After bonus features (v4)", file: "evals/results-v4.json", main: true, readme: true },
+  // Placeholder: the final run after the search change (`pnpm eval --yes --max-cost=1.00 --out=evals/results-v5.json`).
+  { key: "v5", label: "Final (v5)", file: "evals/results-v5.json", main: true, readme: true },
   { key: "v0", label: "v0 dry run (simulator bug)", file: "evals/results-v0.json", main: false, readme: false },
   { key: "v0-dry-run-2", label: "Dry run 2", file: "evals/dry-run-2/results-v0.json", main: false, readme: false },
   { key: "v2-partial", label: "v2 partial (daily cap)", file: "evals/partial/results-v2-partial.json", main: false, readme: false },
