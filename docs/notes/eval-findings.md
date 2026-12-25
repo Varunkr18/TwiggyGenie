@@ -28,3 +28,14 @@ v0 first-token p95 5.9 s = intent 1, turn 1: the first turn of the run (only one
 cold start: cold API function, new MCP connection and tool list, cart prefetch, first OpenAI call. On the re-run, intent 1
 turn 1 had MCP connect 760 ms + tool list 960 ms + cart prefetch 373 ms before 3 model calls (TTFT 1223/1134/668
 ms). First token 2251 ms. That supports the setup-cost reading.
+
+## v1 analysis and fixes for v2 (2026-12-25)
+v1: 40/48 as run, 43/48 re-scored (scorer S1 curly apostrophes in refusals, S2 no order expected when refusing, S3 a
+text question without tool calls counts as asking). 0 violations. Re-score: evals/rescored/.
+Causes of the 8 misses: simulated customer could not see web cards (9, 30, 36, partly 15, 37); Genie asked where it could
+act (16, 36); reply language (15); unprompted cross-contact caveats (37); scorer (25, H6).
+Fixes in v2 (general, no intent text): REPLY LANGUAGE chosen by code (language.ts) and put in CURRENT STATE; act on a
+named dish/cuisine/diet and on delegated choice; no unprompted caveats; sentence-level dedupe (dedupe.ts); tool-list
+snapshot (tool-snapshot.ts, checked live in the background) so turn 1 skips the tools/list wait.
+Simulator changes that also differ from v1 (confound, say so in EVALS.md): cards shown to the customer (E1), text
+re-ask gets a second yes (E2), prompt rule against invented requirements (E3).

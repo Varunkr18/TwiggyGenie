@@ -22,8 +22,10 @@ import {
 import { z } from "zod";
 import { dedupeTransform } from "./dedupe.ts";
 import { decidePlaceOrder, gateState, readToolOutput, turnsOf, type ToolEvent } from "./gate.ts";
+import { replyLanguage } from "./language.ts";
 import { contextBlock, SYSTEM_PROMPT } from "./prompt.ts";
 import { costUsd, GENIE_RESTING_MESSAGE, isQuotaError, OPENAI_OPTIONS, type Prices } from "./provider.ts";
+import { TOOL_SNAPSHOT } from "./tool-snapshot.ts";
 
 /** An MCP tool definition as tools/list returns it. */
 export interface McpToolDef {
@@ -221,6 +223,30 @@ export async function warmToolList(mcpUrl: string, token: string): Promise<void>
   await defs;
 }
 
+/** Swaps the cached list for the live one when it differs from the snapshot (a stale snapshot costs one turn). */
+async function verifyToolList(listKey: string, connP: Promise<McpConnection>): Promise<void> {
+  try {
+    const live = await (await connP).listTools();
+    if (sameTools(live, TOOL_SNAPSHOT)) return;
+    toolListCache.set(listKey, Promise.resolve(live));
+    console.warn("genie: the MCP tool list differs from tool-snapshot.ts; using the live list. Update the snapshot.");
+  } catch {
+    // Connect failed: the turn's tool calls report it; the next turn checks again.
+    toolListCache.delete(listKey);
+  }
+}
+
+/** Same names, descriptions and input schemas (order of tools ignored). */
+export function sameTools(a: readonly McpToolDef[], b: readonly McpToolDef[]): boolean {
+  const key = (defs: readonly McpToolDef[]) =>
+    JSON.stringify(
+      [...defs]
+        .sort((x, y) => x.name.localeCompare(y.name))
+        .map((d) => ({ name: d.name, description: d.description, inputSchema: d.inputSchema })),
+    );
+  return key(a) === key(b);
+}
+
 /** For tests: forget the cached tool lists. */
 export function resetToolListCache(): void {
   toolListCache.clear();
@@ -379,6 +405,13 @@ async function prepareTurn(opts: GenieOptions, messages: ModelMessage[], started
   // tools/list (cached per server) and the cart pre-fetch run in parallel.
   const listKey = opts.mcpUrl;
   let defsPromise = toolListCache.get(listKey);
+  if (!defsPromise && !opts.connect) {
+    // First turn on this server: start from the snapshot (no wait for connect + tools/list), check the live list
+    // in the background and use it from the next turn if the server's tools changed.
+    defsPromise = Promise.resolve(TOOL_SNAPSHOT);
+    toolListCache.set(listKey, defsPromise);
+    void verifyToolList(listKey, connP);
+  }
   if (!defsPromise) {
     defsPromise = connP.then((c) => c.listTools());
     toolListCache.set(listKey, defsPromise);
@@ -464,7 +497,14 @@ async function prepareTurn(opts: GenieOptions, messages: ModelMessage[], started
 
   const settings = {
     model: opts.model,
-    system: SYSTEM_PROMPT + contextBlock({ cart, now: now(), latestPreviewId: state.latestPreviewId }),
+    system:
+      SYSTEM_PROMPT +
+      contextBlock({
+        cart,
+        now: now(),
+        latestPreviewId: state.latestPreviewId,
+        replyLanguage: replyLanguage(current.userText),
+      }),
     messages: windowMessages(messages, opts.historyTurns ?? DEFAULT_LIMITS.historyTurns),
     tools,
     providerOptions: OPENAI_OPTIONS,
@@ -583,14 +623,22 @@ export function createGenie(opts: GenieOptions): Genie {
         return fail(err);
       }
       let streamError: unknown;
-      for await (const part of turn.stream.fullStream) if (part.type === "error") streamError = part.error;
+      // The reply is the text the web shows: every step's text after the dedupe transform (stream.text and
+      // steps[].text are the raw model text). Text parts are joined as separate paragraphs.
+      const parts: string[] = [];
+      let open = "";
+      for await (const part of turn.stream.fullStream) {
+        if (part.type === "error") streamError = part.error;
+        else if (part.type === "text-delta") open += part.text;
+        else if (part.type === "text-end") {
+          parts.push(open.trim());
+          open = "";
+        }
+      }
+      if (open.trim()) parts.push(open.trim());
       const s = await turn.done;
       if (streamError || s.error) return fail(streamError ?? new Error("turn failed"), s);
-      // Every step's text, as the web shows it (stream.text is only the last step's).
-      const text = (await turn.stream.steps)
-        .map((st) => st.text.trim())
-        .filter(Boolean)
-        .join("\n\n");
+      const text = parts.filter(Boolean).join("\n\n");
       return {
         ...s,
         reply: s.clarifyQuestion ?? text,

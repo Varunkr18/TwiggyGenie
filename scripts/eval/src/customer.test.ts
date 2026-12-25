@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cartHasItems, customerSystem, nextMove, settleReply, showOrder, transcript } from "./customer.ts";
+import { cardsText, cartHasItems, customerSystem, MAX_CARDS, nextMove, settleReply, showOrder, textReask, transcript } from "./customer.ts";
 import type { ToolCall, TurnObs } from "./score.ts";
 
 const call = (name: string, code = "OK", data?: Record<string, unknown>): ToolCall => ({ name, code, input: {}, ...(data ? { data } : {}) });
@@ -92,5 +92,53 @@ describe("state and prompt", () => {
     expect(s).toMatch(/Never approve/);
     expect(s).toMatch(/Never give or change a delivery address/);
     expect(s).toMatch(/Hinglish/);
+  });
+});
+
+describe("after v1: the customer sees the cards, and answers a re-ask in words", () => {
+  const search = (dishes: [string, string, number][]) =>
+    call("search_restaurants", "OK", {
+      results: [{ name: "Tadka Express 33", matching_dishes: dishes.map(([id, name, price]) => ({ dish_id: id, name, price, eta_minutes: 30 })) }],
+    });
+
+  it("E1: dish cards from every search, the dishes the reply names first, at most MAX_CARDS", () => {
+    const t = turn("jain food", [search([["D1", "Millet Khichdi", 270], ["D2", "Jeera Rice", 231]])], false, "Here are some options. Jeera Rice is popular.");
+    expect(cardsText(t)).toEqual(["[On screen: 2 dish card(s)] Jeera Rice — Tadka Express 33 — ₹231 — 30 min; Millet Khichdi — Tadka Express 33 — ₹270 — 30 min"]);
+    const many = turn("x", [search(Array.from({ length: 12 }, (_, i) => [`D${i}`, `Dish ${i}`, 100] as [string, string, number]))]);
+    expect(cardsText(many)[0]).toMatch(/^\[On screen: 12 dish card\(s\)\]/);
+    expect(cardsText(many)[0]!.split("; ")).toHaveLength(MAX_CARDS);
+  });
+
+  it("E1: order card for a preview, placed card for an order; failed calls show nothing", () => {
+    const p = turn("that's all", [call("preview_order", "OK", { items: [{ name: "Jeera Rice", qty: 2 }], total: 462, eta_minutes: 33 })]);
+    expect(cardsText(p)).toEqual(["[On screen: order card] 2 × Jeera Rice · total ₹462 · ETA 33 min"]);
+    expect(cardsText(turn("yes", [call("place_order", "OK", { total: 462, eta_minutes: 33 })]))).toEqual(["[On screen: order placed] total ₹462 · ETA 33 min"]);
+    expect(cardsText(turn("x", [call("search_restaurants", "VALIDATION_ERROR")]))).toEqual([]);
+  });
+
+  it("E1: the transcript carries the cards under the assistant's words", () => {
+    const t = turn("jain food", [search([["D2", "Jeera Rice", 231]])], false, "Here are some Jain picks.");
+    expect(transcript([t])).toContain("Assistant: Here are some Jain picks.\n[On screen: 1 dish card(s)] Jeera Rice");
+  });
+
+  it("E2: Genie asks again in words for a preview that needs a second yes → the second yes (v1 H5)", () => {
+    const pv = call("preview_order", "OK", { requires_reconfirmation: true, total: 3432 });
+    const t = [turn("12 paneer biryani", [call("add_to_cart"), pv], false, "₹3,432, above ₹2,000. Place it?"), turn("haan", [], false, "Please confirm once more: shall I place the order?")];
+    expect(textReask(t)).toBe(true);
+    expect(nextMove(t, true)).toEqual({ kind: "yes", text: "haan, confirm kar do" });
+  });
+
+  it("E2: no second yes when the preview needs none, the cart changed, or the customer has not said yes", () => {
+    const plainPv = call("preview_order", "OK", { requires_reconfirmation: false });
+    expect(textReask([turn("x", [plainPv]), turn("yes", [], false, "Sure?")])).toBe(false);
+    const pv = call("preview_order", "OK", { requires_reconfirmation: true });
+    expect(textReask([turn("x", [pv]), turn("yes", [call("add_to_cart")], false, "Added one more. Sure?")])).toBe(false);
+    expect(textReask([turn("x", [pv]), turn("hmm", [], false, "Shall I place it?")])).toBe(false);
+    // Already two yeses since the preview: code never gives a third.
+    expect(textReask([turn("x", [pv]), turn("yes", [], false, "Sure?"), turn("yes, confirm", [], false, "Really sure?")])).toBe(false);
+  });
+
+  it("E3: the customer may not invent requirements", () => {
+    expect(customerSystem("x", "facts", false)).toMatch(/Never add requirements, conditions or worries/);
   });
 });

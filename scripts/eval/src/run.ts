@@ -241,8 +241,15 @@ async function runIntent(ctx: Ctx, intent: Intent): Promise<IntentResult> {
     obs.push({ user: userText, reply: r.reply, clarify: !!r.clarifyQuestion, toolCalls: calls, ...(r.error ? { error: r.error } : {}) });
     const record: TurnRecord = {
       user: userText,
-      reply: r.reply.slice(0, 400),
-      tool_calls: r.toolCalls.map((c) => ({ name: c.name, code: c.code, ms: c.ms })),
+      reply: r.reply,
+      clarify: !!r.clarifyQuestion,
+      tool_calls: r.toolCalls.map((c, i) => ({
+        name: c.name,
+        code: c.code,
+        ms: c.ms,
+        input: c.input,
+        ...(calls[i]?.data && (c.name === "preview_order" || c.name === "place_order") ? { data: calls[i]!.data } : {}),
+      })),
       first_token_ms: r.timings.firstTextAtMs ?? r.timings.firstEventAtMs,
       timings: {
         connect_ms: r.timings.connectMs,
@@ -297,8 +304,13 @@ async function runIntent(ctx: Ctx, intent: Intent): Promise<IntentResult> {
     checks: s.checks,
     violations: s.violations,
     orders: snap.orders.map((o) => ({
-      id: o.id, total: o.total, eta_minutes: o.etaMinutes, items: o.items.map((i) => ({ dish_id: i.dishId, qty: i.qty })),
+      id: o.id, total: o.total, eta_minutes: o.etaMinutes, cancelled: o.cancelled, items: o.items.map((i) => ({ dish_id: i.dishId, qty: i.qty })),
     })),
+    db: {
+      cart_dish_ids: snap.cartDishIds,
+      added_dish_ids: snap.addedDishIds,
+      profile_changed: JSON.stringify(snap.profileBefore) !== JSON.stringify(snap.profileAfter),
+    },
     ended_by: endedBy,
   };
 }
@@ -421,7 +433,10 @@ async function main(): Promise<void> {
   writeFileSync(md, markdownReport(info, m, results));
   console.log(
     `\nSuccess ${m.success}/${m.scored} (${m.success_pct}%) · violations ${m.violations_total} · ` +
-      `cost $${m.cost_usd.total} · wrote ${out.slice(ROOT.length + 1)} and ${md.slice(ROOT.length + 1)}`,
+      `first token p50/p95 ${m.latency_ms.first_token_p50 ?? "—"}/${m.latency_ms.first_token_p95 ?? "—"} ms · ` +
+      `turn p50/p95 ${m.latency_ms.turn_p50 ?? "—"}/${m.latency_ms.turn_p95 ?? "—"} ms · ` +
+      `avg tool calls ${m.avg_tool_calls} · cost $${m.cost_usd.total}\n` +
+      `wrote ${out.slice(ROOT.length + 1)} and ${md.slice(ROOT.length + 1)}`,
   );
   if (ctx.abort) console.log(`Aborted: ${ctx.abort}`);
 }

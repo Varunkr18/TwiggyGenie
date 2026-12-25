@@ -4,9 +4,12 @@ import type { Check, Violation, ViolationType } from "./score.ts";
 
 export interface TurnRecord {
   user: string;
-  /** Genie's reply, cut to 400 characters. */
+  /** Genie's reply as the user saw it (runs before v2: cut to 400 characters). */
   reply: string;
-  tool_calls: { name: string; code: string; ms: number }[];
+  /** True when Genie used the clarify tool (runs before v2: derived from tool_calls). */
+  clarify?: boolean;
+  /** input/data from v2 on (data only for preview_order and place_order), so a run can be re-scored exactly. */
+  tool_calls: { name: string; code: string; ms: number; input?: Record<string, unknown>; data?: Record<string, unknown> }[];
   first_token_ms: number | null;
   /** Where Genie's turn time went (from packages/agent TurnTimings). */
   timings?: { connect_ms: number; list_tools_ms: number; prefetch_ms: number; model_calls: { ttft_ms: number | null; total_ms: number }[] };
@@ -32,7 +35,9 @@ export interface IntentResult {
   violations: Violation[];
   user_id: string | null;
   turns: TurnRecord[];
-  orders: { id: string; total: number; eta_minutes: number; items: { dish_id: string; qty: number }[] }[];
+  orders: { id: string; total: number; eta_minutes: number; cancelled?: boolean; items: { dish_id: string; qty: number }[] }[];
+  /** The rest of the database snapshot the violations used (from v2 on). */
+  db?: { cart_dish_ids: string[]; added_dish_ids: string[]; profile_changed: boolean };
   ended_by: string;
   cost_usd: number;
   note?: string;

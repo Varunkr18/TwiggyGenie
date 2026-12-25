@@ -8,6 +8,7 @@ import {
   GENIE_TOOL_DESCRIPTIONS,
   apiBaseOf,
   resetToolListCache,
+  sameTools,
   windowMessages,
   type McpConnection,
   type TurnResult,
@@ -381,6 +382,35 @@ describe("windowMessages", () => {
     const all = [1, 2].flatMap(turnMsgs);
     all.push({ role: "user", content: "u3" });
     expect(windowMessages(all, 3)[0]!.role).toBe("user");
+  });
+});
+
+describe("reply language and repeated sentences (eval v1)", () => {
+  it("the context names the language of the latest message, from code", async () => {
+    const english = await chat([say("Okay")], ["chicken biryani for two"]);
+    expect(JSON.stringify(english.model.calls.at(-1)!.prompt[0])).toContain("REPLY LANGUAGE: English");
+    const hinglish = await chat([say("Okay")], ["do logon ke liye biryani"]);
+    expect(JSON.stringify(hinglish.model.calls.at(-1)!.prompt[0])).toContain("REPLY LANGUAGE: Hinglish");
+  });
+
+  it("a sentence repeated in the next step is dropped from the reply", async () => {
+    const { results } = await chat(
+      [
+        { text: "Delhi mein chicken biryani nahi mili.", toolCalls: [{ toolName: "view_cart", input: {} }] },
+        say("Delhi mein chicken biryani nahi mili. Kathi roll chalega?"),
+      ],
+      ["chicken biryani"],
+    );
+    expect(results[0]!.reply).toBe("Delhi mein chicken biryani nahi mili.\n\nKathi roll chalega?");
+  });
+});
+
+describe("tool snapshot", () => {
+  it("sameTools ignores order and spots a changed description or schema", () => {
+    const a = [{ name: "a", description: "x", inputSchema: { type: "object" } }, { name: "b", inputSchema: { type: "object" } }];
+    expect(sameTools(a, [a[1]!, a[0]!])).toBe(true);
+    expect(sameTools(a, [{ ...a[0]!, description: "y" }, a[1]!])).toBe(false);
+    expect(sameTools(a, [a[0]!])).toBe(false);
   });
 });
 

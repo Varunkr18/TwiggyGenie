@@ -1,23 +1,16 @@
 # Handoff
 
-**Date:** 2026-12-25 · **Doing:** M11 evals · **Next:** user runs v1 (`pnpm eval --yes --max-cost=1.00 --out=evals/results-v1.json`), then I group failures by cause.
+**Date:** 2026-12-25 · **Doing:** M11 evals, v2 prep · **Next:** user runs v2 (`pnpm eval --yes --max-cost=1.00 --out=evals/results-v2.json`); then docs/EVALS.md, README table, cleanup-eval-users --report (dry run first).
 
-## Live
-- Web dpl_8eXBjH921tjtdvQAhQ5cMepgnvV1, rollback to dpl_9YeYCCCrXrBZosuNmcFY49m7Cfk4.
-- API dpl_4ak83xQ7U4va9TPnodcs9UUroJxS (e9ccb14), rollback to dpl_26MUZRkzX8fnAkZtYw6iF4EV8QqW.
-- /api/genie/turns needs X-Twiggy-Internal-Key. Eval guests have their own pool, EVAL_DAILY_TURN_CAP (default 400).
-  See docs/notes/security-review.md.
-- Live checks passed: 2 web chats, 401 without the key, eval token 200, mcp-smoke 15/15.
-
-## Evals
-- `pnpm eval` (scripts/eval) reads EVAL_INTERNAL_API_KEY and EVAL_DATABASE_URL from .env.
-- Scores 40 data intents + H1–H8 from tool calls and read-only DB rows.
-- v0 dry run 0/3 was a simulator bug (fixed, 9601bdf). Re-run 3/3, 0 violations, $0.0046. Genie issues for v1:
-  docs/notes/eval-findings.md. Eval guests of v0 runs: cleanup needs --report for each results file.
+## State
+- Live: web dpl_8eXBjH921tjtdvQAhQ5cMepgnvV1, API dpl_4ak83xQ7U4va9TPnodcs9UUroJxS. Genie fixes below run in the eval locally; the web gets them only after a deploy (needs the user's go).
+- v1: 40/48 run, 43/48 re-scored (evals/rescored/), 0 violations, $0.12.
+- v2 changes: scorer S1–S3, simulator E1–E3, Genie reply language by code, act-on-named-dish, no unprompted caveats, sentence dedupe, tool-list snapshot. Details: docs/notes/eval-findings.md.
+- /api/genie/turns needs X-Twiggy-Internal-Key (docs/notes/security-review.md).
 
 ## Open
-- 1 eval guest without turns (curl check): cleanup-eval-users after 24 h.
-- Live check: "veg dosa under 200" returned desserts. Check search ranking.
+- 1 eval guest (curl check): cleanup-eval-users after 24 h.
+- Search ranking: "veg dosa under 200" returned desserts.
 
 ## Checks
-`pnpm check` green (api 721, agent 163, shared 101, eval 44). Playwright 32/34, then m10 re-run 9/9.
+`pnpm check` green (api 722, agent 184, shared 101, eval 53).

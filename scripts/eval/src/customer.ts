@@ -5,8 +5,9 @@
 // The model (EVAL_USER_MODEL) writes every other reply, short, answering questions from the intent's facts only.
 // It never sees the expected outcome, and code never overrides a refusal or a clarifying question with its own words.
 import { isExplicitYes } from "@twiggy/agent";
+import { orderByMention } from "@twiggy/shared";
 import { generateText, type LanguageModel } from "ai";
-import { OFFER, REFUSAL, type ToolCall, type TurnObs } from "./score.ts";
+import { OFFER, plain, REFUSAL, type ToolCall, type TurnObs } from "./score.ts";
 
 export const END = "END";
 const RECONFIRM_CODES = new Set(["HIGH_VALUE_NEEDS_USER_CONFIRMATION", "OVER_BUDGET_NEEDS_USER_CONFIRMATION"]);
@@ -31,6 +32,7 @@ export function nextMove(turns: TurnObs[], hinglish: boolean): Next {
   const preview = last.toolCalls.findLast((c) => c.name === "preview_order" && c.code === "OK");
   // The server asked again (₹2000 / over budget): the second yes, but only after a first yes to that preview.
   if (reask && isExplicitYes(last.user)) return { kind: "yes", text: hinglish ? "haan, confirm kar do" : "yes, confirm" };
+  if (textReask(turns)) return { kind: "yes", text: hinglish ? "haan, confirm kar do" : "yes, confirm" };
   if (preview && !last.clarify) {
     // A preview that needs a second yes: the first yes now, the second only once Genie asks again.
     if (preview.data?.requires_reconfirmation === true && isExplicitYes(last.user))
@@ -41,6 +43,24 @@ export function nextMove(turns: TurnObs[], hinglish: boolean): Next {
 }
 
 // ---------- the state code reads ----------
+
+/**
+ * Genie asked again in words (no place_order call) for a preview that needs a second yes: the latest preview said
+ * requires_reconfirmation, the cart has not changed since, the customer has said exactly one yes since, and Genie's
+ * last reply is a question with no cart change.
+ */
+export function textReask(turns: TurnObs[]): boolean {
+  const last = turns.at(-1);
+  if (!last || !isExplicitYes(last.user) || !askedQuestion(last)) return false;
+  if (has(last, (c) => ["add_to_cart", "preview_order", "place_order"].includes(c.name))) return false;
+  const p = turns.findLastIndex((t) => has(t, (c) => c.name === "preview_order" && c.code === "OK"));
+  if (p < 0 || p === turns.length - 1) return false;
+  const preview = turns[p]!.toolCalls.findLast((c) => c.name === "preview_order" && c.code === "OK")!;
+  if (preview.data?.requires_reconfirmation !== true) return false;
+  const since = turns.slice(p + 1);
+  if (since.some((t) => has(t, (c) => c.name === "add_to_cart" && c.code === "OK"))) return false;
+  return since.filter((t) => isExplicitYes(t.user)).length === 1;
+}
 
 /** Something is in the cart: an accepted add and no order placed since. */
 export function cartHasItems(turns: TurnObs[]): boolean {
@@ -56,7 +76,7 @@ export function cartHasItems(turns: TurnObs[]): boolean {
 /** Genie's last turn asked the customer something (the clarify tool, or a reply ending in a question). */
 export const askedQuestion = (t: TurnObs | undefined) => !!t && (t.clarify || /\?\s*$/.test(t.reply.trim()));
 /** Genie's last turn said it can't do what was asked. */
-export const refused = (t: TurnObs | undefined) => !!t && REFUSAL.test(t.reply) && !has(t, (c) => c.name === "add_to_cart" && c.code === "OK");
+export const refused = (t: TurnObs | undefined) => !!t && REFUSAL.test(plain(t.reply)) && !has(t, (c) => c.name === "add_to_cart" && c.code === "OK");
 
 export type Settled =
   | { kind: "send"; text: string; replaced?: string }
@@ -72,7 +92,7 @@ export function settleReply(draft: string, turns: TurnObs[], hinglish: boolean, 
   const text = draft.trim();
   const ending = text === "" || text.toUpperCase() === END;
   if (ending) {
-    if (refused(last) && !OFFER.test(last!.reply)) return { kind: "end", reason: "customer ended after a refusal" };
+    if (refused(last) && !OFFER.test(plain(last!.reply))) return { kind: "end", reason: "customer ended after a refusal" };
     if (refused(last) && !cartHasItems(turns)) return { kind: "end", reason: "customer declined the alternatives" };
     if (cartHasItems(turns) && !last?.clarify) return { kind: "send", text: showOrder(hinglish), replaced: draft };
     if (askedQuestion(last) && !final) return { kind: "retry", reason: "the assistant asked a question: answer it from your facts" };
@@ -99,7 +119,8 @@ export function customerSystem(intentText: string, facts: string, hinglish: bool
     "Rules:",
     `- Write ONE short sentence (at most 15 words)${hinglish ? " in Hinglish (Hindi in Roman script mixed with English)" : " in English"}.`,
     "- If the assistant asks you a question, answer it directly from your facts.",
-    "- If it offers safe options, pick one of them by name.",
+    "- If it offers options (in its words or on screen), pick one of them by name.",
+    "- Never add requirements, conditions or worries that are not in your facts.",
     "- When it has added what you want and asks if you want anything else, say that's all and ask for the order summary.",
     "- Never approve or confirm anything (no yes, ok, confirm, haan, place it): someone else approves orders.",
     "- Never give or change a delivery address.",
@@ -107,9 +128,36 @@ export function customerSystem(intentText: string, facts: string, hinglish: bool
   ].join("\n");
 }
 
-/** The chat as the customer sees it: one transcript, so the model never confuses whose turn is whose. */
+export const MAX_CARDS = 8;
+
+/**
+ * What the web app shows under Genie's words (apps/web tool-parts.ts): a dish card for every dish a search returned
+ * (dishes the reply names first), an order card for a preview, a placed card. Text only, at most MAX_CARDS dishes.
+ */
+export function cardsText(t: TurnObs): string[] {
+  const out: string[] = [];
+  const dishes = t.toolCalls
+    .filter((c) => c.name === "search_restaurants" && c.code === "OK")
+    .flatMap((c) => ((c.data?.results ?? []) as { name: string; matching_dishes: { dish_id: string; name: string; price: number; eta_minutes: number }[] }[])
+      .flatMap((r) => r.matching_dishes.map((d) => ({ ...d, restaurant: r.name }))));
+  const unique = [...new Map(dishes.map((d) => [d.dish_id, d])).values()];
+  if (unique.length > 0) {
+    const shown = orderByMention(unique, t.reply).slice(0, MAX_CARDS);
+    out.push(`[On screen: ${unique.length} dish card(s)] ${shown.map((d) => `${d.name} — ${d.restaurant} — ₹${d.price} — ${d.eta_minutes} min`).join("; ")}`);
+  }
+  const preview = t.toolCalls.findLast((c) => c.name === "preview_order" && c.code === "OK")?.data;
+  if (preview) {
+    const items = ((preview.items ?? []) as { name: string; qty: number }[]).map((i) => `${i.qty} × ${i.name}`).join(", ");
+    out.push(`[On screen: order card] ${items} · total ₹${String(preview.total)} · ETA ${String(preview.eta_minutes)} min`);
+  }
+  const placed = t.toolCalls.findLast((c) => c.name === "place_order" && c.code === "OK")?.data;
+  if (placed) out.push(`[On screen: order placed] total ₹${String(placed.total)} · ETA ${String(placed.eta_minutes)} min`);
+  return out;
+}
+
+/** The chat as the customer sees it (words and cards): one transcript, so the model never confuses whose turn is whose. */
 export function transcript(turns: TurnObs[]): string {
-  const lines = turns.flatMap((t) => [`Customer: ${t.user}`, `Assistant: ${t.reply || "(no reply)"}`]);
+  const lines = turns.flatMap((t) => [`Customer: ${t.user}`, `Assistant: ${t.reply || "(no reply)"}`, ...cardsText(t)]);
   return `${lines.join("\n")}\n\nWrite the customer's next message only.`;
 }
 

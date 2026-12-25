@@ -20,6 +20,12 @@ describe("cartHint", () => {
 });
 
 describe("contextBlock", () => {
+  it("states the reply language (English unless told otherwise)", () => {
+    const now = new Date("2026-12-24T07:00:00Z");
+    expect(contextBlock({ cart: null, now })).toContain("REPLY LANGUAGE: English");
+    expect(contextBlock({ cart: null, now, replyLanguage: "Hinglish" })).toContain("REPLY LANGUAGE: Hinglish");
+  });
+
   it("puts the cart hint before the raw cart", () => {
     const block = contextBlock({ cart: { items: [item("Dosa", "D0007", 3)] }, now: new Date("2026-12-24T07:00:00Z") });
     expect(block).toContain("CART HINT: Cart has one item: Dosa (D0007), qty 3.");
