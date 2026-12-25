@@ -1,5 +1,5 @@
 {
-  "label": "v3: new Genie + new simulator (commit db683f7) run against the OLD API (deployed before add_to_cart removed/note and its new description). Not the final API.",
+  "label": "v3 (old API): new Genie + new simulator, API without removed/note field (deployed before the add_to_cart change). Not the final API.",
   "version": "v3",
   "generated_at": "2026-12-25T08:48:12.449Z",
   "generated_at_ist": "25/12/2026, 14:18:12",

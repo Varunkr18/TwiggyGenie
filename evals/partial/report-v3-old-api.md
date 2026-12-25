@@ -1,6 +1,6 @@
-# Twiggy Genie eval v3
+# Twiggy Genie eval v3 (old API)
 
-> **v3: new Genie + new simulator (commit db683f7) run against the OLD API (deployed before add_to_cart removed/note and its new description). Not the final API.**
+> **v3 (old API): new Genie + new simulator, API without removed/note field (deployed before the add_to_cart change). Not the final API.**
 
 - When: 25/12/2026, 14:18:12 (IST) · commit `db683f7` · API https://twiggy-api.vercel.app
 - Genie model: `gpt-6-luna` · simulated customer: `gpt-6-luna`
