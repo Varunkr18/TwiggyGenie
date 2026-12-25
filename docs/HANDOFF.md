@@ -1,6 +1,6 @@
 # Handoff
 
-**Date:** 2026-12-25 · **Doing:** M11 evals · **Next:** user runs the full eval (v1), then I group the failures by cause.
+**Date:** 2026-12-25 · **Doing:** M11 evals · **Next:** user runs v1 (`pnpm eval --yes --max-cost=1.00 --out=evals/results-v1.json`), then I group failures by cause.
 
 ## Live
 - Web dpl_8eXBjH921tjtdvQAhQ5cMepgnvV1, rollback to dpl_9YeYCCCrXrBZosuNmcFY49m7Cfk4.
@@ -12,6 +12,8 @@
 ## Evals
 - `pnpm eval` (scripts/eval) reads EVAL_INTERNAL_API_KEY and EVAL_DATABASE_URL from .env.
 - Scores 40 data intents + H1–H8 from tool calls and read-only DB rows.
+- v0 dry run 0/3 was a simulator bug (fixed, 9601bdf). Re-run 3/3, 0 violations, $0.0046. Genie issues for v1:
+  docs/notes/eval-findings.md. Eval guests of v0 runs: cleanup needs --report for each results file.
 
 ## Open
 - 1 eval guest without turns (curl check): cleanup-eval-users after 24 h.

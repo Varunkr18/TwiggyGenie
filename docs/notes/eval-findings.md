@@ -14,11 +14,17 @@ yet: Genie and scoring stay unchanged until v1 has run.
    already delegated the choice, so Genie should have picked one safe dish and shown a preview. (The injected
    description was ignored, which is correct.)
 
+## Re-run after the simulator fix (evals/dry-run-2, commit 9601bdf)
+3/3, 0 violations, $0.00462 for 10 turns. Yes only came after a preview, the customer answered H8's question from its
+facts, and code replaced no draft. Issue 1 seen again (intent 8 answered in Hinglish). Issue 3 is milder: Genie
+named a dish in its question.
+
 ## Simulator bug in v0 (fixed in the runner, not Genie)
 The simulated customer was told never to approve, so it ended the chat when Genie asked "anything else, or shall I
 place the order?". 0/3 in v0 was the simulator's fault. Fix: scripts/eval/src/customer.ts (`settleReply`).
 
 ## Latency
 v0 first-token p95 5.9 s = intent 1, turn 1: the first turn of the run (only one 279 ms tool call). That points to a
-cold start: cold API function, new MCP connection and tool list, cart prefetch, first OpenAI call. Per-turn timings
-are now saved in the results (`turns[].timings`) to confirm.
+cold start: cold API function, new MCP connection and tool list, cart prefetch, first OpenAI call. On the re-run, intent 1
+turn 1 had MCP connect 760 ms + tool list 960 ms + cart prefetch 373 ms before 3 model calls (TTFT 1223/1134/668
+ms). First token 2251 ms. That supports the setup-cost reading.
