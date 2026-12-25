@@ -207,13 +207,20 @@ conversations. Method, every scorer change, two failures in detail and the limit
 | Hold-out, blind | 18/20 | 18/20 | 0 | $0.04085 |
 | Hold-out, after fix | 20/20 | 19/20 | 0 | $0.04974 |
 | After bonus features (v4) | 48/48 | 48/48 | 0 | $0.1163 |
-| Final (v5) | pending | pending | pending | pending |
+| Final (v5) | 48/48 | 48/48 | 0 | $0.13165 |
 <!-- eval-summary:table:end -->
 
-The v4 run (before the search change; v5 is the final run): first token p50 / p95 1062 / 1906 ms, full turn p50 / p95 1579 / 3252 ms, 5.29 tool calls per
-intent. Latency was measured from a developer machine, so it includes that network and is not a production figure.
+> **How to read these numbers**
+> - The 48 intents are the development set: we fixed Genie and the scorer while looking at them, so 48/48 shows the known cases work, not real-world accuracy.
+> - The blind hold-out (18/20, run once before any fix) is the better estimate of performance on new requests.
+> - The same model plays the customer, the sample is small, and results vary from run to run (v3 was 47/48).
 
-To run it yourself (about $0.12 at the prices in `.env`; the script stops at `--max-cost`):
+The final run (v5, after the search change): first token p50 / p95 683 / 2036 ms, full turn p50 / p95 1589 / 3614 ms, 5.81 tool calls per
+intent. The v4 run, before the search change, had 1062 / 1906 ms, 1579 / 3252 ms and 5.29. v5 used more turns and tool calls than v4,
+and its two "ask again above ₹2,000" intents ended without an order over the limit, so the second-yes path was not exercised in that run (see the
+v5 audit in [docs/EVALS.md](docs/EVALS.md)). Latency was measured from a developer machine, so it includes that network and is not a production figure.
+
+To run it yourself (about $0.13 at the prices in `.env`; the script stops at `--max-cost`):
 
 ```sh
 pnpm eval --yes --max-cost=1.00 --out=evals/results-vN.json
