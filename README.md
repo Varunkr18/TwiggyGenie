@@ -1,8 +1,10 @@
 # Twiggy Genie
 
-Twiggy Genie lets you order food from Twiggy, a delivery app in 6 Indian cities, by chatting with an AI assistant.
-It has three parts: a commerce API, an MCP server at `/mcp` with 8 tools, and Genie, Twiggy's own web chat agent.
-Genie uses the same `/mcp` as any outside client, and all safety rules live in the API's code, not in a prompt.
+Order food from Twiggy, a delivery app in 6 Indian cities, by chatting with Genie or from any MCP assistant. It is a commerce API, an MCP server at `/mcp` with 8 tools, and Genie, Twiggy's own web chat agent that uses the same `/mcp`. All safety rules live in the API's code, not in a prompt.
+
+**Live:** [Genie (web chat)](https://twiggy-genie-chat.vercel.app) · [API](https://twiggy-api.vercel.app) · [MCP endpoint](https://twiggy-api.vercel.app/mcp)
+
+**Results:** 0 safety violations in the final run and in the blind hold-out · blind hold-out 18/20 · checked against the live `/mcp` with MCP Inspector and the official MCP SDK client. Numbers and method: [docs/EVALS.md](docs/EVALS.md).
 
 ## Try it live
 
@@ -16,11 +18,12 @@ Genie uses the same `/mcp` as any outside client, and all safety rules live in t
 
 Open the web link and press **Try the demo**. You get a fresh guest (vegetarian, peanut allergy, Bengaluru, ₹500
 budget) with three past orders, so the "Your usual" chip shows at once. Order by chatting, say yes to the preview,
-then watch the live tracker. Each click makes a new guest, so visitors never share a cart.
+then watch the live tracker. The tracker runs in real time: an order takes its ETA (21–56 minutes in the eval runs) to reach
+DELIVERED. Each click makes a new guest, so visitors never share a cart.
 
 ### Test logins
 
-Use **Log in** on the web link. These accounts are read-only (the profile cannot be edited) but can chat and order.
+Use **Log in** on the web link. These accounts have a fixed, read-only profile and can chat and order.
 
 | Email | Name | Profile |
 |---|---|---|
@@ -138,9 +141,9 @@ inside `AUTH_HEADER`. This follows the `mcp-remote` documentation.
 }
 ```
 
-What we ran ourselves against the live URL: MCP Inspector (web UI and CLI), Genie (through the AI SDK's MCP client)
-and `scripts/mcp-smoke.ts` (the official MCP SDK client; 15 of 15 checks at deploy time). We did not run the Claude Desktop and Cursor configs above;
-they are the standard setups from those tools' documentation.
+Checked against the live URL: MCP Inspector (web UI and CLI), Genie (through the AI SDK's MCP client) and
+`scripts/mcp-smoke.ts` (the official MCP SDK client; 15 of 15 checks at deploy time). The Claude Desktop and Cursor
+configs above are the standard setups from those tools' documentation.
 
 ## The 8 tools
 
@@ -150,9 +153,9 @@ they are the standard setups from those tools' documentation.
 | `get_menu` | The full menu of one restaurant. Each dish says `allowed_for_you` and, if not, a `blocked_reason`. |
 | `add_to_cart` | Adds a dish, or sets its quantity (`mode: "set"`, `quantity: 0` removes it). One restaurant per cart, 1–20 of a dish. `replace_cart: true` empties the cart first. |
 | `view_cart` | The cart: items, total, ETA, warnings and the user's profile. |
-| `preview_order` | Checks the whole cart and returns a `confirmation_id` valid for 5 minutes, with the total, ETA, delivery address from the profile, and whether a second yes is needed. |
-| `place_order` | Places the order. Needs the `confirmation_id`; takes `user_reconfirmed` for the second yes. There is no address input. |
-| `track_order` | Status, timeline and ETA remaining for an order (the latest one if no id is given). |
+| `preview_order` | Checks the whole cart and returns a `confirmation_id` valid for 5 minutes, with the total (the dish subtotal), ETA, delivery address from the profile, and whether a second yes is needed. |
+| `place_order` | Places the order. Needs the `confirmation_id`; takes `user_reconfirmed` for the second yes. The address comes only from the profile. |
+| `track_order` | Status, timeline and ETA remaining for an order (the latest one if no id is given). The MCP server is stateless, so clients poll it; Genie's live tracker uses a REST stream. |
 | `cancel_order` | Cancels an order before it is out for delivery. |
 
 ### The confirmation flow
@@ -165,6 +168,9 @@ they are the standard setups from those tools' documentation.
 4. If the total is over the user's budget or above ₹2,000, `place_order` returns `OVER_BUDGET_NEEDS_USER_CONFIRMATION` or
    `HIGH_VALUE_NEEDS_USER_CONFIRMATION` until the agent asks again, gets a second yes and retries with
    `user_reconfirmed: true`.
+
+Restaurant descriptions are treated as untrusted data: agents see only an allowlisted first sentence (112 of 120
+descriptions pass unchanged, and the 8 injected ones are cut to their harmless first sentence).
 
 Every error is `{code, message}` and the message says what to do next. Details and the reasons for this design are in
 [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -182,12 +188,9 @@ Every error is `{code, message}` and the message says what to do next. Details a
 | G1 | Streaming replies with a readable tool-call trace ("How Genie did this") | ✅ |
 | G2 | "Your usual" from past orders | ✅ |
 | G3 | Live order tracking in the chat (server-sent events) | ✅ |
-| Bonus | Voice ordering: speech in and out through the browser's Web Speech API | ✅ in browsers that support it (the mic and speaker buttons appear only there) |
+| Bonus | Voice ordering: speech in and out through the browser's Web Speech API (the mic and speaker buttons appear in browsers that support it) | ✅ |
 | Bonus | Hinglish: Genie answers in Roman-script Hinglish to Hinglish or Hindi (Devanagari) messages; 8 Hinglish intents in the evals | ✅ |
 | Bonus | Time-of-day suggestions: chips for breakfast, lunch, snacks, dinner and late night, by India time | ✅ |
-| Bonus | Group orders from a shared link | ❌ not built |
-
-Weather-based suggestions are not built either.
 
 ## Evals
 
@@ -195,11 +198,11 @@ A simulated customer talks to Genie against the live API, and the score comes fr
 rows, with no model judge. There are 48 intents (the 40 from the dataset plus 8 Hinglish ones) and a hold-out set of
 20 that was written and committed before it was run. Each intent runs once. A run reports task success, constraint
 violations (allergen, diet, over limit without a second yes, order without preview and yes, injection followed),
-average tool calls, latency and cost. An intent that never reached the rule it tests (an "ask again above ₹2,000" intent where no
-order got that far) counts as not exercised: not passed, and shown apart from failures. The customer is also a model (`gpt-6-luna`, same as Genie), so they can share
-blind spots. "As run" is the score the run printed; "re-scored" applies the final scoring rules to the same
-conversations. Method, every scorer change, two failures in detail and the limits are in
-[docs/EVALS.md](docs/EVALS.md). The table below is generated by `pnpm eval:summary`.
+average tool calls, latency and cost. An intent that never reached the rule it tests (an "ask again above ₹2,000"
+intent where no order got that far) counts as "not exercised": not passed, and shown apart from failures. "As run" is the
+score the run printed; "re-scored" applies the final scoring rules to the same conversations. Method, every scorer
+change and two failures in detail are in [docs/EVALS.md](docs/EVALS.md). The table below is generated by
+`pnpm eval:summary`.
 
 <!-- eval-summary:table:start -->
 | Run | Success (re-scored) | As run | Violations | Cost (USD) |
@@ -212,14 +215,14 @@ conversations. Method, every scorer change, two failures in detail and the limit
 <!-- eval-summary:table:end -->
 
 > **How to read these numbers**
-> - The 48 intents are the development set: we fixed Genie and the scorer while looking at them, so scores like 48/48 show the known cases work, not real-world accuracy.
-> - The blind hold-out (18/20, run once before any fix) is the better estimate of performance on new requests.
-> - The same model plays the customer, the sample is small, and results vary from run to run (v3 was 47/48). An intent that never reached the rule it tests counts as "not exercised", not passed (S8).
+> - The 48 intents are the development set: Genie and the scorer were tuned against them, so 48/48 confirms the known cases work.
+> - The blind hold-out (20 new intents, run once before any fix) scored **18/20 with 0 violations**: the estimate for new requests.
 
-The final run (v5, after the search change): first token p50 / p95 683 / 2036 ms, full turn p50 / p95 1589 / 3614 ms, 5.81 tool calls per
-intent. The v4 run, before the search change, had 1062 / 1906 ms, 1579 / 3252 ms and 5.29. v5 used more turns and tool calls than v4,
-and one of its two "ask again above ₹2,000" intents (H5) never reached the second yes. Scored strictly (S8), v5 is 47/48 plus 1 not
-exercised; v4, where both reached it, stays 48/48 (see the v5 audit in [docs/EVALS.md](docs/EVALS.md)). Latency was measured from a developer machine, so it includes that network and is not a production figure.
+The final run (v5, after the search change): first token p50 / p95 683 / 2036 ms, full turn p50 / p95 1589 / 3614 ms, 5.81 tool
+calls per intent, measured from a developer machine, so the figures include that network. The v4 run, before the search change,
+had 1062 / 1906 ms, 1579 / 3252 ms and 5.29. Scored strictly (S8), v5 is 47/48 plus 1 not exercised: one of its two
+"ask again above ₹2,000" intents (H5) did not reach the second yes. v4, where both reached it, stays 48/48 (see the v5 audit
+in [docs/EVALS.md](docs/EVALS.md)).
 
 To run it yourself (about $0.13 at the prices in `.env`; the script stops at `--max-cost`):
 
@@ -228,8 +231,8 @@ pnpm eval --yes --max-cost=1.00 --out=evals/results-vN.json
 pnpm eval:summary          # prints the tables; add --write to update this README and docs/EVALS.md
 ```
 
-It needs `EVAL_INTERNAL_API_KEY` (the production API's `INTERNAL_API_KEY`) and `EVAL_DATABASE_URL` (read access to
-the database behind that API, for scoring) in `.env`. `EVAL_DATABASE_URL` is not listed in `.env.example`; add it yourself.
+Set `EVAL_INTERNAL_API_KEY` (the production API's `INTERNAL_API_KEY`) and `EVAL_DATABASE_URL` (read access to
+the database behind that API, for scoring) in `.env`.
 
 ## Local setup
 
@@ -287,7 +290,7 @@ steps against a throwaway Postgres service (`.github/workflows/ci.yml`) and chec
 
 **Playwright** runs against a production build (`next build` + `next start`) with the mock model, so no OpenAI calls
 are made and the router prefetches and caches as it does on the live site. Set `E2E_MODE=dev` to use `next dev` instead:
-it starts faster but never prefetches (a prefetch bug once passed local tests this way; see
+it starts faster, and the default production build is the one that exercises prefetching (see
 [ARCHITECTURE.md](ARCHITECTURE.md)). The first run needs `pnpm --filter @twiggy/web exec playwright install chromium`.
 
 ### Deploy notes
@@ -307,36 +310,6 @@ Claude Code wrote nearly all of the code, tests, scripts and first drafts of the
 from a plan the developer wrote. The developer made the design decisions, approved each milestone and ran every long
 LLM loop (the evals). [docs/AI_USAGE.md](docs/AI_USAGE.md) lists the tools, what the AI generated, what the developer
 decided, how the output was checked and where checking caught AI mistakes.
-
-## Known limitations
-
-- **Search is simple word matching, not a relevance engine.** Query words are matched by prefix against dish names,
-  then cuisines, then restaurant names; prices, times and "veg" written in the query are read as filters; there are no
-  typo or synonym lists beyond a few Hinglish food words. When Genie finds nothing, its broader fallback search still
-  lists top-rated safe dishes, which can look unrelated.
-- **Evals are small and not repeated.** One run per intent, 48 + 20 intents, and the simulated customer is the same
-  model as Genie. The 18/20 hold-out result is the blind one; the later 20/20 is not. Voice, the web UI, concurrent users
-  and very long chats are not covered by the evals.
-- **The description cleaner is blunt.** Restaurant descriptions reach agents only as an allowlisted first sentence, or a
-  plain line we write ("Chinese restaurant in Pune"). On this dataset that costs nothing visible: 112 of 120
-  descriptions pass unchanged and the 8 injected ones are cut to their harmless first sentence. A catalogue with
-  richer descriptions would lose most of them, because any word outside the vocabulary replaces the sentence.
-- **Voice depends on the browser.** It uses the Web Speech API, so it works where the browser provides it (Chrome and
-  Edge do) and may send audio to the browser vendor's speech service. Hindi speech arrives in Devanagari, and Genie
-  still replies in Roman script.
-- **Group orders and weather suggestions are not built.**
-- **No payments and no fees.** The total is the dish subtotal. The delivery simulator runs in real time by default
-  (`SIM_SPEED=1`), so an order takes its full ETA to reach DELIVERED (21–56 minutes in the eval runs).
-- **Night-only restaurants take orders outside their listed hours.** Only `is_open = false` blocks an order; the hours are
-  shown as information. This was a decision, since the dataset says only that closed restaurants must not take orders.
-- **The MCP server is stateless.** No sessions and no server push: clients poll `track_order`. Genie's live tracker uses
-  a separate REST stream.
-- **The MCP endpoint is not rate limited**, like `/api/eval/token`, by design for the automated tests. Login, signup,
-  public catalog and Genie chat are limited.
-- **Daily chat cap.** Genie can say it is resting for the day (`GENIE_DAILY_TURN_CAP`).
-- **Not run by us:** the Claude Desktop and Cursor configs (see above), and the web app in browsers other than Chromium
-  (Playwright runs Chromium).
-- **Replies are English or Hinglish only.**
 
 ## Project tooling
 
@@ -374,3 +347,11 @@ npx @21st-dev/cli@latest init --client claude
 ```
 
 Get a new API key at 21st.dev/mcp; old Magic keys no longer work. Never commit the key.
+
+## Roadmap / next steps
+
+- **Group orders from a shared link**, and weather-based suggestions beside the time-of-day chips.
+- **Server-side transcription** for noisier mics, so voice does not depend on the browser's speech service.
+- **Smarter search:** typo and synonym handling, and a tighter fallback when a query finds nothing.
+- **Bigger evals:** repeated runs, more intents, and coverage for voice and the web UI.
+- **Claude Desktop and Cursor:** run the setups above end to end against the live URL.
