@@ -1,16 +1,17 @@
 # Handoff
 
-**Date:** 2026-12-25 · **Done:** search fix deployed (API + web), live-checked · **Next:** user runs eval v5, pastes results; then update README "v4 run" paragraph and EVALS "Limits" search line.
+**Date:** 2026-12-25 · **Done:** DB-drop robustness fix committed and pushed (9fe5e79), NOT deployed · **Next:** user OKs API deploy → deploy, mcp-smoke 15/15, one live chat → user runs eval v5 (final) → code freeze, docs only; then update README "v4 run" paragraph and EVALS "Limits" search line.
 
-## Live
+## Fix
+- Per-client error listener (pg-pool drops its own while a client is checked out); isConnectionError → HTTP 503 INTERNAL_ERROR "try again" (REST + MCP); narrow unhandledRejection handler. Test: apps/api/src/db/connection-drop.test.ts.
+
+## Live (unchanged)
 - API dpl_8ny3j7UTsHWD4eoG2gmkLHboAn3c (rollback dpl_96vnDeuc6D8WzAWk6KQ14sUzY6Qm).
-- Web dpl_6pv7US3wnX4yFzBi7TcaKuzrn3AJ (rollback dpl_3XPPm2BeiG18Hbwz4CPrUDKLnfWF; `vercel rollback <id> --yes`, then `vercel inspect twiggy-genie-chat.vercel.app`).
-- Checks: mcp-smoke 15/15; live queries OK ("veg dosa under 200" Bengaluru → cheapest ₹272 named, Mumbai → 5 dosas ≤₹200); Playwright 44/44 (first run failed on Neon timeouts, rerun green); live chat answered correctly, no console errors.
-- Test guests deleted; 325 eval guests kept (need `--report`).
+- Web dpl_6pv7US3wnX4yFzBi7TcaKuzrn3AJ (rollback dpl_3XPPm2BeiG18Hbwz4CPrUDKLnfWF).
 
 ## Eval v5
 - `pnpm eval --yes --max-cost=1.00 --out=evals/results-v5.json`, then `pnpm eval:summary --write`.
 
 ## Open
-- Genie's no-query fallback can still list unrelated top-rated dishes.
-- Demo password reuse outside the repo; Claude Desktop/Cursor configs untested.
+- Playwright: 43/44 twice (different single failure). m10 "live tracker" is flaky on the baseline too (2/3 fail; "place the order" sent while the Add turn streams). Not fixed.
+- Genie's no-query fallback can list unrelated dishes. Demo password reuse; Claude Desktop/Cursor configs untested.
