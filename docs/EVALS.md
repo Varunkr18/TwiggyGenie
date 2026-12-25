@@ -84,7 +84,7 @@ A full 48-intent run costs about as much as the "Cost" column below shows (turns
 | v3 | 48 | 47/48 (97.9%) | 48/48 (100%) | 6 ✗→✓ | 0 | 0 | 0 | catalog stand-in |
 | Hold-out, blind | 20 | 18/20 (90%) | 18/20 (90%) | none | 0 | 0 | 0 | catalog stand-in |
 | Hold-out, after fix | 20 | 19/20 (95%) | 20/20 (100%) | HO6 ✗→✓ | 1 | 0 | 1 | catalog stand-in |
-| Final (v4) | pending | pending | pending | — | — | — | — | — |
+| Final (v4) | 48 | 48/48 (100%) | 48/48 (100%) | none | 0 | 0 | 0 | tool results |
 
 **Speed and cost** (as run)
 
@@ -95,7 +95,7 @@ A full 48-intent run costs about as much as the "Cost" column below shows (turns
 | v3 | 4.08 | 5.27 | 841 / 1897 | 1618 / 2812 | 196 | $0.11552 |
 | Hold-out, blind | 3.7 | 5 | 1128 / 2500 | 1605 / 3264 | 74 | $0.04085 |
 | Hold-out, after fix | 3.65 | 5.65 | 1155 / 2307 | 1613 / 3560 | 73 | $0.04974 |
-| Final (v4) | pending | pending | pending | pending | pending | pending |
+| Final (v4) | 3.98 | 5.29 | 1062 / 1906 | 1579 / 3252 | 191 | $0.1163 |
 
 **Other runs**
 
@@ -113,7 +113,7 @@ A full 48-intent run costs about as much as the "Cost" column below shows (turns
 | v2 partial (daily cap) | 3.97 | 5.33 | 732 / 1963 | 1684 / 3067 | 147 | $0.08095 |
 | v3 on the API before the add_to_cart change | 3.96 | 5.27 | 916 / 1656 | 1566 / 2981 | 190 | $0.11326 |
 
-Across the 9 runs with saved results: 268 `place_order` calls sent by Genie, 1 stopped by the gate.
+Across the 10 runs with saved results: 318 `place_order` calls sent by Genie, 1 stopped by the gate.
 <!-- eval-summary:tables:end -->
 
 **The blind number is 18/20 on the hold-out, with 0 violations.** The later 19/20 and 20/20 are not blind for HO6, HO19

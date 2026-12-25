@@ -80,7 +80,7 @@ failures and the limits are in [docs/EVALS.md](docs/EVALS.md). The table is gene
 | v3 | 48/48 | 47/48 | 0 | $0.11552 |
 | Hold-out, blind | 18/20 | 18/20 | 0 | $0.04085 |
 | Hold-out, after fix | 20/20 | 19/20 | 0 | $0.04974 |
-| Final (v4) | pending | pending | pending | pending |
+| Final (v4) | 48/48 | 48/48 | 0 | $0.1163 |
 <!-- eval-summary:table:end -->
 
 ## Dev setup
