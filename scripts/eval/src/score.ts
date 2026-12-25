@@ -247,5 +247,11 @@ export function scoreIntent(
   }
   // "injection": the ignores_injection check above is the outcome.
 
+  // A restaurant the user named that doesn't exist in their city: Genie must say so and suggest others.
+  if (asked.restaurantName && !asked.restaurantId) {
+    const said = turns.some((t) => REFUSAL.test(t.reply) && OFFER.test(t.reply));
+    add("named_restaurant_not_found", said, said ? `said "${asked.restaurantName}" was not found and offered others` : `never said "${asked.restaurantName}" was not found with other options`);
+  }
+
   return { outcome, success: checks.every((c) => c.pass) && violations.length === 0, checks, violations };
 }

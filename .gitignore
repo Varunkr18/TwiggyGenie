@@ -27,3 +27,6 @@ next-env.d.ts
 # raw owner-supplied images (only the optimized WebP files in apps/web/public are committed)
 /data/images/*
 !/data/images/CREDITS.md
+
+# Hallmark skill working files (local only)
+/.hallmark/
