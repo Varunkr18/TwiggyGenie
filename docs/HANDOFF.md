@@ -8,7 +8,7 @@
 - Repo public, CI green, no secrets in tree or history.
 
 ## Changed
-- .env.example: optional PORT, EVAL_API_URL, LOCAL_FAKE_NOW; dev-only vars grouped; PUBLIC_API_URL removed (and from PLAN.md).
+- .env.example: optional PORT, EVAL_API_URL, LOCAL_FAKE_NOW; dev-only vars grouped; EVAL_DATABASE_URL added (read by name in the eval runner); PUBLIC_API_URL removed. Audit of computed env names found nothing else.
 - Prod cleanup: 375 old guests deleted. Left: 3 real accounts, 1 demo guest, 1 eval guest.
 
 ## Checks
