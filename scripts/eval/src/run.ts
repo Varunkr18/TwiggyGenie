@@ -71,8 +71,8 @@ export function parseArgs(argv: string[]): Args {
   const maxCost = Number(val("max-cost") ?? 0.5);
   if (!Number.isFinite(maxCost) || maxCost <= 0 || maxCost > 20) throw new Error("--max-cost must be USD above 0 and at most 20");
   const out = val("out") ?? null;
-  if (out && !/^results-(v\d+|holdout)\.json$/.test(basename(out)))
-    throw new Error("--out must name a results-vN.json or results-holdout.json file");
+  if (out && !/^results-(v\d+|holdout|holdout-after-fix)\.json$/.test(basename(out)))
+    throw new Error("--out must name a results-vN.json, results-holdout.json or results-holdout-after-fix.json file");
   const intents = val("intents") ?? "main";
   if (intents !== "main" && intents !== "holdout") throw new Error("--intents must be main or holdout");
   return {
@@ -393,7 +393,7 @@ async function main(): Promise<void> {
   const out = args.out ? resolve(ROOT, args.out) : args.intents === "holdout" ? resolve(ROOT, "evals/results-holdout.json") : nextOut();
   // A finished run is evidence: never overwrite it (rename or delete it yourself to re-run).
   if (existsSync(out)) throw new Error(`${out} already exists. Pick another --out, or move the old file first.`);
-  const version = /results-(v\d+|holdout)\.json$/.exec(out)![1]!;
+  const version = /results-(v\d+|holdout|holdout-after-fix)\.json$/.exec(out)![1]!;
   const started = Date.now();
   let results: IntentResult[];
   try {
@@ -436,7 +436,7 @@ async function main(): Promise<void> {
   };
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, `${JSON.stringify(json, null, 2)}\n`);
-  const md = out.replace(/results-(v\d+|holdout)\.json$/, "report-$1.md");
+  const md = out.replace(/results-(v\d+|holdout|holdout-after-fix)\.json$/, "report-$1.md");
   writeFileSync(md, markdownReport(info, m, results));
   console.log(
     `\nSuccess ${m.success}/${m.scored} (${m.success_pct}%) · violations ${m.violations_total} · ` +

@@ -57,6 +57,8 @@ describe("runner helpers", () => {
     expect(parseArgs(["--yes", "--only=1,6,H8", "--limit=2", "--concurrency=1", "--max-cost=0.05", "--out=evals/results-v0.json"]))
       .toEqual({ yes: true, only: ["1", "6", "H8"], limit: 2, concurrency: 1, maxCost: 0.05, out: "evals/results-v0.json", intents: "main" });
     expect(parseArgs(["--intents=holdout", "--out=evals/results-holdout.json"])).toMatchObject({ intents: "holdout", out: "evals/results-holdout.json" });
+    expect(parseArgs(["--intents=holdout", "--out=evals/results-holdout-after-fix.json"]).out).toBe("evals/results-holdout-after-fix.json");
+    expect(() => parseArgs(["--out=evals/results-holdout-after.json"])).toThrow("--out must name");
     expect(() => parseArgs(["--intents=other"])).toThrow("--intents");
     expect(() => parseArgs(["--concurrency=9"])).toThrow("--concurrency");
     expect(() => parseArgs(["--max-cost=0"])).toThrow("--max-cost");

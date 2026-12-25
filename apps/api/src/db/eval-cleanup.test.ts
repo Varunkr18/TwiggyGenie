@@ -47,7 +47,7 @@ describe("parseEvalReport", () => {
   });
 
   it("accepts the hold-out report and a partial run's report", () => {
-    for (const name of ["results-holdout.json", "results-v2-partial.json"])
+    for (const name of ["results-holdout.json", "results-holdout-after-fix.json", "results-v2-partial.json"])
       expect([...parseEvalReport(name, JSON.stringify(ok)).userIds]).toEqual(["a"]);
   });
 
