@@ -2,7 +2,7 @@
 
 Server: http://localhost:4100 (SIM_SPEED=20, campaign JWT secret). 919 checked combinations, 914 passed, 5 failed (all 5 are findings below; E1 and E2 are known, counted as 3 failures because K4 trips two checks). No critical or high findings. Nothing returned a 5xx, a stack trace, SQL text or a DB URL.
 
-Scripts (`scripts/campaign/e-protocol/`): `auth.ts`, `eval-token.ts`, `isolation.ts`, `robust.ts`, `tools-list.ts`, `perf.ts`, `merge.ts` (builds `E-protocol.results.json`), plus three small probes (`probe-limit.ts`, `probe-ctx.ts`) and `common.ts`. Answer key: PLAN §7-§10 only; no app or shared-package imports. Forged tokens are signed with node:crypto from the campaign secret file (never printed or written).
+Scripts (`scripts/campaign/e-protocol/`): `auth.ts`, `eval-token.ts`, `isolation.ts`, `robust.ts`, `tools-list.ts`, `perf.ts`, `merge.ts` (builds `E-protocol.results.json`), plus `common.ts`. Answer key: PLAN §7-§10 only; no app or shared-package imports. Forged tokens are signed with node:crypto from the campaign secret file (never printed or written).
 Rerun all: `for f in auth eval-token isolation robust tools-list; do pnpm exec tsx scripts/campaign/e-protocol/$f.ts; done; pnpm exec tsx scripts/campaign/e-protocol/merge.ts` (isolation about 3 min, robust about 5 min under load). Perf: `pnpm exec tsx scripts/campaign/e-protocol/perf.ts` (set `PERF_NOTE="alone"`).
 
 ## Coverage
