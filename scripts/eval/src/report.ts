@@ -8,7 +8,11 @@ export interface TurnRecord {
   reply: string;
   tool_calls: { name: string; code: string; ms: number }[];
   first_token_ms: number | null;
+  /** Where Genie's turn time went (from packages/agent TurnTimings). */
+  timings?: { connect_ms: number; list_tools_ms: number; prefetch_ms: number; model_calls: { ttft_ms: number | null; total_ms: number }[] };
   turn_ms: number;
+  /** Set when code replaced or retried the simulated customer's draft. */
+  customer_note?: string;
   genie_cost_usd: number;
   customer_cost_usd: number;
   tokens: { input: number; cached_input: number; output: number };

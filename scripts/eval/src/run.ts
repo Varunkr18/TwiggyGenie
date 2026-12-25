@@ -25,7 +25,7 @@ import {
   readToolOutput,
 } from "@twiggy/agent";
 import type { ModelMessage } from "ai";
-import { customerSystem, END, nextMove, replyWithModel } from "./customer.ts";
+import { customerSystem, nextMove, replyWithModel } from "./customer.ts";
 import { type EvalDb, openEvalDb, userIdOf } from "./db.ts";
 import {
   askedOf,
@@ -244,6 +244,12 @@ async function runIntent(ctx: Ctx, intent: Intent): Promise<IntentResult> {
       reply: r.reply.slice(0, 400),
       tool_calls: r.toolCalls.map((c) => ({ name: c.name, code: c.code, ms: c.ms })),
       first_token_ms: r.timings.firstTextAtMs ?? r.timings.firstEventAtMs,
+      timings: {
+        connect_ms: r.timings.connectMs,
+        list_tools_ms: r.timings.listToolsMs,
+        prefetch_ms: r.timings.prefetchMs,
+        model_calls: r.timings.modelCalls.map((m) => ({ ttft_ms: m.ttftMs, total_ms: m.totalMs })),
+      },
       turn_ms: r.latencyMs,
       genie_cost_usd: r.usage.costUsd,
       customer_cost_usd: 0,
@@ -264,7 +270,7 @@ async function runIntent(ctx: Ctx, intent: Intent): Promise<IntentResult> {
       userText = move.text;
       continue;
     }
-    const c = await replyWithModel(ctx.customerModel, system, obs, intent.text);
+    const c = await replyWithModel(ctx.customerModel, system, obs, hinglish);
     const cost = costUsd(c.usage, ctx.customerPrices);
     record.customer_cost_usd = cost;
     record.tokens.input += c.usage.inputTokens;
@@ -272,8 +278,10 @@ async function runIntent(ctx: Ctx, intent: Intent): Promise<IntentResult> {
     record.tokens.output += c.usage.outputTokens;
     ctx.spent += cost;
     base.cost_usd += cost;
-    if (c.text === END || !c.text) {
-      endedBy = "customer ended";
+    if (c.replaced !== undefined || c.retried)
+      record.customer_note = c.replaced !== undefined ? `code replaced draft "${c.replaced.slice(0, 80)}"` : "model retried once";
+    if (c.text === null) {
+      endedBy = c.endReason ?? "customer ended";
       break;
     }
     userText = c.text;
