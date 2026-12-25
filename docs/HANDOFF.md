@@ -1,18 +1,21 @@
 # Handoff
 
-**Date:** 2026-12-25 · **Done:** guest_kind rollout live (expand/contract). · **Next:** M11 evals.
+**Date:** 2026-12-25 · **Doing:** M11 evals · **Next:** user runs the full eval (v1), then I group the failures by cause.
 
 ## Live
-- API dpl_26MUZRkzX8fnAkZtYw6iF4EV8QqW (9e76e79), alias verified with vercel inspect. Rollback target: dpl_G1TgjgSYzxQwqTiipXxzS2gy1hRq.
-- Web dpl_9YeYCCCrXrBZosuNmcFY49m7Cfk4, unchanged (no web code change).
-- Prod DB: 0000–0004. users.guest_kind eval|demo with strict CHECK; 28 old guests backfilled → demo.
+- Web dpl_8eXBjH921tjtdvQAhQ5cMepgnvV1, rollback to dpl_9YeYCCCrXrBZosuNmcFY49m7Cfk4.
+- API dpl_4ak83xQ7U4va9TPnodcs9UUroJxS (e9ccb14), rollback to dpl_26MUZRkzX8fnAkZtYw6iF4EV8QqW.
+- /api/genie/turns needs X-Twiggy-Internal-Key. Eval guests have their own pool, EVAL_DAILY_TURN_CAP (default 400).
+  See docs/notes/security-review.md.
+- Live checks passed: 2 web chats, 401 without the key, eval token 200, mcp-smoke 15/15.
 
-## Smoke (prod)
-After deploy: health 200, eval token 200 (kind eval), demo 201 (kind demo), mcp-smoke 15/15. After 0004: eval 200, demo 201. Smoke demo guests deleted.
+## Evals
+- `pnpm eval` (scripts/eval) reads EVAL_INTERNAL_API_KEY and EVAL_DATABASE_URL from .env.
+- Scores 40 data intents + H1–H8 from tool calls and read-only DB rows.
 
 ## Open
-2 eval guests (smoke) with no turns: `cleanup-eval-users.ts --confirm-prod` after 24 h.
-Eval cost rule: cleanup needs `--report=evals/results-vN.json` for eval guests with genie_turns.
+- 1 eval guest without turns (curl check): cleanup-eval-users after 24 h.
+- Live check: "veg dosa under 200" returned desserts. Check search ranking.
 
 ## Checks
-`pnpm check` green (api 713, agent 163, shared 101); Playwright prod build 34/34.
+`pnpm check` green (api 721, agent 163, shared 101, eval 37). Playwright 32/34, then m10 re-run 9/9.
