@@ -7,7 +7,7 @@ checked. Sources: `git log`, `docs/PLAN.md`, `docs/HANDOFF.md` and `docs/notes/c
 
 | Tool                         | Used for                                                                                                                                                       |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Claude Code with Claude Opus | Writing the code, tests, scripts and docs, one milestone per session (PLAN §15)                                                                                |
+| Claude Code with Claude Opus 5.5 and Sonnet 5.5 | Writing the code, tests, scripts and docs, one milestone per session (PLAN §15). Commit trailers show 50 commits co-authored by Opus 5.5 and 19 by Sonnet 5.5 (as of 2026-12-25) |
 | `project-memory` skill       | Resuming each session from `docs/HANDOFF.md` and writing a handoff of 150 words or fewer at the end                                                            |
 | context7 MCP                 | Checking current docs before using a library (MCP SDK, Drizzle, Express, Next.js, AI SDK, Vercel), since our versions are newer than the model's training data |
 | Astryx MCP and CLI           | The only UI component library in `apps/web`: component props, page templates, theme setup                                                                      |
@@ -129,3 +129,15 @@ One short entry per milestone, from M8 on.
   passed; the web app was rolled back, fixed, covered by a production-build test that fails on the old code, and
   redeployed. Late at night Genie declined restaurants past their hours, so the real order came from a Mumbai night
   kitchen. OpenAI spend so far: $0.0322 (live check $0.0049, 7 turns).
+- **M10b to M13 (2026-12-25), Hinglish and hours fixes, evals, voice, docs.** AI generated: the eval runner and
+  simulated customer (`scripts/eval/`), the structural scorer and report, the Genie fixes the evals pointed to
+  (language by code, act on named dishes, de-duplication, tool-list snapshot, the swap rule, Devanagari replies), voice
+  ordering in the web app, the generated eval tables (`pnpm eval:summary`), and README, ARCHITECTURE and the walkthrough
+  notes. Developer decided: the scope of each step, writing the hold-out before running it, reporting the blind
+  18/20 as it was, running every eval themselves (AI gave the command and never ran the full script), the final
+  v4 run, and that the demo password is public. Verified: `pnpm check` (shared 111, agent 227, eval 79, API 725 at the
+  last handoff), Playwright 44, and eval results saved in `evals/`. The evals caught AI mistakes in Genie and in the
+  scorer: seven scorer changes (S1–S7) and five simulator changes (E0–E4) are listed in `docs/EVALS.md`. The
+  docs were checked against the code and the dataset (for example the 112 of 120 descriptions that the cleaner keeps
+  unchanged was counted with a script), and a secret scan of the tree and history was run. OpenAI spend: see the
+  cost columns in `docs/EVALS.md`; the developer's own test calls are not included.

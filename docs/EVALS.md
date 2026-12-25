@@ -233,4 +233,4 @@ One run per intent is thin evidence for a model behaviour; it shows the rule can
   live check once returned desserts for "veg dosa under 200". The simulator does not test voice input, the web UI,
   concurrent users or very long chats.
 - **Latency** includes the evaluating machine's network and a 6-turn conversation shape; it is not a production figure.
-- **Cost** covers the 9 runs listed, not the developer's other test calls.
+- **Cost** covers the 10 runs listed, not the developer's other test calls.
