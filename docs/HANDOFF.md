@@ -20,4 +20,4 @@
 - Live check: "veg dosa under 200" returned desserts. Check search ranking.
 
 ## Checks
-`pnpm check` green (api 721, agent 163, shared 101, eval 37). Playwright 32/34, then m10 re-run 9/9.
+`pnpm check` green (api 721, agent 163, shared 101, eval 44). Playwright 32/34, then m10 re-run 9/9.
