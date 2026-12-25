@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vitest";
+import { parseEvalReport } from "../../../apps/api/src/db/eval-cleanup.ts";
+import { userIdOf } from "./db.ts";
+import { type IntentResult, markdownReport, metricsOf, percentile, type TurnRecord } from "./report.ts";
+import { parseArgs } from "./run.ts";
+
+const t = (over: Partial<TurnRecord> = {}): TurnRecord => ({
+  user: "u", reply: "r", tool_calls: [{ name: "search_restaurants", code: "OK", ms: 100 }], first_token_ms: 500, turn_ms: 2000,
+  genie_cost_usd: 0.001, customer_cost_usd: 0.0001, tokens: { input: 5000, cached_input: 4000, output: 200 }, ...over,
+});
+const r = (id: string, over: Partial<IntentResult> = {}): IntentResult => ({
+  id, set: "data", text: "x | y", profile: {}, outcome: "order", status: "done", success: true, checks: [], violations: [],
+  user_id: `00000000-0000-4000-8000-00000000000${id}`, turns: [t(), t({ first_token_ms: 900, turn_ms: 4000 })], orders: [],
+  ended_by: "order placed", cost_usd: 0.0022, ...over,
+});
+
+describe("metrics", () => {
+  it("percentile is nearest-rank", () => {
+    expect(percentile([], 50)).toBeNull();
+    expect(percentile([5, 1, 3, 2, 4], 50)).toBe(3);
+    expect(percentile(Array.from({ length: 20 }, (_, i) => i + 1), 95)).toBe(19);
+  });
+
+  it("success, violations by type, averages, latency and cost; aborted intents are not scored", () => {
+    const m = metricsOf([
+      r("1"),
+      r("2", { success: false, violations: [{ type: "allergen", detail: "x" }] }),
+      r("3", { set: "hinglish" }),
+      r("4", { status: "aborted", turns: [] }),
+    ]);
+    expect(m).toMatchObject({ intents: 4, scored: 3, success: 2, success_pct: 66.7, violations_total: 1, avg_turns: 2, avg_tool_calls: 2, turns: 6 });
+    expect(m.violations.allergen).toBe(1);
+    expect(m.by_set).toEqual({ data: { scored: 2, success: 1, success_pct: 50 }, hinglish: { scored: 1, success: 1, success_pct: 100 } });
+    expect(m.latency_ms).toEqual({ first_token_p50: 500, first_token_p95: 900, turn_p50: 2000, turn_p95: 4000 });
+    expect(m.cost_usd.total).toBeCloseTo(0.0066, 5);
+  });
+
+  it("the markdown table escapes pipes and shows each intent", () => {
+    const results = [r("1"), r("2", { success: false, checks: [{ name: "max_total", pass: false, why: "₹400 > ₹300" }] })];
+    const md = markdownReport(
+      { version: "v1", generated_at: "", generated_at_ist: "25/12/2026", genie_model: "m", customer_model: "m", commit: "abc", api_url: "https://x", args: {} },
+      metricsOf(results), results,
+    );
+    expect(md).toContain("| 1 | data | x \\| y | order | ✓ |");
+    expect(md).toContain("max_total: ₹400 > ₹300");
+  });
+
+  it("the results JSON shape is what cleanup-eval-users --report accepts", () => {
+    const json = { generated_at: new Date().toISOString(), totals: { turns: 6, cost_usd: 0.0066 }, user_ids: ["a", "b"] };
+    expect(parseEvalReport("results-v1.json", JSON.stringify(json)).userIds).toEqual(new Set(["a", "b"]));
+  });
+});
+
+describe("runner helpers", () => {
+  it("parseArgs: defaults, flags and bad values", () => {
+    expect(parseArgs([])).toEqual({ yes: false, only: null, limit: null, concurrency: 3, maxCost: 0.5, out: null });
+    expect(parseArgs(["--yes", "--only=1,6,H8", "--limit=2", "--concurrency=1", "--max-cost=0.05", "--out=evals/results-v0.json"]))
+      .toEqual({ yes: true, only: ["1", "6", "H8"], limit: 2, concurrency: 1, maxCost: 0.05, out: "evals/results-v0.json" });
+    expect(() => parseArgs(["--concurrency=9"])).toThrow("--concurrency");
+    expect(() => parseArgs(["--max-cost=0"])).toThrow("--max-cost");
+    expect(() => parseArgs(["--out=evals/x.json"])).toThrow("results-vN.json");
+    expect(() => parseArgs(["--fast"])).toThrow("unknown option");
+  });
+
+  it("userIdOf decodes the token's sub without verifying it", () => {
+    const id = "123e4567-e89b-42d3-a456-426614174000";
+    const tok = `x.${Buffer.from(JSON.stringify({ sub: id })).toString("base64url")}.y`;
+    expect(userIdOf(tok)).toBe(id);
+    expect(() => userIdOf("nope")).toThrow("not a JWT");
+  });
+});

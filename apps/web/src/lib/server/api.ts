@@ -33,7 +33,7 @@ export async function callApi<T = unknown>(
     body?: unknown;
     token?: string;
     clientIp?: string | null;
-    /** Send INTERNAL_API_KEY even without a client IP (for web-server-only endpoints such as /api/demo/guest). */
+    /** Send INTERNAL_API_KEY even without a client IP (web-server-only endpoints: /api/demo/guest, /api/genie/turns). */
     isInternal?: boolean;
   } = {},
 ): Promise<ApiResult<T>> {

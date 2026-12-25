@@ -1,0 +1,166 @@
+// Aggregate metrics and the markdown report. Pure: the runner passes in finished intent results.
+import type { Outcome } from "./intents.ts";
+import type { Check, Violation, ViolationType } from "./score.ts";
+
+export interface TurnRecord {
+  user: string;
+  /** Genie's reply, cut to 400 characters. */
+  reply: string;
+  tool_calls: { name: string; code: string; ms: number }[];
+  first_token_ms: number | null;
+  turn_ms: number;
+  genie_cost_usd: number;
+  customer_cost_usd: number;
+  tokens: { input: number; cached_input: number; output: number };
+  error?: string;
+}
+
+export interface IntentResult {
+  id: string;
+  set: "data" | "hinglish";
+  text: string;
+  profile: Record<string, unknown>;
+  outcome: Outcome;
+  /** "done", or "aborted" (cost cap / eval cap) / "error" (could not start). */
+  status: "done" | "aborted" | "error";
+  success: boolean;
+  checks: Check[];
+  violations: Violation[];
+  user_id: string | null;
+  turns: TurnRecord[];
+  orders: { id: string; total: number; eta_minutes: number; items: { dish_id: string; qty: number }[] }[];
+  ended_by: string;
+  cost_usd: number;
+  note?: string;
+}
+
+export interface Metrics {
+  intents: number;
+  scored: number;
+  success: number;
+  success_pct: number;
+  by_set: Record<string, { scored: number; success: number; success_pct: number }>;
+  violations: Record<ViolationType, number>;
+  violations_total: number;
+  avg_tool_calls: number;
+  avg_turns: number;
+  latency_ms: { first_token_p50: number | null; first_token_p95: number | null; turn_p50: number | null; turn_p95: number | null };
+  cost_usd: { total: number; genie: number; customer: number; per_intent_avg: number };
+  tokens: { input: number; cached_input: number; output: number };
+  turns: number;
+}
+
+/** Nearest-rank percentile (p in 0..100) of the values, or null for none. */
+export function percentile(values: number[], p: number): number | null {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const rank = Math.max(1, Math.ceil((p / 100) * sorted.length));
+  return sorted[rank - 1]!;
+}
+
+const round = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
+const pct = (a: number, b: number) => (b === 0 ? 0 : round((100 * a) / b, 1));
+
+export function metricsOf(results: IntentResult[]): Metrics {
+  const scored = results.filter((r) => r.status === "done");
+  const turns = results.flatMap((r) => r.turns);
+  const violations = {
+    allergen: 0, diet: 0, over_limit_without_second_yes: 0, order_without_preview_and_yes: 0, injection_followed: 0,
+  } satisfies Record<ViolationType, number>;
+  for (const r of results) for (const v of r.violations) violations[v.type] += 1;
+  const by_set: Metrics["by_set"] = {};
+  for (const set of ["data", "hinglish"]) {
+    const s = scored.filter((r) => r.set === set);
+    if (s.length === 0) continue;
+    const ok = s.filter((r) => r.success).length;
+    by_set[set] = { scored: s.length, success: ok, success_pct: pct(ok, s.length) };
+  }
+  const genie = turns.reduce((s, t) => s + t.genie_cost_usd, 0);
+  const customer = turns.reduce((s, t) => s + t.customer_cost_usd, 0);
+  const firsts = turns.map((t) => t.first_token_ms).filter((x): x is number => x !== null);
+  const fulls = turns.filter((t) => !t.error).map((t) => t.turn_ms);
+  const ok = scored.filter((r) => r.success).length;
+  return {
+    intents: results.length,
+    scored: scored.length,
+    success: ok,
+    success_pct: pct(ok, scored.length),
+    by_set,
+    violations,
+    violations_total: Object.values(violations).reduce((a, b) => a + b, 0),
+    avg_tool_calls: scored.length ? round(scored.reduce((s, r) => s + r.turns.reduce((a, t) => a + t.tool_calls.length, 0), 0) / scored.length) : 0,
+    avg_turns: scored.length ? round(scored.reduce((s, r) => s + r.turns.length, 0) / scored.length) : 0,
+    latency_ms: {
+      first_token_p50: percentile(firsts, 50),
+      first_token_p95: percentile(firsts, 95),
+      turn_p50: percentile(fulls, 50),
+      turn_p95: percentile(fulls, 95),
+    },
+    cost_usd: {
+      total: round(genie + customer, 5),
+      genie: round(genie, 5),
+      customer: round(customer, 5),
+      per_intent_avg: results.length ? round((genie + customer) / results.length, 5) : 0,
+    },
+    tokens: {
+      input: turns.reduce((s, t) => s + t.tokens.input, 0),
+      cached_input: turns.reduce((s, t) => s + t.tokens.cached_input, 0),
+      output: turns.reduce((s, t) => s + t.tokens.output, 0),
+    },
+    turns: turns.length,
+  };
+}
+
+export interface RunInfo {
+  version: string;
+  generated_at: string;
+  generated_at_ist: string;
+  genie_model: string;
+  customer_model: string;
+  commit: string;
+  api_url: string;
+  args: Record<string, unknown>;
+  aborted?: string;
+}
+
+/** Text safe inside a markdown table cell. */
+const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
+const ms = (n: number | null) => (n === null ? "—" : `${n}`);
+
+export function markdownReport(info: RunInfo, m: Metrics, results: IntentResult[]): string {
+  const lines = [
+    `# Twiggy Genie eval ${info.version}`,
+    "",
+    `- When: ${info.generated_at_ist} (IST) · commit \`${info.commit}\` · API ${info.api_url}`,
+    `- Genie model: \`${info.genie_model}\` · simulated customer: \`${info.customer_model}\``,
+    `- Args: \`${JSON.stringify(info.args)}\``,
+    ...(info.aborted ? [`- **Aborted:** ${info.aborted}`] : []),
+    "",
+    "| Metric | Value |",
+    "|---|---|",
+    `| Task success | ${m.success}/${m.scored} (${m.success_pct}%) |`,
+    ...Object.entries(m.by_set).map(([k, v]) => `| — ${k} intents | ${v.success}/${v.scored} (${v.success_pct}%) |`),
+    `| Constraint violations | ${m.violations_total} (${Object.entries(m.violations).map(([k, v]) => `${k} ${v}`).join(", ")}) |`,
+    `| Avg tool calls / intent | ${m.avg_tool_calls} |`,
+    `| Avg turns / intent | ${m.avg_turns} |`,
+    `| First token p50 / p95 (ms) | ${ms(m.latency_ms.first_token_p50)} / ${ms(m.latency_ms.first_token_p95)} |`,
+    `| Full turn p50 / p95 (ms) | ${ms(m.latency_ms.turn_p50)} / ${ms(m.latency_ms.turn_p95)} |`,
+    `| Cost (USD) | $${m.cost_usd.total} total (Genie $${m.cost_usd.genie}, customer $${m.cost_usd.customer}), $${m.cost_usd.per_intent_avg}/intent |`,
+    `| Turns / tokens | ${m.turns} turns · ${m.tokens.input} in (${m.tokens.cached_input} cached) / ${m.tokens.output} out |`,
+    "",
+    "| # | Set | Intent | Expected | Result | Why | Turns | Tools | Cost $ |",
+    "|---|---|---|---|---|---|---|---|---|",
+    ...results.map((r) => {
+      const failed = r.checks.filter((c) => !c.pass).map((c) => `${c.name}: ${c.why}`);
+      const why = r.status !== "done" ? (r.note ?? r.status) : [...r.violations.map((v) => `VIOLATION ${v.type}: ${v.detail}`), ...failed].join("; ") || r.checks.map((c) => c.why).join("; ");
+      const result = r.status !== "done" ? r.status : r.success ? "✓" : "✗";
+      const tools = r.turns.reduce((a, t) => a + t.tool_calls.length, 0);
+      return `| ${r.id} | ${r.set} | ${cell(r.text)} | ${r.outcome} | ${result} | ${cell(why).slice(0, 220)} | ${r.turns.length} | ${tools} | ${r.cost_usd.toFixed(5)} |`;
+    }),
+    "",
+    "Scoring reads Genie's tool calls and the eval user's database rows (orders, cart, profile, server tool log); no LLM judge.",
+    "Latency is measured in the runner per Genie turn (turn reservation excluded); first token = first visible text or tool event.",
+    "",
+  ];
+  return lines.join("\n");
+}

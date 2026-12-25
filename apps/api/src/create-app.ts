@@ -46,7 +46,10 @@ export interface AppDeps {
   /** SIM_SPEED: > 1 speeds up the order timeline. Default 1. */
   simSpeed?: number;
   rateLimits?: { signup?: RateLimitSetting; login?: RateLimitSetting; public?: RateLimitSetting };
-  /** INTERNAL_API_KEY: lets the Genie web server forward the visitor's IP for rate limits. Unset = never trusted. */
+  /**
+   * INTERNAL_API_KEY: required by /api/genie/turns and /api/demo/guest (unset = they refuse every call); also lets the
+   * Genie web server forward the visitor's IP for rate limits.
+   */
   internalApiKey?: string;
   /** Genie chat limits: per user per window, and per day across all users. */
   genie?: Partial<GenieLimits>;
@@ -208,6 +211,7 @@ export function createApp(deps: AppDeps): Express {
       ...DEFAULT_GENIE_LIMITS,
       ...deps.genie,
       now: deps.now ?? (() => new Date()),
+      internalApiKey: deps.internalApiKey,
     }),
   );
   api.use("/restaurants", restaurantsRouter(auth, commerce));

@@ -1,7 +1,8 @@
 // POST /api/chat: one Genie turn, streamed to useChat as a UI message stream.
 // 1. The session cookie gives the user's API token (the browser never sees it).
 // 2. The API reserves the turn under the chat limits (20 per 10 min per user, GENIE_DAILY_TURN_CAP per day), in
-//    parallel with Genie's setup; the model is called only once the turn is reserved.
+//    parallel with Genie's setup; the model is called only once the turn is reserved. Both turn calls carry
+//    INTERNAL_API_KEY: the API refuses turn calls without it.
 // 3. Genie runs the turn against our /mcp as this user; text, tool calls and tool results stream as they happen.
 // 4. After the response, the turn's tokens, cost and timing are recorded on the API (for M11).
 import {
@@ -52,6 +53,7 @@ function recordUsage(token: string, turnId: string, model: string, s: TurnSummar
     await callApi(`/api/genie/turns/${turnId}`, {
       method: "PATCH",
       token,
+      isInternal: true,
       body: s
         ? {
             model,
@@ -103,7 +105,7 @@ export async function POST(req: Request) {
 
   // The turn reservation (chat limits) and Genie's setup (cart pre-fetch, tool list) run in parallel; the model
   // is called only after the reservation succeeds, so a refused turn never reaches OpenAI.
-  const reserveP = callApi<{ turn_id: string }>("/api/genie/turns", { method: "POST", token });
+  const reserveP = callApi<{ turn_id: string }>("/api/genie/turns", { method: "POST", token, isInternal: true });
   const ready = reserveP.then((r) => {
     if (!r.ok) throw new Error("TURN_NOT_RESERVED");
   });
@@ -111,6 +113,9 @@ export async function POST(req: Request) {
   turnP.catch(() => {}); // handled below, or the turn was refused
 
   const reserve = await reserveP;
+  // A 401 about the internal key is a server setup problem (INTERNAL_API_KEY missing or different), not the session.
+  if (reserve.status === 401 && /X-Twiggy-Internal-Key/.test(String((reserve.body as { message?: unknown }).message)))
+    return noticeResponse({ kind: "error", text: "Genie can't reach Twiggy right now. Please try again in a moment." });
   if (reserve.status === 401) return error(401, "UNAUTHORIZED", "Your session ended. Log in again to chat with Genie.");
   if (!reserve.ok) {
     const message = (reserve.body as unknown as { message?: string }).message ?? "";

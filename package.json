@@ -12,7 +12,8 @@
     "test": "pnpm -r --if-present test",
     "lint": "pnpm -r --if-present lint",
     "format": "prettier --write .",
-    "check": "pnpm typecheck && pnpm lint && pnpm test"
+    "check": "pnpm typecheck && pnpm lint && pnpm test",
+    "eval": "tsx scripts/eval/src/run.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

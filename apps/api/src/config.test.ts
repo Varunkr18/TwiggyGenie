@@ -25,6 +25,7 @@ describe("parseConfig", () => {
       port: 4000,
       simSpeed: 1,
       genieDailyTurnCap: 60,
+      evalDailyTurnCap: 400,
     });
   });
 
@@ -63,5 +64,16 @@ describe("parseConfig", () => {
     expect(() => parseConfig({ ...base, INTERNAL_API_KEY: "short" })).toThrow(
       "INTERNAL_API_KEY",
     );
+  });
+
+  it("reads both daily turn caps and refuses bad ones, naming the variable", () => {
+    const base = { JWT_SECRET: "s".repeat(32) };
+    const c = parseConfig({ ...base, GENIE_DAILY_TURN_CAP: "70", EVAL_DAILY_TURN_CAP: "500" });
+    expect(c.genieDailyTurnCap).toBe(70);
+    expect(c.evalDailyTurnCap).toBe(500);
+    for (const bad of ["-1", "2.5", "abc", "100001"]) {
+      expect(() => parseConfig({ ...base, GENIE_DAILY_TURN_CAP: bad })).toThrow("GENIE_DAILY_TURN_CAP");
+      expect(() => parseConfig({ ...base, EVAL_DAILY_TURN_CAP: bad })).toThrow("EVAL_DAILY_TURN_CAP");
+    }
   });
 });

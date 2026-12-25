@@ -1,0 +1,20 @@
+{
+  "name": "@twiggy/eval",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "@twiggy/agent": "workspace:*",
+    "@twiggy/shared": "workspace:*",
+    "ai": "^7.1.16",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1"
+  }
+}

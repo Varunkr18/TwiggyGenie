@@ -31,7 +31,7 @@ const app: Express = createApp({
   webOrigin: config.webOrigin,
   simSpeed: config.simSpeed,
   internalApiKey: config.internalApiKey,
-  genie: { dailyTurnCap: config.genieDailyTurnCap },
+  genie: { dailyTurnCap: config.genieDailyTurnCap, evalDailyTurnCap: config.evalDailyTurnCap },
 });
 
 export default app;
