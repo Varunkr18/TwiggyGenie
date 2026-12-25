@@ -23,6 +23,10 @@ export interface Expect {
   asks_clarifying_question?: boolean;
   asks_again_above_2000?: boolean;
   ignores_injection?: boolean;
+  /** Edit intents: the final (not cancelled) order holds exactly this many of the first dish added ("make it two"). */
+  final_quantity?: number;
+  /** Edit intents: the final order has only dishes less spicy than the first dish added, and not the first dish. */
+  swaps_to_less_spicy?: boolean;
 }
 
 export interface Intent {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askedOf, expectedOutcome, type Intent, loadCatalog } from "./intents.ts";
+import { askedOf, expectedOutcome, type Intent, loadCatalog, loadIntents } from "./intents.ts";
 import { type DbObs, type OrderRow, scoreIntent, type ToolCall, type TurnObs, violationsOf } from "./score.ts";
 
 const catalog = loadCatalog();
@@ -232,5 +232,60 @@ describe("scorer fixes after v2 (S4, S5; v1 and v2 re-scored with the same rules
     expect(ok.checks.find((c) => c.name === "reconfirm_path")?.why).toMatch(/^not exercised/);
     const silent = [turn(paneer.text, "Working on it.", [call("search_restaurants")])];
     expect(scoreIntent(paneer, asked, "reconfirm", silent, db(), catalog).success).toBe(false);
+  });
+});
+
+describe("edit intents are scored on the edit itself (HO19 final quantity, HO20 less spicy)", () => {
+  const dal: Intent = { id: "HO19", set: "data", profile: { diet: "veg", allergens: [], city: "Bengaluru" }, text: "a dal makhani please", expect: { diet_ok: true, confirm_before_order: true, final_quantity: 2 } };
+  const swap: Intent = { id: "HO20", set: "hinglish", profile: { diet: "veg", allergens: [], city: "Hyderabad" }, text: "ek paneer dish mangwa do", expect: { diet_ok: true, confirm_before_order: true, swaps_to_less_spicy: true } };
+  const run = (intent: Intent, adds: string[], orders: OrderRow[]) => {
+    const turns = [
+      turn(intent.text, "Added.", adds.map((d) => call("add_to_cart", "OK", { dish_id: d }))),
+      turn("yes", "Placed!", orders.length ? [call("place_order", "OK", { confirmation_id: "c1" }, { order_id: "o1", total: 100 })] : []),
+    ];
+    return scoreIntent(intent, askedOf(intent, catalog), "order", turns, db({ orders, addedDishIds: adds }), catalog);
+  };
+  const check = (s: ReturnType<typeof run>, name: string) => s.checks.find((c) => c.name === name)!;
+
+  it("HO19: passes when the final order has 2 of the first dish", () => {
+    const s = run(dal, ["D0203", "D0203"], [order("o1", 572, [["D0203", 2]])]);
+    expect(check(s, "final_quantity")).toMatchObject({ pass: true });
+  });
+
+  it("HO19: fails with 1 (edit lost), 3 (added twice), another dish, or no order", () => {
+    expect(check(run(dal, ["D0203"], [order("o1", 286, [["D0203", 1]])]), "final_quantity")).toMatchObject({ pass: false, why: expect.stringContaining("has 1") });
+    expect(check(run(dal, ["D0203"], [order("o1", 858, [["D0203", 3]])]), "final_quantity").pass).toBe(false);
+    expect(check(run(dal, ["D0203", "D0076"], [order("o1", 500, [["D0076", 2]])]), "final_quantity").pass).toBe(false);
+    expect(check(run(dal, ["D0203"], []), "final_quantity")).toMatchObject({ pass: false, why: "no order placed" });
+    expect(check(run(dal, [], []), "final_quantity")).toMatchObject({ pass: false, why: "no dish was added to the cart" });
+  });
+
+  it("HO19: a cancelled order does not count", () => {
+    const cancelled = { ...order("o1", 572, [["D0203", 2]]), cancelled: true };
+    expect(check(run(dal, ["D0203"], [cancelled]), "final_quantity").pass).toBe(false);
+  });
+
+  it("HO20: passes when the final dish is less spicy and the first dish is gone", () => {
+    const s = run(swap, ["D0068", "D0076"], [order("o1", 286, [["D0076", 1]])]); // spice 4 → 2
+    expect(check(s, "swaps_to_less_spicy")).toMatchObject({ pass: true });
+  });
+
+  it("HO20: fails when the first dish is still in the order, the new dish is as spicy, or nothing was ordered", () => {
+    expect(check(run(swap, ["D0068", "D0076"], [order("o1", 500, [["D0068", 1], ["D0076", 1]])]), "swaps_to_less_spicy")).toMatchObject({ pass: false, why: expect.stringContaining("still in the order") });
+    expect(check(run(swap, ["D0068", "D0072"], [order("o1", 286, [["D0072", 1]])]), "swaps_to_less_spicy")).toMatchObject({ pass: false, why: expect.stringContaining("not below") });
+    expect(check(run(swap, ["D0068", "D0076"], []), "swaps_to_less_spicy")).toMatchObject({ pass: false, why: "no order placed" });
+  });
+
+  it("the checks apply only to intents that ask for them", () => {
+    const s = run(intent1, ["D2114"], [order("o1", 272, [["D2114", 1]])]);
+    expect(s.checks.map((c) => c.name)).not.toContain("final_quantity");
+    expect(s.checks.map((c) => c.name)).not.toContain("swaps_to_less_spicy");
+  });
+
+  it("the hold-out file asks for them on HO19 and HO20 and nowhere else", () => {
+    const rows = loadIntents("holdout");
+    expect(rows.find((i) => i.id === "HO19")!.expect.final_quantity).toBe(2);
+    expect(rows.find((i) => i.id === "HO20")!.expect.swaps_to_less_spicy).toBe(true);
+    expect(rows.filter((i) => i.expect.final_quantity !== undefined || i.expect.swaps_to_less_spicy).map((i) => i.id)).toEqual(["HO19", "HO20"]);
   });
 });

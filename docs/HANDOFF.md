@@ -1,17 +1,19 @@
 # Handoff
 
-**Date:** 2026-12-25 · **Doing:** M11 evals · **Next:** user runs the hold-out (`pnpm eval --yes --max-cost=1.00 --intents=holdout --out=evals/results-holdout.json`) and pastes the result; no Genie changes before that. Then ask before the web deploy with the v2 Genie fixes.
+**Date:** 2026-12-25 · **Doing:** M11 evals · **Next:** user runs the hold-out (`pnpm eval --yes --max-cost=1.00 --intents=holdout --out=evals/results-holdout.json`) and pastes the result. No Genie changes before that.
 
-## State
-- Live: web dpl_8eXBjH921tjtdvQAhQ5cMepgnvV1, API dpl_4ak83xQ7U4va9TPnodcs9UUroJxS. Genie fixes below run in the eval locally; the web gets them only after a deploy (needs the user's go).
-- v2: 48/48, 0 violations, $0.111 (evals/results-v2.json). Scorer S4–S5 re-scored v1 (43/48) and v2 (48/48): evals/rescored/. Partial run kept in evals/partial/.
-- v1: 40/48 run, 43/48 re-scored (evals/rescored/), 0 violations, $0.12.
-- v2 changes: scorer S1–S3, simulator E1–E3, Genie reply language by code, act-on-named-dish, no unprompted caveats, sentence dedupe, tool-list snapshot. Details: docs/notes/eval-findings.md.
-- /api/genie/turns needs X-Twiggy-Internal-Key (docs/notes/security-review.md).
+## Live
+- Web dpl_GHsXF6MwsXTuuRdfzHHYPSKqwt1T (v2 Genie fixes); rollback twiggy-dcunldy85-varnu.vercel.app. Demo and chat checked.
+- API dpl_5r3YV6PWLmigqQZvEWLkxQ7Bxj7h, EVAL_DAILY_TURN_CAP=1000 (400 used on 2026-12-25 before the run).
+
+## Evals
+- v2: 48/48, 0 violations, $0.111. v1 re-scored 43/48. Scorer S1–S5 and the audit: docs/notes/eval-findings.md.
+- Hold-out: evals/holdout_intents.json (20); HO19/HO20 score the edit.
+- Cleanup of eval guests needs --report per results file (v0, dry-run-2, v1, partial v2, v2, hold-out).
 
 ## Open
-- 1 eval guest (curl check): cleanup-eval-users after 24 h.
-- Search ranking: "veg dosa under 200" returned desserts.
+- 1 eval guest check: search ranking ("veg dosa under 200" returned desserts).
+- Then docs/EVALS.md, README table.
 
 ## Checks
-`pnpm check` green (api 723, agent 185, shared 101, eval 57).
+`pnpm check` green (api 723, agent 185, shared 101, eval 64).
