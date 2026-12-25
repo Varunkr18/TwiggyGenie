@@ -130,7 +130,7 @@ Env vars (.env.example):
   migrations), TEST_DATABASE_URL (a separate Neon branch; tests wipe its tables), JWT_SECRET,
   OPENAI_API_KEY, GENIE_MODEL, EVAL_USER_MODEL, GENIE_PRICE_{IN,CACHED_IN,OUT}_PER_M, EVAL_USER_PRICE_*_PER_M,
   GENIE_DAILY_TURN_CAP (default 60), GENIE_MOCK,
-  PUBLIC_API_URL, WEB_ORIGIN, SIM_SPEED
+  WEB_ORIGIN, SIM_SPEED
   Claude Code may not read .env or .env.local (.claude/settings.json deny rules). Code loads them at
   runtime with dotenv. Never print env values.
 
