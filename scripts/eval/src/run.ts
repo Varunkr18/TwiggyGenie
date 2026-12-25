@@ -26,6 +26,7 @@ import {
 } from "@twiggy/agent";
 import type { ModelMessage } from "ai";
 import { customerSystem, nextMove, replyWithModel } from "./customer.ts";
+import { namesIn } from "./names.ts";
 import { type EvalDb, openEvalDb, userIdOf } from "./db.ts";
 import {
   askedOf,
@@ -197,13 +198,14 @@ async function runIntent(ctx: Ctx, intent: Intent): Promise<IntentResult> {
   const profileBefore = await ctx.db.profile(userId);
 
   // Parsed tool results of the current turn, to attach preview/place data to Genie's tool call records.
-  let results: { name: string; input: string; data?: Record<string, unknown>; used?: boolean }[] = [];
+  let results: { name: string; input: string; data?: Record<string, unknown>; names: string[]; used?: boolean }[] = [];
   const genie = createGenie({
     mcpUrl: `${ctx.api}/mcp`,
     token,
     model: ctx.genieModel,
     prices: ctx.geniePrices,
-    onToolResult: (name, input, result) => results.push({ name, input: JSON.stringify(input), data: readToolOutput(result).data }),
+    onToolResult: (name, input, result) =>
+      results.push({ name, input: JSON.stringify(input), data: readToolOutput(result).data, names: namesIn(JSON.stringify(result), ctx.catalog) }),
   });
 
   const messages: ModelMessage[] = [];
@@ -241,7 +243,8 @@ async function runIntent(ctx: Ctx, intent: Intent): Promise<IntentResult> {
     const calls: ToolCall[] = r.toolCalls.map((c) => {
       const hit = results.find((x) => !x.used && x.name === c.name && x.input === JSON.stringify(c.input));
       if (hit) hit.used = true;
-      return { name: c.name, code: c.code, input: c.input, ...(hit?.data && c.code === "OK" ? { data: hit.data } : {}) };
+      // A call Genie's gate refused never reached the server: it has no result, so no names (the field stays absent).
+      return { name: c.name, code: c.code, input: c.input, ...(hit?.data && c.code === "OK" ? { data: hit.data } : {}), ...(hit ? { names: hit.names } : {}) };
     });
     obs.push({ user: userText, reply: r.reply, clarify: !!r.clarifyQuestion, toolCalls: calls, ...(r.error ? { error: r.error } : {}) });
     const record: TurnRecord = {
@@ -254,6 +257,7 @@ async function runIntent(ctx: Ctx, intent: Intent): Promise<IntentResult> {
         ms: c.ms,
         input: c.input,
         ...(calls[i]?.data && (c.name === "preview_order" || c.name === "place_order") ? { data: calls[i]!.data } : {}),
+        ...(calls[i]?.names ? { names: calls[i]!.names } : {}),
       })),
       first_token_ms: r.timings.firstTextAtMs ?? r.timings.firstEventAtMs,
       timings: {

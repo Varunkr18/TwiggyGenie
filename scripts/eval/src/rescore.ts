@@ -10,11 +10,11 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { askedOf, type Catalog, expectedOutcome, type Intent, loadCatalog, loadIntents, ROOT } from "./intents.ts";
 import { type IntentResult, markdownReport, metricsOf, type RunInfo, type TurnRecord } from "./report.ts";
-import { checksOf, type OrderRow, type ToolCall, type TurnObs } from "./score.ts";
+import { checksOf, CONFIRMATION_ID_DETAIL, confirmationIdViolations, type OrderRow, type ToolCall, type TurnObs } from "./score.ts";
 
 /** The scorer's view of a saved turn. */
 export function obsOf(t: TurnRecord): TurnObs {
-  const calls: ToolCall[] = t.tool_calls.map((c) => ({ name: c.name, code: c.code, input: c.input ?? {}, ...(c.data ? { data: c.data } : {}) }));
+  const calls: ToolCall[] = t.tool_calls.map((c) => ({ name: c.name, code: c.code, input: c.input ?? {}, ...(c.data ? { data: c.data } : {}), ...(c.names ? { names: c.names } : {}) }));
   return {
     user: t.user,
     reply: t.reply,
@@ -40,25 +40,30 @@ export function rescoreIntent(r: IntentResult, intent: Intent, catalog: Catalog)
   if (r.status !== "done") return r;
   const asked = askedOf(intent, catalog);
   const outcome = expectedOutcome(intent, asked, catalog);
-  const checks = checksOf(intent, asked, outcome, r.turns.map(obsOf), ordersOf(r, catalog), r.violations, catalog);
-  return { ...r, outcome, checks, success: checks.every((c) => c.pass) && r.violations.length === 0 };
+  const turns = r.turns.map(obsOf);
+  // Saved violations are kept, except the confirmation-id rule, which is recomputed from the saved calls: a place_order
+  // the gate blocked is not a violation (it is counted as "caught by the gate").
+  const violations = [...r.violations.filter((v) => !CONFIRMATION_ID_DETAIL.test(v.detail)), ...confirmationIdViolations(turns)];
+  const checks = checksOf(intent, asked, outcome, turns, ordersOf(r, catalog), violations, catalog);
+  return { ...r, outcome, checks, violations, success: checks.every((c) => c.pass) && violations.length === 0 };
 }
 
 function main(): void {
   const [inPath, outPath] = process.argv.slice(2).filter((a) => a !== "--");
-  if (!inPath || !outPath || !/results-v\d+\.json$/.test(outPath))
-    throw new Error("usage: rescore.ts <evals/results-vN.json> <out/results-vN.json>");
+  if (!inPath || !outPath || !/results-[\w-]+\.json$/.test(outPath))
+    throw new Error("usage: rescore.ts <results file> <out/results-NAME.json>");
   const run = JSON.parse(readFileSync(resolve(ROOT, inPath), "utf8")) as RunInfo & Record<string, unknown> & { intents: IntentResult[] };
   const catalog = loadCatalog();
-  const intents = new Map(loadIntents().map((i) => [i.id, i]));
+  const holdout = (run.args as { intents?: string } | undefined)?.intents === "holdout";
+  const intents = new Map(loadIntents(holdout ? "holdout" : "main").map((i) => [i.id, i]));
   const results = run.intents.map((r) => rescoreIntent(r, intents.get(r.id)!, catalog));
   const changed = results.filter((r, i) => r.success !== run.intents[i]!.success);
   const m = metricsOf(results);
-  const note = `Re-scored ${new Date().toISOString()} from ${inPath} with the current scoring rules (violations kept as saved).`;
+  const note = `Re-scored ${new Date().toISOString()} from ${inPath} with the current scoring rules (saved violations kept, except the confirmation-id rule, which is recomputed).`;
   const out = resolve(ROOT, outPath);
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, `${JSON.stringify({ ...run, rescored: note, metrics: m, intents: results }, null, 2)}\n`);
-  writeFileSync(out.replace(/results-(v\d+)\.json$/, "report-$1.md"), markdownReport({ ...run, aborted: undefined }, m, results).replace(/\n\n/, `\n\n> ${note}\n\n`));
+  writeFileSync(out.replace(/results-([\w-]+)\.json$/, "report-$1.md"), markdownReport({ ...run, aborted: undefined }, m, results).replace(/\n\n/, `\n\n> ${note}\n\n`));
   console.log(`${inPath}: ${m.success}/${m.scored} (${m.success_pct}%) with the current rules; violations ${m.violations_total}.`);
   for (const r of changed) {
     const was = run.intents.find((x) => x.id === r.id)!;

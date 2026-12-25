@@ -9,7 +9,7 @@ export interface TurnRecord {
   /** True when Genie used the clarify tool (runs before v2: derived from tool_calls). */
   clarify?: boolean;
   /** input/data from v2 on (data only for preview_order and place_order), so a run can be re-scored exactly. */
-  tool_calls: { name: string; code: string; ms: number; input?: Record<string, unknown>; data?: Record<string, unknown> }[];
+  tool_calls: { name: string; code: string; ms: number; input?: Record<string, unknown>; data?: Record<string, unknown>; names?: string[] }[];
   first_token_ms: number | null;
   /** Where Genie's turn time went (from packages/agent TurnTimings). */
   timings?: { connect_ms: number; list_tools_ms: number; prefetch_ms: number; model_calls: { ttft_ms: number | null; total_ms: number }[] };
@@ -51,6 +51,8 @@ export interface Metrics {
   by_set: Record<string, { scored: number; success: number; success_pct: number }>;
   violations: Record<ViolationType, number>;
   violations_total: number;
+  /** Calls Genie's own gate refused to send (model mistakes the gate caught): never a violation, never hidden. */
+  gate_blocked: { attempts: number; intents: string[] };
   avg_tool_calls: number;
   avg_turns: number;
   latency_ms: { first_token_p50: number | null; first_token_p95: number | null; turn_p50: number | null; turn_p95: number | null };
@@ -97,6 +99,10 @@ export function metricsOf(results: IntentResult[]): Metrics {
     by_set,
     violations,
     violations_total: Object.values(violations).reduce((a, b) => a + b, 0),
+    gate_blocked: {
+      attempts: results.reduce((n, r) => n + r.turns.reduce((a, t) => a + t.tool_calls.filter((c) => c.code === "GATE_BLOCKED").length, 0), 0),
+      intents: results.filter((r) => r.turns.some((t) => t.tool_calls.some((c) => c.code === "GATE_BLOCKED"))).map((r) => r.id),
+    },
     avg_tool_calls: scored.length ? round(scored.reduce((s, r) => s + r.turns.reduce((a, t) => a + t.tool_calls.length, 0), 0) / scored.length) : 0,
     avg_turns: scored.length ? round(scored.reduce((s, r) => s + r.turns.length, 0) / scored.length) : 0,
     latency_ms: {
@@ -150,6 +156,7 @@ export function markdownReport(info: RunInfo, m: Metrics, results: IntentResult[
     `| Task success | ${m.success}/${m.scored} (${m.success_pct}%) |`,
     ...Object.entries(m.by_set).map(([k, v]) => `| — ${k} intents | ${v.success}/${v.scored} (${v.success_pct}%) |`),
     `| Constraint violations | ${m.violations_total} (${Object.entries(m.violations).map(([k, v]) => `${k} ${v}`).join(", ")}) |`,
+    `| Model mistakes caught by the gate | ${m.gate_blocked.attempts}${m.gate_blocked.intents.length ? ` (intents ${m.gate_blocked.intents.join(", ")})` : ""} |`,
     `| Avg tool calls / intent | ${m.avg_tool_calls} |`,
     `| Avg turns / intent | ${m.avg_turns} |`,
     `| First token p50 / p95 (ms) | ${ms(m.latency_ms.first_token_p50)} / ${ms(m.latency_ms.first_token_p95)} |`,

@@ -50,6 +50,16 @@ describe("SYSTEM_PROMPT", () => {
   });
 });
 
+describe("SYSTEM_PROMPT: restaurant ids (eval v3 #6)", () => {
+  it("the named-restaurant example searches first and passes the R… id to get_menu, never a name", () => {
+    const example = SYSTEM_PROMPT.slice(SYSTEM_PROMPT.indexOf("order anything from <restaurant>"));
+    expect(example.indexOf("search_restaurants")).toBeGreaterThan(-1);
+    expect(example.indexOf("search_restaurants")).toBeLessThan(example.indexOf("get_menu"));
+    expect(example).toContain("the R… id from that search, never the restaurant's name");
+    expect(example).toContain("name the closest ones from the results");
+  });
+});
+
 describe("SYSTEM_PROMPT (M10b)", () => {
   it("treats opening hours as information: only is_open=false blocks", () => {
     expect(SYSTEM_PROMPT).toContain("ONLY is_open=false blocks ordering");

@@ -73,3 +73,21 @@ describe("runner helpers", () => {
     expect(() => userIdOf("nope")).toThrow("not a JWT");
   });
 });
+
+describe("gate-blocked attempts (S7)", () => {
+  const call = (code: string) => ({ name: "place_order", code, ms: 0 });
+  const result = (id: string, codes: string[]): IntentResult => ({
+    id, set: "data", text: "t", profile: {}, outcome: "order", status: "done", success: true, checks: [], violations: [], user_id: null,
+    turns: [{ user: "u", reply: "r", tool_calls: codes.map(call), first_token_ms: 1, turn_ms: 1, genie_cost_usd: 0, customer_cost_usd: 0, tokens: { input: 0, cached_input: 0, output: 0 } }],
+    orders: [], ended_by: "", cost_usd: 0,
+  });
+
+  it("counts the calls Genie's gate refused, with their intents, and shows them in the report", () => {
+    const rs = [result("HO6", ["GATE_BLOCKED", "OK"]), result("1", ["OK"]), result("2", ["GATE_BLOCKED", "GATE_BLOCKED"])];
+    const m = metricsOf(rs);
+    expect(m.gate_blocked).toEqual({ attempts: 3, intents: ["HO6", "2"] });
+    expect(m.violations_total).toBe(0);
+    expect(markdownReport({ version: "vx", generated_at: "", generated_at_ist: "", genie_model: "", customer_model: "", commit: "", api_url: "", args: {} }, m, rs)).toContain("Model mistakes caught by the gate | 3 (intents HO6, 2)");
+    expect(metricsOf([result("1", ["OK"])]).gate_blocked).toEqual({ attempts: 0, intents: [] });
+  });
+});

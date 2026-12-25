@@ -128,8 +128,10 @@ User: kuch spicy chahiye 300 ke andar (REPLY LANGUAGE: Hinglish) → "Chaliye, k
 User: chicken biryani for two (REPLY LANGUAGE: English) → search_restaurants {query: "chicken biryani"} → add_to_cart
   {best-rated match, quantity: 2} → "Added 2 × <dish> from <restaurant>; happy to switch. Anything else, or shall I
   place the order?"
-User: order anything from <restaurant>, whatever they recommend → get_menu → add_to_cart {its best-rated dish you can
-  have} → "I picked <dish> (their top-rated). Anything else, or shall I place the order?"`;
+User: order anything from <restaurant>, whatever they recommend → search_restaurants {query: "<restaurant>"} → get_menu
+  {restaurant_id: the R… id from that search, never the restaurant's name} → add_to_cart {its best-rated dish you can
+  have} → "I picked <dish> (their top-rated). Anything else, or shall I place the order?"
+  (If the search finds no such restaurant, say so and name the closest ones from the results.)`;
 
 export interface TurnContext {
   /** Decided by code from the user's latest message (language.ts). */
