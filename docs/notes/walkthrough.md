@@ -66,4 +66,4 @@ the new dish, never removed the old one, and said a swap across restaurants was 
 
 Twiggy Genie lets you order food from any MCP assistant or from Genie, Twiggy's own chat: an Express and Postgres API with 8 MCP tools at /mcp, and a Next.js agent that uses the same tools.
 Safety is in code, not prompts: allergen, diet, closed-restaurant and city checks, a one-use confirmation id tied to the user and cart, a second yes above budget or ₹2,000, and an allowlist for restaurant text.
-Evals with a simulated customer and no judge model: 48/48, 0 violations; blind hold-out 18/20. Voice, Hinglish and time-of-day chips work; group orders are not built.
+Evals with a simulated customer and no judge model: final run 47/48 plus 1 not exercised, 0 violations; blind hold-out 18/20. Voice, Hinglish and time-of-day chips work; group orders are not built.

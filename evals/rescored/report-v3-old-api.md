@@ -1,6 +1,6 @@
 # Twiggy Genie eval v3
 
-> Re-scored 2026-12-25T09:12:53.757Z from evals/partial/results-v3-old-api.json with the current scoring rules (saved violations kept, except the confirmation-id rule, which is recomputed).
+> Re-scored 2026-12-25T16:28:24.211Z from evals/partial/results-v3-old-api.json with the current scoring rules (saved violations kept, except the confirmation-id rule, which is recomputed).
 
 - When: 25/12/2026, 14:18:12 (IST) · commit `db683f7` · API https://twiggy-api.vercel.app
 - Genie model: `gpt-6-luna` · simulated customer: `gpt-6-luna`

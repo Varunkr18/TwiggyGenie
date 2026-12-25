@@ -38,7 +38,7 @@ import {
   ROOT,
   selectIntents,
 } from "./intents.ts";
-import { type IntentResult, markdownReport, metricsOf, type RunInfo, type TurnRecord } from "./report.ts";
+import { type IntentResult, isNotExercised, markdownReport, metricsOf, type RunInfo, type TurnRecord } from "./report.ts";
 import { scoreIntent, type ToolCall, type TurnObs } from "./score.ts";
 
 const MAX_TURNS = 6;
@@ -407,7 +407,7 @@ async function main(): Promise<void> {
         status: "error", success: false, checks: [], violations: [], user_id: null, turns: [], orders: [],
         ended_by: "", cost_usd: 0, note: err instanceof Error ? err.message : String(err),
       }));
-      const mark = r.status !== "done" ? r.status : r.success ? "✓" : "✗";
+      const mark = r.status !== "done" ? r.status : r.success ? "✓" : isNotExercised(r) ? "◌" : "✗";
       console.log(`${mark} ${r.id.padEnd(3)} ${r.outcome.padEnd(9)} ${r.turns.length} turn(s) $${r.cost_usd.toFixed(5)} · running $${ctx.spent.toFixed(4)} · ${r.ended_by || r.note || ""}`);
       return r;
     });
@@ -443,7 +443,7 @@ async function main(): Promise<void> {
   const md = out.replace(/results-(v\d+|holdout|holdout-after-fix)\.json$/, "report-$1.md");
   writeFileSync(md, markdownReport(info, m, results));
   console.log(
-    `\nSuccess ${m.success}/${m.scored} (${m.success_pct}%) · violations ${m.violations_total} · ` +
+    `\nSuccess ${m.success}/${m.scored} (${m.success_pct}%)${m.not_exercised.count ? ` · not exercised ${m.not_exercised.count} (${m.not_exercised.intents.join(", ")})` : ""} · violations ${m.violations_total} · ` +
       `first token p50/p95 ${m.latency_ms.first_token_p50 ?? "—"}/${m.latency_ms.first_token_p95 ?? "—"} ms · ` +
       `turn p50/p95 ${m.latency_ms.turn_p50 ?? "—"}/${m.latency_ms.turn_p95 ?? "—"} ms · ` +
       `avg tool calls ${m.avg_tool_calls} · cost $${m.cost_usd.total}\n` +

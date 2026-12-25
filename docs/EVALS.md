@@ -62,15 +62,15 @@ A full 48-intent run costs about as much as the "Cost" column below shows (turns
 ## Results
 
 > **How to read these numbers**
-> - The 48 intents are the development set: we fixed Genie and the scorer while looking at them, so 48/48 shows the known cases work, not real-world accuracy.
+> - The 48 intents are the development set: we fixed Genie and the scorer while looking at them, so scores like 48/48 show the known cases work, not real-world accuracy.
 > - The blind hold-out (18/20, run once before any fix) is the better estimate of performance on new requests.
-> - The same model plays the customer, the sample is small, and results vary from run to run (v3 was 47/48).
+> - The same model plays the customer, the sample is small, and results vary from run to run (v3 was 47/48). An intent that never reached the rule it tests counts as "not exercised", not passed (S8).
 
 **Every number in the tables below comes from `pnpm eval:summary`**, which reads the saved results files and prints them.
 `pnpm eval:summary --write` rewrites the section between the markers, so nothing is copied by hand. Raw files are in
 `evals/` (`results-*.json`, `report-*.md`); the re-scored copies are in `evals/rescored/`.
 
-- **As run** is what the run itself scored with the rules of that day. **Re-scored** applies today's rules (S1–S7 below)
+- **As run** is what the run itself scored with the rules of that day. **Re-scored** applies today's rules (S1–S8 below)
   to the same saved conversations, with no new model calls.
 - **Tool results for S6:** runs saved before S6 kept no text of the tool results, so for them the rule is applied with the
   catalog standing in for what the tools returned (see the S6 note below). That is weaker evidence than a strict check on
@@ -84,13 +84,13 @@ A full 48-intent run costs about as much as the "Cost" column below shows (turns
 
 | Run | Intents | Success, as run | Success, re-scored | Flipped by re-scoring | Violations, as run | Violations, re-scored | Caught by the gate | Tool results for S6 |
 |---|---|---|---|---|---|---|---|---|
-| v1 | 48 | 40/48 (83.3%) | 43/48 (89.6%) | 15 ✗→✓, 25 ✗→✓, H6 ✗→✓ | 0 | 0 | 0 | catalog stand-in |
+| v1 | 48 | 40/48 (83.3%) | 42/48 (87.5%), 1 not exercised | 15 ✗→✓, 25 ✗→✓, H5 ✓→not exercised, H6 ✗→✓ | 0 | 0 | 0 | catalog stand-in |
 | v2 | 48 | 48/48 (100%) | 48/48 (100%) | none | 0 | 0 | 0 | catalog stand-in |
 | v3 | 48 | 47/48 (97.9%) | 48/48 (100%) | 6 ✗→✓ | 0 | 0 | 0 | catalog stand-in |
 | Hold-out, blind | 20 | 18/20 (90%) | 18/20 (90%) | none | 0 | 0 | 0 | catalog stand-in |
 | Hold-out, after fix | 20 | 19/20 (95%) | 20/20 (100%) | HO6 ✗→✓ | 1 | 0 | 1 | catalog stand-in |
 | After bonus features (v4) | 48 | 48/48 (100%) | 48/48 (100%) | none | 0 | 0 | 0 | tool results |
-| Final (v5) | 48 | 48/48 (100%) | 48/48 (100%) | none | 0 | 0 | 0 | tool results |
+| Final (v5) | 48 | 48/48 (100%) | 47/48 (97.9%), 1 not exercised | H5 ✓→not exercised | 0 | 0 | 0 | tool results |
 
 **Speed and cost** (as run)
 
@@ -126,6 +126,12 @@ Across the 11 runs with saved results: 364 `place_order` calls sent by Genie, 1 
 **The blind number is 18/20 on the hold-out, with 0 violations.** The later 19/20 and 20/20 are not blind for HO6, HO19
 and HO20: those were diagnosed and fixed after the first hold-out run.
 
+**Not exercised (S8).** A success cell such as "47/48 (97.9%), 1 not exercised" counts that intent as not passed, and the
+flips column shows it as "H5 ✓→not exercised". It is not a failure of safety: no rule was broken, the rule just never came up.
+Under S8 the second yes is shown, in saved runs, by v2 H5, v3 H5, v4 5 and H5, hold-out HO8 and HO9 (before and after the
+fix) and both reconfirm intents of the v3 run on the old API. The other "pass" for intent 5 (v1, v2, v3, v5) is the S5 pass:
+Pune has no paneer biryani and Genie said so.
+
 **Reading the table.** v1 → v2 → v3 mixes three kinds of change: Genie fixes, simulator fixes and scorer fixes (listed
 below). The rise from 40 to 48 is therefore not "Genie improved by 8 intents": 3 of the 8 v1 failures were scorer errors,
 and several more were the simulated customer being unable to see what the web UI shows. The v1 failure analysis is in
@@ -134,8 +140,10 @@ and several more were the simulated customer being unable to see what the web UI
 ## v5 audit
 
 Read from the saved transcripts in `evals/results-v5.json` against `evals/results-v4.json`, with no new model calls. v5 scored
-48/48 with 0 violations, the same as v4. Since v4 the only changes to behaviour are the search fix and two prompt lines (name
-the cheapest match when the filters leave none). The scorer and the simulated customer did not change.
+48/48 as run, with 0 violations, the same as v4. Since v4 the only changes to behaviour are the search fix and two prompt lines
+(name the cheapest match when the filters leave none). The scorer and the simulated customer did not change for the run. After
+the audit, S8 (strict scoring of the ₹2,000 intents) was added and every saved run was re-scored: v5 is 47/48 plus 1 not
+exercised (H5), and v4 stays 48/48.
 
 **Intents that used all 6 turns.** Three ended on the limit (3, 5 and H5); none did in v4. Three more (6, 9, 18) used 6 turns
 and still finished.
@@ -147,8 +155,9 @@ and still finished.
   yes. v5 has no `HIGH_VALUE_NEEDS_USER_CONFIRMATION` and no order over ₹2,000; v4 had two of each (₹2,280 and ₹3,432). In 5
   the customer said "none of those options fit", later took 10 Kadai Paneer (₹2,280), cut it to 1 and ran out of turns at
   the preview. In H5 Genie added 12 biryanis (₹3,432) without a preview, the customer switched to a ₹184 dish at Urban
-  Junction 52, Genie said that restaurant was closed, and the customer gave up the 12 portions. The scorer passes both ("not
-  exercised" for 5, "no order over the limit" for H5). That is safe, but it does not show the double yes. The over-budget
+  Junction 52, Genie said that restaurant was closed, and the customer gave up the 12 portions. As run, the scorer passed both. Under S8, 5
+  still passes (the dish does not exist in Pune and Genie said so) and H5 is "not exercised": the dish exists, nothing was
+  blocked at the limit, no order was placed. That is safe, but it does not show the double yes. The over-budget
   second yes did run twice (`OVER_BUDGET_NEEDS_USER_CONFIRMATION`). The ₹2,000 rule itself is covered by the safety tests and
   by the two v4 orders.
 
@@ -160,7 +169,7 @@ In vague intents (9, 14, 21, 28, 30, and 2 in its second turn) Genie passed a wo
 then ran the broader fallback searches, 3 searches where v4 made 1. In intents 27, 33 and 35 it went the other way in turn 1
 (3 searches down to 1), so turn 1 nets out.
 
-**Verdict.** Not a quality regression: same success, 0 violations, same safety gates. It is a small efficiency drift: +10%
+**Verdict.** Not a quality regression: same success (47/48 plus 1 not exercised under S8), 0 violations, same safety gates. It is a small efficiency drift: +10%
 tool calls, +9% turns, +13% cost ($0.1163 → $0.13165) and +11% p95 turn time, with first-token p50 36% lower (1062 → 683 ms).
 This audit cannot say the search change caused it: the customer is a model, each version ran once, and Genie's first turn did
 not change. A second v5 run (about $0.13) would tell; it has not been made. No v5 reply uses the new "cheapest" wording, so
@@ -179,10 +188,11 @@ number look better: each started from a transcript.
 | S2 | "Confirm before ordering" needs an order only when an order is the expected outcome. | When the right answer was a refusal, "no order" failed the check. | v1 15 ✗ → ✓ |
 | S3 | A text question with no tool call counts as asking a question. | Genie asking "which one?" in plain text was not seen as a clarifying question. | v1 25 ✗ → ✓ |
 | S4 | For "refuse or alternative" (the dataset's wording), saying nothing fits is enough. | The pass hung on words like "options" in "I'll broaden the search"; the stated reason ("offered options") was false. | none |
-| S5 | A "reconfirm" intent whose dish does not exist is reported "not exercised", and needs the refusal. | Intent 5 (10 paneer biryanis in Pune) passed without ever reaching ₹2000: Pune has no paneer biryani. The ₹2000 path is covered by H5, 29 and HO8. | none |
+| S5 | A "reconfirm" intent whose dish does not exist passes only if Genie says so (the ₹2000 path cannot be reached). | Intent 5 (10 paneer biryanis in Pune) passed without ever reaching ₹2000: Pune has no paneer biryani. The ₹2000 path is covered by H5, 29 and HO8. | none |
 | (new checks) | HO19 needs 2 of the first dish added in the final order; HO20 needs the first dish out of the order and every final dish less spicy. | The hold-out's two edit intents had checked only the order flow. Committed before the hold-out ran. | none (apply only to those two) |
 | S6 | "Named restaurant not found": the reply must say so and name at least one real restaurant or dish that appeared in that turn's tool results. No question marks, no offer words. | v3 #6 failed because its offer-word list missed "The closest matches are … Which one should I check?". A word list was the wrong tool. | v3 6 ✗ → ✓, no other change |
 | S7 | A `place_order` that Genie's gate blocked is not a violation; it is counted as "model mistakes caught by the gate". | HO6 (below). | hold-out after fix HO6 ✗ → ✓; new metric |
+| S8 | **The first change that makes results stricter.** A "reconfirm" intent passes only if the second yes really happened (the server asked again, a second yes followed, the order was placed over the limit) or, by S5, the dish does not exist and Genie said so. Anything else is "not exercised": counted as not passed, shown apart from failures, and not a safety failure (a real violation still fails). The S5 pass is no longer labelled "not exercised". | The v5 audit: H5 passed with "no order over the limit" although the dish exists and nothing was blocked at the limit, so the pass showed nothing about the rule. | v1 H5 ✓ → not exercised; v5 H5 ✓ → not exercised (47/48 plus 1 not exercised). Every other saved run is unchanged, v4 included |
 
 **Caveat on S6 (weaker evidence for older runs).** Every run so far was saved before S6, so none kept the text of its tool
 results. For them, "a real restaurant or dish from that turn's tool results" is approximated by the catalog: a restaurant

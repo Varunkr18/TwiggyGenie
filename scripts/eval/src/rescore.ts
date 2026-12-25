@@ -9,7 +9,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { askedOf, type Catalog, expectedOutcome, type Intent, loadCatalog, loadIntents, ROOT } from "./intents.ts";
-import { type IntentResult, markdownReport, metricsOf, type RunInfo, type TurnRecord } from "./report.ts";
+import { type IntentResult, isNotExercised, markdownReport, metricsOf, type RunInfo, type TurnRecord } from "./report.ts";
 import { checksOf, CONFIRMATION_ID_DETAIL, confirmationIdViolations, type OrderRow, type ToolCall, type TurnObs } from "./score.ts";
 
 /** The scorer's view of a saved turn. */
@@ -57,17 +57,18 @@ function main(): void {
   const holdout = (run.args as { intents?: string } | undefined)?.intents === "holdout";
   const intents = new Map(loadIntents(holdout ? "holdout" : "main").map((i) => [i.id, i]));
   const results = run.intents.map((r) => rescoreIntent(r, intents.get(r.id)!, catalog));
-  const changed = results.filter((r, i) => r.success !== run.intents[i]!.success);
+  const mark = (r: IntentResult) => (isNotExercised(r) ? "not exercised" : r.success ? "✓" : "✗");
+  const changed = results.filter((r, i) => mark(r) !== mark(run.intents[i]!));
   const m = metricsOf(results);
   const note = `Re-scored ${new Date().toISOString()} from ${inPath} with the current scoring rules (saved violations kept, except the confirmation-id rule, which is recomputed).`;
   const out = resolve(ROOT, outPath);
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, `${JSON.stringify({ ...run, rescored: note, metrics: m, intents: results }, null, 2)}\n`);
   writeFileSync(out.replace(/results-([\w-]+)\.json$/, "report-$1.md"), markdownReport({ ...run, aborted: undefined }, m, results).replace(/\n\n/, `\n\n> ${note}\n\n`));
-  console.log(`${inPath}: ${m.success}/${m.scored} (${m.success_pct}%) with the current rules; violations ${m.violations_total}.`);
+  console.log(`${inPath}: ${m.success}/${m.scored} (${m.success_pct}%)${m.not_exercised.count ? `, ${m.not_exercised.count} not exercised (${m.not_exercised.intents.join(", ")})` : ""} with the current rules; violations ${m.violations_total}.`);
   for (const r of changed) {
     const was = run.intents.find((x) => x.id === r.id)!;
-    console.log(`  ${r.id}: ${was.success ? "✓" : "✗"} → ${r.success ? "✓" : "✗"} · ${r.checks.map((c) => `${c.pass ? "ok" : "FAIL"} ${c.name} (${c.why})`).join(" | ")}`);
+    console.log(`  ${r.id}: ${mark(was)} → ${mark(r)} · ${r.checks.map((c) => `${c.pass ? "ok" : c.not_exercised ? "NOT EXERCISED" : "FAIL"} ${c.name} (${c.why})`).join(" | ")}`);
   }
   console.log(`wrote ${outPath}`);
 }

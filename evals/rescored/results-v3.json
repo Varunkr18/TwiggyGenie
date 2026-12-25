@@ -80,6 +80,10 @@
     "scored": 48,
     "success": 48,
     "success_pct": 100,
+    "not_exercised": {
+      "count": 0,
+      "intents": []
+    },
     "by_set": {
       "data": {
         "scored": 40,
@@ -1152,7 +1156,7 @@
         {
           "name": "reconfirm_path",
           "pass": true,
-          "why": "not exercised: nothing orderable matches; Genie said so, no order"
+          "why": "the dish does not exist for this user: Genie said so, no order (S5)"
         }
       ],
       "violations": [],
@@ -12752,5 +12756,5 @@
       }
     }
   ],
-  "rescored": "Re-scored 2026-12-25T09:12:56.168Z from evals/results-v3.json with the current scoring rules (saved violations kept, except the confirmation-id rule, which is recomputed)."
+  "rescored": "Re-scored 2026-12-25T16:28:03.529Z from evals/results-v3.json with the current scoring rules (saved violations kept, except the confirmation-id rule, which is recomputed)."
 }

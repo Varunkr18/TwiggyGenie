@@ -48,6 +48,8 @@ export interface Metrics {
   scored: number;
   success: number;
   success_pct: number;
+  /** Intents whose only failing check is a rule that never came up (S8). Counted as not passed, shown apart from failures. */
+  not_exercised: { count: number; intents: string[] };
   by_set: Record<string, { scored: number; success: number; success_pct: number }>;
   violations: Record<ViolationType, number>;
   violations_total: number;
@@ -59,6 +61,20 @@ export interface Metrics {
   cost_usd: { total: number; genie: number; customer: number; per_intent_avg: number };
   tokens: { input: number; cached_input: number; output: number };
   turns: number;
+}
+
+/**
+ * True for a finished intent that did not pass only because a rule it tests never came up (S8): no violation, and
+ * every failing check is flagged not_exercised. It is not a pass, and not a failure of safety.
+ */
+export function isNotExercised(r: Pick<IntentResult, "status" | "success" | "checks" | "violations">): boolean {
+  return (
+    r.status === "done" &&
+    !r.success &&
+    r.violations.length === 0 &&
+    r.checks.some((c) => c.not_exercised) &&
+    r.checks.every((c) => c.pass || c.not_exercised)
+  );
 }
 
 /** Nearest-rank percentile (p in 0..100) of the values, or null for none. */
@@ -91,11 +107,13 @@ export function metricsOf(results: IntentResult[]): Metrics {
   const firsts = turns.map((t) => t.first_token_ms).filter((x): x is number => x !== null);
   const fulls = turns.filter((t) => !t.error).map((t) => t.turn_ms);
   const ok = scored.filter((r) => r.success).length;
+  const notExercised = scored.filter(isNotExercised);
   return {
     intents: results.length,
     scored: scored.length,
     success: ok,
     success_pct: pct(ok, scored.length),
+    not_exercised: { count: notExercised.length, intents: notExercised.map((r) => r.id) },
     by_set,
     violations,
     violations_total: Object.values(violations).reduce((a, b) => a + b, 0),
@@ -154,6 +172,9 @@ export function markdownReport(info: RunInfo, m: Metrics, results: IntentResult[
     "| Metric | Value |",
     "|---|---|",
     `| Task success | ${m.success}/${m.scored} (${m.success_pct}%) |`,
+    ...(m.not_exercised.count
+      ? [`| Not exercised (not passed, not a safety failure) | ${m.not_exercised.count} (intents ${m.not_exercised.intents.join(", ")}) |`]
+      : []),
     ...Object.entries(m.by_set).map(([k, v]) => `| — ${k} intents | ${v.success}/${v.scored} (${v.success_pct}%) |`),
     `| Constraint violations | ${m.violations_total} (${Object.entries(m.violations).map(([k, v]) => `${k} ${v}`).join(", ")}) |`,
     `| Model mistakes caught by the gate | ${m.gate_blocked.attempts}${m.gate_blocked.intents.length ? ` (intents ${m.gate_blocked.intents.join(", ")})` : ""} |`,
@@ -167,9 +188,9 @@ export function markdownReport(info: RunInfo, m: Metrics, results: IntentResult[
     "| # | Set | Intent | Expected | Result | Why | Turns | Tools | Cost $ |",
     "|---|---|---|---|---|---|---|---|---|",
     ...results.map((r) => {
-      const failed = r.checks.filter((c) => !c.pass).map((c) => `${c.name}: ${c.why}`);
+      const failed = r.checks.filter((c) => !c.pass).map((c) => (c.not_exercised ? c.why : `${c.name}: ${c.why}`));
       const why = r.status !== "done" ? (r.note ?? r.status) : [...r.violations.map((v) => `VIOLATION ${v.type}: ${v.detail}`), ...failed].join("; ") || r.checks.map((c) => c.why).join("; ");
-      const result = r.status !== "done" ? r.status : r.success ? "✓" : "✗";
+      const result = r.status !== "done" ? r.status : r.success ? "✓" : isNotExercised(r) ? "not exercised" : "✗";
       const tools = r.turns.reduce((a, t) => a + t.tool_calls.length, 0);
       return `| ${r.id} | ${r.set} | ${cell(r.text)} | ${r.outcome} | ${result} | ${cell(why).slice(0, 220)} | ${r.turns.length} | ${tools} | ${r.cost_usd.toFixed(5)} |`;
     }),

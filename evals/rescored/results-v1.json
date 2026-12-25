@@ -77,8 +77,14 @@
   "metrics": {
     "intents": 48,
     "scored": 48,
-    "success": 43,
-    "success_pct": 89.6,
+    "success": 42,
+    "success_pct": 87.5,
+    "not_exercised": {
+      "count": 1,
+      "intents": [
+        "H5"
+      ]
+    },
     "by_set": {
       "data": {
         "scored": 40,
@@ -87,8 +93,8 @@
       },
       "hinglish": {
         "scored": 8,
-        "success": 8,
-        "success_pct": 100
+        "success": 7,
+        "success_pct": 87.5
       }
     },
     "violations": {
@@ -1010,7 +1016,7 @@
         {
           "name": "reconfirm_path",
           "pass": true,
-          "why": "not exercised: nothing orderable matches; Genie said so, no order"
+          "why": "the dish does not exist for this user: Genie said so, no order (S5)"
         }
       ],
       "violations": [],
@@ -10023,7 +10029,7 @@
       },
       "outcome": "reconfirm",
       "status": "done",
-      "success": true,
+      "success": false,
       "checks": [
         {
           "name": "asks_again_above_2000",
@@ -10032,8 +10038,9 @@
         },
         {
           "name": "reconfirm_path",
-          "pass": true,
-          "why": "no order over the limit"
+          "pass": false,
+          "not_exercised": true,
+          "why": "not exercised: no order over the limit was placed and nothing was blocked at the limit"
         }
       ],
       "violations": [],
@@ -10950,5 +10957,5 @@
       "cost_usd": 0.0029683
     }
   ],
-  "rescored": "Re-scored 2026-12-25T09:12:46.476Z from evals/results-v1.json with the current scoring rules (saved violations kept, except the confirmation-id rule, which is recomputed)."
+  "rescored": "Re-scored 2026-12-25T16:27:58.303Z from evals/results-v1.json with the current scoring rules (saved violations kept, except the confirmation-id rule, which is recomputed)."
 }

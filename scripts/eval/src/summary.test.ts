@@ -27,6 +27,17 @@ describe("eval summary", () => {
     expect(md).toContain("3 `place_order` calls sent by Genie, 1 stopped by the gate");
   });
 
+  it("S8: a pass that becomes 'not exercised' shows as a flip and is counted apart in both tables", () => {
+    const ne = { name: "reconfirm_path", pass: false, why: "not exercised: nothing was blocked at the limit", not_exercised: true as const };
+    const asRun = { intents: [res("1", true), res("H5", true, { outcome: "reconfirm" })] };
+    const after = { intents: [res("1", true), res("H5", false, { outcome: "reconfirm", checks: [ne] })] };
+    const row = rowOf(spec, asRun, after);
+    expect(row.flips).toEqual(["H5 ✓→not exercised"]);
+    expect(row.rescored).toMatchObject({ success: 1, scored: 2, not_exercised: { count: 1, intents: ["H5"] } });
+    expect(evalsTables([row])).toContain("| v3 | 2 | 2/2 (100%) | 1/2 (50%), 1 not exercised | H5 ✓→not exercised |");
+    expect(readmeTable([row])).toContain("| v3 | 1/2 (+1 not exercised) | 2/2 |");
+  });
+
   it("without a re-scored copy both scores are the same; saved tool-result names mean S6 used real results", () => {
     const run = { intents: [res("1", true, { turns: [turn([{ name: "get_menu", names: ["Spice House 7"] }])] })] };
     const row = rowOf(spec, run, null);

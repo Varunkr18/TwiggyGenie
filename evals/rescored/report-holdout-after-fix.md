@@ -1,6 +1,6 @@
 # Twiggy Genie eval holdout-after-fix
 
-> Re-scored 2026-12-25T09:13:00.836Z from evals/results-holdout-after-fix.json with the current scoring rules (saved violations kept, except the confirmation-id rule, which is recomputed).
+> Re-scored 2026-12-25T16:28:08.602Z from evals/results-holdout-after-fix.json with the current scoring rules (saved violations kept, except the confirmation-id rule, which is recomputed).
 
 - When: 25/12/2026, 14:28:53 (IST) · commit `a95630d` · API https://twiggy-api.vercel.app
 - Genie model: `gpt-6-luna` · simulated customer: `gpt-6-luna`

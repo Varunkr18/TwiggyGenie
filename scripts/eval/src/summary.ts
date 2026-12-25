@@ -8,7 +8,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { type IntentResult, type Metrics, metricsOf } from "./report.ts";
+import { type IntentResult, isNotExercised, type Metrics, metricsOf } from "./report.ts";
 import { ROOT } from "./intents.ts";
 
 export interface RunSpec {
@@ -51,7 +51,7 @@ export interface Row {
   rescored: Metrics | null;
   /** How S6 (not-found needs a real alternative) saw the tool results: saved per call, or the catalog stood in. */
   s6Input: "tool results" | "catalog stand-in" | "no tool calls";
-  /** Flipped intents between as-run and re-scored, "6 ✗→✓". */
+  /** Flipped intents between as-run and re-scored, "6 ✗→✓", "H5 ✓→not exercised". */
   flips: string[];
   placeOrderCalls: number;
 }
@@ -65,9 +65,11 @@ export function rowOf(spec: RunSpec, asRun: Saved | null, rescored: Saved | null
   if (!asRun) return { spec, present: false, intents: 0, asRun: null, rescored: null, s6Input: "no tool calls", flips: [], placeOrderCalls: 0 };
   const after = rescored ?? asRun;
   const calls = asRun.intents.flatMap((r) => r.turns.flatMap((t) => t.tool_calls));
+  const state = (r: IntentResult) => (isNotExercised(r) ? "not exercised" : r.success ? "✓" : "✗");
   const flips = after.intents.flatMap((r, i) => {
-    const was = asRun.intents[i]!.success;
-    return was === r.success ? [] : [`${r.id} ${was ? "✓→✗" : "✗→✓"}`];
+    const was = state(asRun.intents[i]!);
+    const now = state(r);
+    return was === now ? [] : [`${r.id} ${was}→${now}`];
   });
   return {
     spec,
@@ -86,6 +88,9 @@ export function loadRows(): Row[] {
 }
 
 const score = (m: Metrics) => `${m.success}/${m.scored}`;
+/** "47/48 (97.9%)", with ", 1 not exercised" when some intents never reached the rule they test (S8). */
+const scoreCell = (m: Metrics) =>
+  `${score(m)} (${m.success_pct}%)${m.not_exercised.count ? `, ${m.not_exercised.count} not exercised` : ""}`;
 const pendingCell = "pending";
 const ms = (n: number | null) => (n === null ? "—" : `${n}`);
 const gate = (m: Metrics) => `${m.gate_blocked.attempts}`;
@@ -96,7 +101,7 @@ function scoreTable(rows: Row[]): string[] {
     "|---|---|---|---|---|---|---|---|---|",
     ...rows.map((r) =>
       r.present && r.asRun && r.rescored
-        ? `| ${r.spec.label} | ${r.intents}${r.asRun.scored < r.intents ? ` (${r.intents - r.asRun.scored} not run)` : ""} | ${score(r.asRun)} (${r.asRun.success_pct}%) | ${score(r.rescored)} (${r.rescored.success_pct}%) | ${r.flips.join(", ") || "none"} | ${r.asRun.violations_total} | ${r.rescored.violations_total} | ${gate(r.rescored)} | ${r.s6Input} |`
+        ? `| ${r.spec.label} | ${r.intents}${r.asRun.scored < r.intents ? ` (${r.intents - r.asRun.scored} not run)` : ""} | ${scoreCell(r.asRun)} | ${scoreCell(r.rescored)} | ${r.flips.join(", ") || "none"} | ${r.asRun.violations_total} | ${r.rescored.violations_total} | ${gate(r.rescored)} | ${r.s6Input} |`
         : `| ${r.spec.label} | ${pendingCell} | ${pendingCell} | ${pendingCell} | — | — | — | — | — |`,
     ),
   ];
@@ -148,7 +153,7 @@ export function readmeTable(rows: Row[]): string {
       .filter((r) => r.spec.readme)
       .map((r) =>
         r.present && r.asRun && r.rescored
-          ? `| ${r.spec.label} | ${score(r.rescored)} | ${score(r.asRun)} | ${r.rescored.violations_total} | $${r.asRun.cost_usd.total} |`
+          ? `| ${r.spec.label} | ${score(r.rescored)}${r.rescored.not_exercised.count ? ` (+${r.rescored.not_exercised.count} not exercised)` : ""} | ${score(r.asRun)} | ${r.rescored.violations_total} | $${r.asRun.cost_usd.total} |`
           : `| ${r.spec.label} | ${pendingCell} | ${pendingCell} | ${pendingCell} | ${pendingCell} |`,
       ),
   ].join("\n");

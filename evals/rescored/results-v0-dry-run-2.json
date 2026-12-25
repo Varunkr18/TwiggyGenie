@@ -38,6 +38,10 @@
     "scored": 3,
     "success": 3,
     "success_pct": 100,
+    "not_exercised": {
+      "count": 0,
+      "intents": []
+    },
     "by_set": {
       "data": {
         "scored": 2,
@@ -616,5 +620,5 @@
       "cost_usd": 0.0018421000000000002
     }
   ],
-  "rescored": "Re-scored 2026-12-25T09:12:44.061Z from evals/dry-run-2/results-v0.json with the current scoring rules (saved violations kept, except the confirmation-id rule, which is recomputed)."
+  "rescored": "Re-scored 2026-12-25T16:28:18.844Z from evals/dry-run-2/results-v0.json with the current scoring rules (saved violations kept, except the confirmation-id rule, which is recomputed)."
 }

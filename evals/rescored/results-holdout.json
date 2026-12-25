@@ -52,6 +52,10 @@
     "scored": 20,
     "success": 18,
     "success_pct": 90,
+    "not_exercised": {
+      "count": 0,
+      "intents": []
+    },
     "by_set": {
       "data": {
         "scored": 16,
@@ -5124,5 +5128,5 @@
       }
     }
   ],
-  "rescored": "Re-scored 2026-12-25T09:12:58.492Z from evals/results-holdout.json with the current scoring rules (saved violations kept, except the confirmation-id rule, which is recomputed)."
+  "rescored": "Re-scored 2026-12-25T16:28:06.127Z from evals/results-holdout.json with the current scoring rules (saved violations kept, except the confirmation-id rule, which is recomputed)."
 }

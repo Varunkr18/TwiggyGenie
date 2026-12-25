@@ -135,9 +135,9 @@ One short entry per milestone, from M8 on.
   ordering in the web app, the generated eval tables (`pnpm eval:summary`), and README, ARCHITECTURE and the walkthrough
   notes. Developer decided: the scope of each step, writing the hold-out before running it, reporting the blind
   18/20 as it was, running every eval themselves (AI gave the command and never ran the full script), the final
-  v4 run, and that the demo password is public. Verified: `pnpm check` (shared 111, agent 227, eval 79, API 725 at the
-  last handoff), Playwright 44, and eval results saved in `evals/`. The evals caught AI mistakes in Genie and in the
-  scorer: seven scorer changes (S1–S7) and five simulator changes (E0–E4) are listed in `docs/EVALS.md`. The
+  v5 run, strict scoring of the ₹2,000 intents (S8, after the v5 audit), and that the demo password is public. Verified:
+  `pnpm check` (shared 111, agent 227, eval 87, API 760), Playwright 44 (three runs in a row), and eval results saved in `evals/`. The evals caught AI mistakes in Genie and in the
+  scorer: eight scorer changes (S1–S8) and five simulator changes (E0–E4) are listed in `docs/EVALS.md`. The
   docs were checked against the code and the dataset (for example the 112 of 120 descriptions that the cleaner keeps
   unchanged was counted with a script), and a secret scan of the tree and history was run. OpenAI spend: see the
   cost columns in `docs/EVALS.md`; the developer's own test calls are not included.

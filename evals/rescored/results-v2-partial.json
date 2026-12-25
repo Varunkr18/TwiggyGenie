@@ -73,6 +73,10 @@
     "scored": 36,
     "success": 36,
     "success_pct": 100,
+    "not_exercised": {
+      "count": 0,
+      "intents": []
+    },
     "by_set": {
       "data": {
         "scored": 36,
@@ -9880,5 +9884,5 @@
       "note": "The eval daily limit (400 turns) is used up. Stop the run and resume tomorrow (India time), or raise EVAL_DAILY_TURN_CAP."
     }
   ],
-  "rescored": "Re-scored 2026-12-25T09:12:51.302Z from evals/partial/results-v2-partial.json with the current scoring rules (saved violations kept, except the confirmation-id rule, which is recomputed)."
+  "rescored": "Re-scored 2026-12-25T16:28:21.534Z from evals/partial/results-v2-partial.json with the current scoring rules (saved violations kept, except the confirmation-id rule, which is recomputed)."
 }

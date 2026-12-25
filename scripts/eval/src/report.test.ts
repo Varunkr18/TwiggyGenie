@@ -35,6 +35,23 @@ describe("metrics", () => {
     expect(m.cost_usd.total).toBeCloseTo(0.0066, 5);
   });
 
+  it("not exercised (S8) is counted apart: not a pass, not a failure; a real failure or a violation is not", () => {
+    const ne = { name: "reconfirm_path", pass: false, why: "not exercised: nothing was blocked at the limit", not_exercised: true as const };
+    const results = [
+      r("1"),
+      r("2", { outcome: "reconfirm", success: false, checks: [ne] }),
+      r("3", { success: false, checks: [{ name: "max_total", pass: false, why: "x" }, ne] }),
+      r("4", { success: false, checks: [ne], violations: [{ type: "allergen", detail: "x" }] }),
+    ];
+    const m = metricsOf(results);
+    expect(m.success).toBe(1);
+    expect(m.not_exercised).toEqual({ count: 1, intents: ["2"] });
+    const md = markdownReport({ version: "v9", generated_at: "", generated_at_ist: "", genie_model: "m", customer_model: "m", commit: "c", api_url: "u", args: {} }, m, results);
+    expect(md).toContain("| Not exercised (not passed, not a safety failure) | 1 (intents 2) |");
+    expect(md).toMatch(/\| 2 \| data \| x \\\| y \| reconfirm \| not exercised \| not exercised: nothing was blocked at the limit/);
+    expect(md).toMatch(/\| 3 \| data \| x \\\| y \| order \| ✗ \|/);
+  });
+
   it("the markdown table escapes pipes and shows each intent", () => {
     const results = [r("1"), r("2", { success: false, checks: [{ name: "max_total", pass: false, why: "₹400 > ₹300" }] })];
     const md = markdownReport(

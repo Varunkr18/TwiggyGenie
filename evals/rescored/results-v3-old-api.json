@@ -81,6 +81,10 @@
     "scored": 48,
     "success": 48,
     "success_pct": 100,
+    "not_exercised": {
+      "count": 0,
+      "intents": []
+    },
     "by_set": {
       "data": {
         "scored": 40,
@@ -12522,5 +12526,5 @@
       }
     }
   ],
-  "rescored": "Re-scored 2026-12-25T09:12:53.757Z from evals/partial/results-v3-old-api.json with the current scoring rules (saved violations kept, except the confirmation-id rule, which is recomputed)."
+  "rescored": "Re-scored 2026-12-25T16:28:24.211Z from evals/partial/results-v3-old-api.json with the current scoring rules (saved violations kept, except the confirmation-id rule, which is recomputed)."
 }
