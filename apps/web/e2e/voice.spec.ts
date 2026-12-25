@@ -1,6 +1,7 @@
 // Voice ordering (bonus) end to end, with a mocked SpeechRecognition and speechSynthesis (no microphone, no audio).
 // Same stack as genie.spec.ts: scripted mock model, real API on the TEST database, real confirmation gate.
 import { expect, test, type Page } from "@playwright/test";
+import { turnFinished } from "./chat";
 
 /** Runs in the browser before the page: a controllable SpeechRecognition and a recording speechSynthesis. */
 function installSpeechMocks(options: { recognition: boolean }) {
@@ -132,6 +133,7 @@ const chatLog = (page: Page) => page.getByRole("log");
 const notice = (page: Page, text: RegExp) => page.getByRole("region", { name: "Chat with Genie" }).getByText(text);
 
 async function say(page: Page, text: string) {
+  await turnFinished(page);
   await mic(page).click();
   await expect(stopMic(page)).toBeVisible();
   await speech(page).finish(text);

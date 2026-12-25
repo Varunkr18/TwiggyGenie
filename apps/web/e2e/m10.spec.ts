@@ -1,18 +1,13 @@
 // M10 on the mock model (GENIE_MOCK=1): live tracking, "your usual", time-of-day chips and saved chat history.
 // The e2e API runs with SIM_SPEED=120, so a whole order timeline takes about 15 seconds.
 import { expect, test, type Page } from "@playwright/test";
+import { say } from "./chat";
 
 async function startDemo(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: "Try the demo" }).click();
   await expect(page).toHaveURL(/\/chat$/);
   await expect(page.getByRole("navigation", { name: "Main" }).getByText("Bengaluru")).toBeVisible();
-}
-
-async function say(page: Page, text: string) {
-  const box = page.getByRole("textbox").last();
-  await box.fill(text);
-  await box.press("Enter");
 }
 
 const cart = (page: Page) => page.getByRole("complementary", { name: "Your cart" });

@@ -1,6 +1,7 @@
 // M10c warm redesign on the mock model (GENIE_MOCK=1): landing, app shell, cart rail steppers (REST cart, server
 // guardrails), safety checks, restaurants, menu and orders. Screenshots at 1440 and 390 px in test-results/screens.
 import { expect, test, type Page } from "@playwright/test";
+import { say } from "./chat";
 
 const shots = "test-results/screens";
 
@@ -9,12 +10,6 @@ async function startDemo(page: Page) {
   await page.getByRole("button", { name: "Try the demo" }).click();
   await expect(page).toHaveURL(/\/chat$/);
   await expect(page.getByRole("navigation", { name: "Main" }).getByText("Bengaluru")).toBeVisible();
-}
-
-async function say(page: Page, text: string) {
-  const box = page.getByRole("textbox").last();
-  await box.fill(text);
-  await box.press("Enter");
 }
 
 const rail = (page: Page) => page.getByRole("complementary", { name: "Your cart" });

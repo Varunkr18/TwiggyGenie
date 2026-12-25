@@ -1,18 +1,13 @@
 // Genie chat end to end with the scripted mock model (GENIE_MOCK=1 in playwright.config.ts): no OpenAI calls.
 // Real API on the TEST database, real /mcp tools, real confirmation gate.
 import { expect, test, type Page } from "@playwright/test";
+import { say } from "./chat";
 
 async function startDemo(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: "Try the demo" }).click();
   await expect(page).toHaveURL(/\/chat$/);
   await expect(page.getByRole("navigation", { name: "Main" }).getByText("Bengaluru")).toBeVisible();
-}
-
-async function say(page: Page, text: string) {
-  const box = page.getByRole("textbox").last();
-  await box.fill(text);
-  await box.press("Enter");
 }
 
 const cart = (page: Page) => page.getByRole("complementary", { name: "Your cart" });
