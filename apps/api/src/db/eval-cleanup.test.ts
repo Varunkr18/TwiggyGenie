@@ -46,6 +46,11 @@ describe("parseEvalReport", () => {
     expect([...r.userIds]).toEqual(["a"]);
   });
 
+  it("accepts the hold-out report and a partial run's report", () => {
+    for (const name of ["results-holdout.json", "results-v2-partial.json"])
+      expect([...parseEvalReport(name, JSON.stringify(ok)).userIds]).toEqual(["a"]);
+  });
+
   it("refuses a report without the totals, a time or a user list, or with another name", () => {
     const bad = (o: object, name = "results-v1.json") => () => parseEvalReport(name, JSON.stringify(o));
     expect(bad({ ...ok, totals: { turns: 12 } })).toThrow(/totals\.turns and totals\.cost_usd/);

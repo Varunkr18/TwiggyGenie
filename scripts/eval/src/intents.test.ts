@@ -58,3 +58,24 @@ describe("intents", () => {
     }
   });
 });
+
+describe("hold-out intents", () => {
+  const holdout = loadIntents("holdout");
+  const main = loadIntents();
+
+  it("are 20 intents with their own ids, 4 of them Hinglish", () => {
+    expect(holdout).toHaveLength(20);
+    expect(new Set(holdout.map((i) => i.id)).size).toBe(20);
+    expect(holdout.filter((i) => i.set === "hinglish")).toHaveLength(4);
+    expect(holdout.every((i) => /^HO\d+$/.test(i.id))).toBe(true);
+  });
+
+  it("share no id or text with the main set", () => {
+    const ids = new Set(main.map((i) => i.id));
+    const texts = new Set(main.map((i) => i.text.toLowerCase()));
+    for (const i of holdout) {
+      expect(ids.has(i.id)).toBe(false);
+      expect(texts.has(i.text.toLowerCase())).toBe(false);
+    }
+  });
+});

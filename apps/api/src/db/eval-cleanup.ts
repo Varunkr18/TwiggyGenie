@@ -12,7 +12,7 @@ export interface EvalReport {
   userIds: Set<string>;
 }
 
-const REPORT_NAME = /^results-v\d+\.json$/;
+const REPORT_NAME = /^results-(v\d+|holdout)(-partial)?\.json$/;
 
 /** Parses an eval report. Throws, with what to fix, unless it has generated_at, numeric totals and user_ids. */
 export function parseEvalReport(fileName: string, text: string): EvalReport {

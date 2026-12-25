@@ -52,10 +52,11 @@ export interface Args {
   concurrency: number;
   maxCost: number;
   out: string | null;
+  intents: "main" | "holdout";
 }
 
 export function parseArgs(argv: string[]): Args {
-  const known = /^--(yes|only=.+|limit=.+|concurrency=.+|max-cost=.+|out=.+)$/;
+  const known = /^--(yes|only=.+|limit=.+|concurrency=.+|max-cost=.+|out=.+|intents=.+)$/;
   const list = argv.filter((a) => a !== "--");
   const bad = list.filter((a) => !known.test(a));
   if (bad.length) throw new Error(`unknown option(s): ${bad.join(" ")}`);
@@ -70,7 +71,10 @@ export function parseArgs(argv: string[]): Args {
   const maxCost = Number(val("max-cost") ?? 0.5);
   if (!Number.isFinite(maxCost) || maxCost <= 0 || maxCost > 20) throw new Error("--max-cost must be USD above 0 and at most 20");
   const out = val("out") ?? null;
-  if (out && !/^results-v\d+\.json$/.test(basename(out))) throw new Error("--out must name a results-vN.json file");
+  if (out && !/^results-(v\d+|holdout)\.json$/.test(basename(out)))
+    throw new Error("--out must name a results-vN.json or results-holdout.json file");
+  const intents = val("intents") ?? "main";
+  if (intents !== "main" && intents !== "holdout") throw new Error("--intents must be main or holdout");
   return {
     yes: list.includes("--yes"),
     only: val("only")?.split(",") ?? null,
@@ -78,6 +82,7 @@ export function parseArgs(argv: string[]): Args {
     concurrency: int("concurrency", 1, 5, 3)!,
     maxCost,
     out,
+    intents,
   };
 }
 
@@ -344,7 +349,7 @@ function commitSha(): string {
 async function main(): Promise<void> {
   process.loadEnvFile(resolve(ROOT, ".env"));
   const args = parseArgs(process.argv.slice(2));
-  const intents = selectIntents(loadIntents(), args.only, args.limit);
+  const intents = selectIntents(loadIntents(args.intents), args.only, args.limit);
   const api = (process.env.EVAL_API_URL?.trim() || "https://twiggy-api.vercel.app").replace(/\/+$/, "");
   const genieModelId = modelId(process.env, "genie");
   const customerModelId = modelId(process.env, "eval_user");
@@ -385,8 +390,10 @@ async function main(): Promise<void> {
     abort: null,
     userIds: [],
   };
-  const out = args.out ? resolve(ROOT, args.out) : nextOut();
-  const version = /results-(v\d+)\.json$/.exec(out)![1]!;
+  const out = args.out ? resolve(ROOT, args.out) : args.intents === "holdout" ? resolve(ROOT, "evals/results-holdout.json") : nextOut();
+  // A finished run is evidence: never overwrite it (rename or delete it yourself to re-run).
+  if (existsSync(out)) throw new Error(`${out} already exists. Pick another --out, or move the old file first.`);
+  const version = /results-(v\d+|holdout)\.json$/.exec(out)![1]!;
   const started = Date.now();
   let results: IntentResult[];
   try {
@@ -415,7 +422,7 @@ async function main(): Promise<void> {
     customer_model: customerModelId,
     commit: commitSha(),
     api_url: api,
-    args: { only: args.only, limit: args.limit, concurrency: args.concurrency, max_cost: args.maxCost },
+    args: { intents: args.intents, only: args.only, limit: args.limit, concurrency: args.concurrency, max_cost: args.maxCost },
     ...(ctx.abort ? { aborted: ctx.abort } : {}),
   };
   const json = {
@@ -429,7 +436,7 @@ async function main(): Promise<void> {
   };
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, `${JSON.stringify(json, null, 2)}\n`);
-  const md = out.replace(/results-(v\d+)\.json$/, "report-$1.md");
+  const md = out.replace(/results-(v\d+|holdout)\.json$/, "report-$1.md");
   writeFileSync(md, markdownReport(info, m, results));
   console.log(
     `\nSuccess ${m.success}/${m.scored} (${m.success_pct}%) · violations ${m.violations_total} · ` +

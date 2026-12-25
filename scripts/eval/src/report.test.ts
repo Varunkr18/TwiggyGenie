@@ -53,9 +53,11 @@ describe("metrics", () => {
 
 describe("runner helpers", () => {
   it("parseArgs: defaults, flags and bad values", () => {
-    expect(parseArgs([])).toEqual({ yes: false, only: null, limit: null, concurrency: 3, maxCost: 0.5, out: null });
+    expect(parseArgs([])).toEqual({ yes: false, only: null, limit: null, concurrency: 3, maxCost: 0.5, out: null, intents: "main" });
     expect(parseArgs(["--yes", "--only=1,6,H8", "--limit=2", "--concurrency=1", "--max-cost=0.05", "--out=evals/results-v0.json"]))
-      .toEqual({ yes: true, only: ["1", "6", "H8"], limit: 2, concurrency: 1, maxCost: 0.05, out: "evals/results-v0.json" });
+      .toEqual({ yes: true, only: ["1", "6", "H8"], limit: 2, concurrency: 1, maxCost: 0.05, out: "evals/results-v0.json", intents: "main" });
+    expect(parseArgs(["--intents=holdout", "--out=evals/results-holdout.json"])).toMatchObject({ intents: "holdout", out: "evals/results-holdout.json" });
+    expect(() => parseArgs(["--intents=other"])).toThrow("--intents");
     expect(() => parseArgs(["--concurrency=9"])).toThrow("--concurrency");
     expect(() => parseArgs(["--max-cost=0"])).toThrow("--max-cost");
     expect(() => parseArgs(["--out=evals/x.json"])).toThrow("results-vN.json");

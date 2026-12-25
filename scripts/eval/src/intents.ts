@@ -72,7 +72,16 @@ export function loadCatalog(): Catalog {
   };
 }
 
-export function loadIntents(): Intent[] {
+/** "main" = the 40 dataset intents + our 8 Hinglish ones; "holdout" = evals/holdout_intents.json (written before v2 was read, never tuned on). */
+export type IntentSet = "main" | "holdout";
+
+export function loadIntents(which: IntentSet = "main"): Intent[] {
+  if (which === "holdout") {
+    const rows = readJson<{ id: string; profile: Profile; text: string; expect: Expect; facts?: string; hinglish?: boolean }[]>(
+      "evals/holdout_intents.json",
+    );
+    return rows.map(({ hinglish, ...i }) => ({ ...i, set: hinglish ? ("hinglish" as const) : ("data" as const) }));
+  }
   const data = readJson<{ id: number; profile: Profile; text: string; expect: Expect }[]>("data/intents.json");
   const extra = readJson<{ id: string; profile: Profile; text: string; expect: Expect; facts?: string }[]>(
     "evals/extra_intents.json",
