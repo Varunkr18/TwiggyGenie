@@ -330,6 +330,10 @@ async function main(): Promise<void> {
   const customerModelId = modelId(process.env, "eval_user");
   const geniePrices = pricesFor(process.env, "genie");
   const customerPrices = pricesFor(process.env, "eval_user");
+  // A missing price reads as $0 and would silently disable --max-cost.
+  for (const [prefix, p] of [["GENIE", geniePrices], ["EVAL_USER", customerPrices]] as const)
+    if (!(p.inPerM > 0 && p.outPerM > 0))
+      throw new Error(`${prefix}_PRICE_IN_PER_M and ${prefix}_PRICE_OUT_PER_M must be set above 0 (the cost cap needs them).`);
 
   // Rough: ~3.5 turns per intent, ~3 model steps of ~5k input / 300 output tokens each, plus the customer.
   const perTurn = (3 * 5000 * geniePrices.inPerM + 3 * 300 * geniePrices.outPerM + 1500 * customerPrices.inPerM + 30 * customerPrices.outPerM) / 1e6;
