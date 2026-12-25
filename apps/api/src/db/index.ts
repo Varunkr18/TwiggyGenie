@@ -32,6 +32,16 @@ export function createDb(
       `[db] idle client error, client discarded: ${safeErrorMessage(err)}`,
     );
   });
+  // pg-pool drops its own listener while a client is checked out (a transaction holds one between statements).
+  // A dropped connection then emits 'error' on the client with no listener, which throws and kills the process.
+  // This one stays for the client's life: the running query still rejects, and pool.release discards the client.
+  pool.on("connect", (client) => {
+    client.on("error", (err) => {
+      console.error(
+        `[db] client error, client discarded: ${safeErrorMessage(err)}`,
+      );
+    });
+  });
   const db = drizzle({ client: pool, schema });
   let closing: Promise<void> | undefined;
   return {

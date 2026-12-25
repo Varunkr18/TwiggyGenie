@@ -4,6 +4,7 @@ import type { Express } from "express";
 import { type Config, loadConfig } from "./config.js";
 import { localClock } from "./clock.js";
 import { createApp } from "./create-app.js";
+import { isConnectionError, safeErrorMessage } from "./db/connection.js";
 import { closeDb, getDb } from "./db/index.js";
 import { settleToolLogs } from "./mcp/log.js";
 
@@ -19,6 +20,13 @@ try {
   console.error(message);
   process.exit(1);
 }
+
+// Last line of defence: a rejected promise from a dropped database connection that nothing awaited is logged and
+// survived. Any other unhandled rejection still crashes (Node's default), so real bugs stay loud.
+process.on("unhandledRejection", (reason) => {
+  if (!isConnectionError(reason)) throw reason;
+  console.error(`[db] unhandled rejection from a dropped connection: ${safeErrorMessage(reason)}`);
+});
 
 // Real time, except LOCAL_FAKE_NOW in a local run (never on Vercel or in production; see clock.ts).
 const now = localClock(process.env);

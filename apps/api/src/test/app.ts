@@ -29,6 +29,7 @@ export function testApp(overrides: Partial<AppDeps> = {}) {
   return {
     app,
     db: handle.db,
+    pool: handle.pool,
     /** Remember a user id (from a signup response or a token's sub) for cleanup. */
     track(idOrToken: string): string {
       const decoded = idOrToken.includes(".") ? jwt.decode(idOrToken) : null;

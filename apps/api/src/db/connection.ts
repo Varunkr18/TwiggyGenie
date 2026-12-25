@@ -19,6 +19,37 @@ export function safeErrorMessage(err: unknown): string {
   return redact(String(err));
 }
 
+const CONNECTION_CODES = new Set([
+  "ECONNRESET",
+  "ECONNREFUSED",
+  "ECONNABORTED",
+  "ETIMEDOUT",
+  "EPIPE",
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "57P01", // admin_shutdown: the server (or a pooler) ended the session
+  "57P02", // crash_shutdown
+  "57P03", // cannot_connect_now
+]);
+const CONNECTION_MESSAGES =
+  /connection terminated|connection error|not queryable|timeout exceeded when trying to connect|server closed the connection/i;
+
+/**
+ * True when an error means the database connection dropped or could not be made (so a retry on a fresh
+ * connection can work), not that a query was wrong. Looks through `cause`: drizzle wraps pg errors.
+ */
+export function isConnectionError(err: unknown): boolean {
+  for (let e: unknown = err, depth = 0; e instanceof Error && depth < 4; depth += 1) {
+    const code = (e as { code?: unknown }).code;
+    if (typeof code === "string" && (CONNECTION_CODES.has(code) || code.startsWith("08")))
+      return true;
+    // A drizzle wrapper's message holds the SQL and its bind params (user text): judge it by its cause only.
+    if (e.name !== "DrizzleQueryError" && CONNECTION_MESSAGES.test(e.message)) return true;
+    e = (e as { cause?: unknown }).cause;
+  }
+  return false;
+}
+
 /** Parses a database URL without ever echoing it (URL errors include the input). */
 export function parseDbUrl(raw: string, name = "database URL"): URL {
   try {

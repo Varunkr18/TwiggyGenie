@@ -55,7 +55,11 @@ export function sendError(
   res.status(status).json({ code, message });
 }
 
-export const validationError = (problem: string) =>
+/** A dropped database connection: INTERNAL_ERROR with HTTP 503. Nothing was changed; the same call can be retried. */
+export const DB_UNAVAILABLE_MESSAGE =
+  "The database connection dropped. Try again in a moment; the next request reconnects.";
+
+export const validationError =(problem: string) =>
   new ApiError(
     400,
     "VALIDATION_ERROR",

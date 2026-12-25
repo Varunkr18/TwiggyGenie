@@ -21,7 +21,8 @@ import {
   trackOrderInputSchema,
 } from "@twiggy/shared";
 import { z } from "zod";
-import { ApiError } from "../http/errors.js";
+import { isConnectionError } from "../db/connection.js";
+import { ApiError, DB_UNAVAILABLE_MESSAGE } from "../http/errors.js";
 import type { Commerce } from "../services/index.js";
 import type { AuthUser } from "../users/service.js";
 import {
@@ -103,12 +104,15 @@ export function createMcpServer(deps: McpDeps): McpServer {
         result = toolError(err.code, err.message);
       } else {
         code = "INTERNAL_ERROR";
+        const dropped = isConnectionError(err);
         console.error(
-          `[mcp] ${tool} failed: ${err instanceof Error ? err.name : typeof err}`,
+          `[mcp] ${tool} failed${dropped ? " (database connection dropped)" : ""}: ${err instanceof Error ? err.name : typeof err}`,
         );
         result = toolError(
           "INTERNAL_ERROR",
-          "INTERNAL_ERROR: something went wrong on the server. Try again in a moment.",
+          dropped
+            ? `INTERNAL_ERROR: ${DB_UNAVAILABLE_MESSAGE}`
+            : "INTERNAL_ERROR: something went wrong on the server. Try again in a moment.",
         );
       }
     }

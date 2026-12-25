@@ -7,6 +7,7 @@ import express, {
 import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
 import { createPasswords, DEFAULT_BCRYPT_COST } from "./auth/password.js";
+import { isConnectionError } from "./db/connection.js";
 import type { Db } from "./db/index.js";
 import {
   queryStatsScope,
@@ -14,7 +15,7 @@ import {
   requestLogEnabled,
 } from "./db/query-stats.js";
 import { rateLimitKey } from "./http/client-key.js";
-import { ApiError, sendError } from "./http/errors.js";
+import { ApiError, DB_UNAVAILABLE_MESSAGE, sendError } from "./http/errors.js";
 import { authRouter } from "./routes/auth.js";
 import { evalRouter } from "./routes/eval.js";
 import {
@@ -120,6 +121,11 @@ const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
       "VALIDATION_ERROR",
       "The request body could not be read. Send a UTF-8 JSON object.",
     );
+    return;
+  }
+  if (isConnectionError(err)) {
+    console.error(`[api] database connection error: ${safeErrorSummary(err)}`);
+    sendError(res, 503, "INTERNAL_ERROR", DB_UNAVAILABLE_MESSAGE);
     return;
   }
   console.error(`[api] unhandled error: ${safeErrorSummary(err)}`);
