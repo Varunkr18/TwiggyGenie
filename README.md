@@ -304,12 +304,6 @@ deploy; schema changes that the running code does not know about yet are split i
 Production deploys are made by hand with the Vercel CLI, one explicit go at a time. The step-by-step notes, rollback
 commands and pitfalls are in [docs/notes/vercel-deploy.md](docs/notes/vercel-deploy.md).
 
-## AI usage
-
-Claude Code wrote nearly all of the code, tests, scripts and first drafts of the docs, one milestone per session,
-from a plan the developer wrote. The developer made the design decisions, approved each milestone and ran every long
-LLM loop (the evals). [docs/AI_USAGE.md](docs/AI_USAGE.md) lists the tools, what the AI generated, what the developer
-decided, how the output was checked and where checking caught AI mistakes.
 
 ## Project tooling
 
